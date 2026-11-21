@@ -7,5 +7,7 @@ window.RG_FIREBASE = {
   projectId: 'reindeer-games-6ffcc',
   storageBucket: 'reindeer-games-6ffcc.firebasestorage.app',
   messagingSenderId: '1003177174871',
-  appId: '1:1003177174871:web:0aa9cad6ecbfd9eb558012'
+  appId: '1:1003177174871:web:0aa9cad6ecbfd9eb558012',
+  // Alerts: Firebase console > Project settings > Cloud Messaging > Web Push certificates > Key pair.
+  vapidKey: ''
 };

@@ -508,6 +508,24 @@ textarea{min-height:120px;resize:vertical}
 .field small{font-size:.9rem}.label{font-size:.76rem}.tabs a{font-size:.78rem}
 .supt{font-size:.7rem}.supc small{font-size:.84rem}.totals i{font-size:.68rem}.sb .nm small{font-size:.8rem;color:rgba(247,240,225,.85)}
 .feedseg button{font-size:.92rem}.tag{font-size:.72rem}
+
+/* Home Screen guide */
+.a2steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.a2s{display:flex;gap:10px;align-items:flex-start}
+.a2n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--nose);color:#fff;font-weight:700;display:grid;place-items:center;font-size:14px;margin-top:2px}
+.a2mock{border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:14px}
+.a2bar{display:flex;gap:6px;align-items:center;padding:26px 8px 8px}
+.a2pill{background:var(--surface);border:1px solid var(--line);border-radius:999px;height:34px;display:grid;place-items:center;padding:0 10px;white-space:nowrap}
+.a2back{width:34px;padding:0;color:var(--muted)}
+.a2url{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;display:block;line-height:32px;text-align:center}
+.a2hot{position:relative;width:34px;padding:0;font-weight:700;box-shadow:0 0 0 3px var(--nose);border-color:var(--nose)}
+.a2arrow{position:absolute;top:-26px;font-size:18px;line-height:1;left:50%;transform:translateX(-50%);font-style:normal;color:var(--nose);font-weight:700;animation:a2b 1s ease-in-out infinite}
+@keyframes a2b{50%{transform:translate(-50%,4px)}}
+@media (prefers-reduced-motion:reduce){.a2arrow{animation:none}}
+.a2list{padding:4px 0;display:flex;flex-direction:column}
+.a2list>div{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
+.a2list>div+div{border-top:1px solid var(--line)}
+.a2on{background:var(--surface);font-weight:700;box-shadow:inset 0 0 0 2px var(--nose);border-radius:10px;border-top-color:transparent!important}
 </style>
 </head>
 <body>
@@ -654,7 +672,7 @@ textarea{min-height:120px;resize:vertical}
   <!-- GALLERY -->
   <section class="view" id="v-feed" data-view="feed">
     <div class="status" id="status"></div>
-    <div class="card row" id="pushCard" hidden style="justify-content:space-between"><p style="flex:1;min-width:12rem"><b>Get steal alerts.</b> We’ll let you know the moment the reindeer is stolen, and when neighbors post.</p><div class="row"><button class="btn sm ghost" data-push-hide>Not now</button><button class="btn sm primary" data-push>Turn on alerts</button></div></div>
+    <div class="card row" id="pushCard" hidden style="justify-content:space-between"><p style="flex:1;min-width:12rem" id="pushText"></p><div class="row"><button class="btn sm ghost" data-push-hide>Not now</button><button class="btn sm primary" data-push id="pushBtn">Turn on alerts</button></div></div>
     <div class="row feedhead"><h2>Rudolph Rumblings</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a>
 </div>
     <div id="feedAll">
@@ -783,7 +801,6 @@ textarea{min-height:120px;resize:vertical}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
 <script src="config.js"></script>
 <script>
-const inApp=/RGApp/.test(navigator.userAgent);
 
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1226,7 +1243,7 @@ function rGate(){
     ${S.otherSignin?`<div class="or" style="margin-top:14px">OTHER WAYS TO SIGN IN</div>
     <button class="btn outline-c block" data-google style="margin-top:12px">Continue with Google</button>
     <form id="emailForm" class="stack" novalidate><label class="field"><span>Or get a sign-in link by email</span><input type="email" id="emailId" name="email" autocomplete="email" placeholder="you@example.com"></label><button class="btn outline-c" type="submit" id="emailBtn">Email me a link</button></form>`
-    :inApp?'':`<button class="linkbtn" data-other-signin style="display:block;margin:14px auto 0">Other ways to sign in</button>`}
+    :`<button class="linkbtn" data-other-signin style="display:block;margin:14px auto 0">Other ways to sign in</button>`}
     <button class="linkbtn" data-demo style="display:block;margin:8px auto 0">See an example game</button>
     <div style="text-align:center;margin-top:4px"><a class="linkbtn" href="#help" style="font-weight:500">Help</a></div>`}
   else if(!S.ready||j===undefined){key='load2';h=`<div class="label">Loading</div><h2>Checking your invite…</h2>`}
@@ -1695,7 +1712,7 @@ function openMedia(id){
   const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
     ${m.type==='image'?`<img class="media-full" src="${esc(murl(m))}" alt="Capture photo">`:`<video class="media-full" src="${esc(murl(m))}" controls playsinline></video>`}
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
-    ${murl(m)?`<button class="btn block" id="mSave">${inApp||/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
+    ${murl(m)?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${(isOrg()||m.by===myId())&&canWrite()?`<button class="btn danger" id="mDel">Remove this ${m.type==='image'?'photo':'video'}</button>`:''}
     ${m.by&&m.by!==myId()&&!S.demo&&canWrite()?modLinks('media',m.id,m.by,byH?byH.family:''):''}`);
   const d=sh.querySelector('#mDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to remove';return}if(await W(()=>delMedia(m),'Removed'))closeSheet()});
@@ -1711,61 +1728,68 @@ async function saveMedia(m,btn){const url=murl(m);if(!url)return;const label=btn
     if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e&&e.name!=='AbortError')throw e}}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);toast('Downloaded')}
   }catch(e){console.warn('save',e);
-    if(!inApp){window.open(url,'_blank','noopener');toast('Opened in a new tab. Save it from there.')}
-    else toast('Couldn’t save that one. Try again in a moment.')}
+    window.open(url,'_blank','noopener');toast('Opened in a new tab. Save it from there.')}
   finally{btn.disabled=false;btn.textContent=label}
 }
 
 /* ---------- add to phone (home screen) ---------- */
 let installPrompt=null;
-const isInstalled=()=>inApp||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 addEventListener('appinstalled',()=>{installPrompt=null;toast('Added to your phone');syncA2HS()});
 function syncA2HS(){const inst=isInstalled();let hide=false;try{hide=!!localStorage.getItem('rg-a2hs-hide')}catch{}
   $('#a2hsCard').hidden=inst||hide;$('#a2hsRules').hidden=inst}
 syncA2HS();
-// Phone alerts (iPhone app only).
-const FMsg=()=>inApp&&window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.FirebaseMessaging||null;
-let pushListening=false;
+// Phone alerts by web push. Works on Android and computers in the browser, and on
+// iPhone (iOS 16.4+) once the site is on the Home Screen.
+const isIOS=()=>{const ua=navigator.userAgent||'';return /iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document)};
+function pushState(){if(!CFG.vapidKey||!('serviceWorker' in navigator))return 'na';
+  if(isIOS()&&!isInstalled())return 'needinstall';
+  if(!('PushManager' in window)||!('Notification' in window))return 'na';
+  const p=Notification.permission;return p==='default'?'prompt':p}
+let msgP=null;
+function messaging(){if(msgP)return msgP;
+  msgP=new Promise((res,rej)=>{if(firebase.messaging)return res(firebase.messaging());const sc=document.createElement('script');
+    sc.src='https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js';sc.onload=()=>res(firebase.messaging());
+    sc.onerror=()=>{msgP=null;rej(new Error('messaging did not load'))};document.head.appendChild(sc)});return msgP}
+async function pushToken(){const reg=await navigator.serviceWorker.ready;const m=await messaging();
+  return m.getToken({vapidKey:CFG.vapidKey,serviceWorkerRegistration:reg})}
 function syncPush(){const c=$('#pushCard');if(!c)return;let hide=false;try{hide=!!localStorage.getItem('rg-push-hide')}catch{}
-  c.hidden=!(S.push==='prompt'&&!hide&&isMember()&&!S.demo)}
+  const st=S.push;c.hidden=!((st==='prompt'||st==='needinstall')&&!hide&&isMember()&&!S.demo);if(c.hidden)return;
+  $('#pushText').innerHTML=st==='needinstall'?'<b>Get steal alerts.</b> On iPhone, alerts work once Reindeer Games is on your Home Screen.':'<b>Get steal alerts.</b> We’ll let you know the moment the reindeer is stolen, and when neighbors post.';
+  $('#pushBtn').textContent=st==='needinstall'?'Show me how':'Turn on alerts'}
 const ALERT_DEFAULTS={sound:false,steals:true,posts:true,replies:true};
 function alertPrefs(){try{return{...ALERT_DEFAULTS,...JSON.parse(localStorage.getItem('rg-alerts')||'{}')}}catch{return{...ALERT_DEFAULTS}}}
-async function pushSave(tok){const P=FMsg();if(!P||!S.me||!S.db)return;
-  try{if(!tok)tok=(await P.getToken()).token;if(!tok)return;S.pushTok=tok;
-    await S.db.doc('devices/'+tok).set({uid:S.me,homeId:(myHome()&&myHome().id)||null,platform:'ios',updatedAt:Date.now(),prefs:alertPrefs()})}catch(e){console.warn('push save',e)}}
-async function openAlertSettings(){const pr=alertPrefs();
+async function pushSave(tok){if(!S.me||!S.db||S.demo||S.push!=='granted')return;
+  try{if(!tok)tok=await pushToken();if(!tok)return;
+    if(S.pushTok&&S.pushTok!==tok){const old=S.pushTok;S.db.doc('devices/'+old).delete().catch(()=>{})}
+    S.pushTok=tok;
+    await S.db.doc('devices/'+tok).set({uid:S.me,homeId:(myHome()&&myHome().id)||null,platform:isIOS()?'iphone-web':'web',updatedAt:Date.now(),prefs:alertPrefs()})}catch(e){console.warn('push save',e)}}
+function openAlertSettings(){const pr=alertPrefs();
   const row=(k,t,d)=>`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><div><b>${t}</b><div class="small muted">${d}</div></div><label class="switch"><input type="checkbox" data-apref="${k}"${pr[k]?' checked':''}><span aria-hidden="true"></span><span class="sr">${t}</span></label></div>`;
+  const warn=S.push==='denied'?`<p class="small" style="background:var(--nose-soft);border-radius:10px;padding:10px;margin:0">Alerts are turned off on this phone. ${isIOS()?'Turn them on in iPhone <b>Settings → Notifications → Reindeer Games</b>.':'Allow notifications for this site in your browser’s settings.'}</p>`
+    :S.push==='prompt'?`<p class="small" style="background:var(--nose-soft);border-radius:10px;padding:10px;margin:0">Alerts aren’t on yet. <button class="linkbtn" data-push style="padding:0">Turn on alerts</button></p>`:'';
+  const sound=isIOS()?`<div><b>Sound</b><div class="small muted">To turn alert sounds on or off, go to iPhone <b>Settings → Notifications → Reindeer Games</b>.</div></div>`
+    :row('sound','Play a sound','Off: alerts show quietly.');
   const sh=openSheet(`${shTop('Alert settings','This phone')}
-    <div id="alertWarn"></div>
-    ${row('sound','Play a sound','Off: alerts show quietly on your lock screen.')}
+    ${warn}
+    ${sound}
     <hr class="sep">
     ${row('steals','Steals and game start','“The reindeer was stolen!” Never says where he is now.')}
     ${row('posts','New posts, photos and videos','When a neighbor shares something in Rudolph Rumblings.')}
     ${row('replies','Replies','When someone replies to your post or a conversation you joined.')}`);
-  try{const r=await FMsg().checkPermissions();if(r.receive!=='granted')sh.querySelector('#alertWarn').innerHTML=`<p class="small" style="background:var(--nose-soft);border-radius:10px;padding:10px;margin:0">Alerts are turned off for this app. ${r.receive==='denied'?'Turn them on in iPhone <b>Settings → Reindeer Games → Notifications</b>.':'<button class="linkbtn" data-push style="padding:0">Turn on alerts</button>'}</p>`}catch{}
   sh.addEventListener('change',async e=>{const k=e.target.dataset.apref;if(!k)return;const p=alertPrefs();p[k]=e.target.checked;
     try{localStorage.setItem('rg-alerts',JSON.stringify(p))}catch{}
     if(S.pushTok&&S.db){try{await S.db.doc('devices/'+S.pushTok).set({prefs:p,updatedAt:Date.now()},{merge:true})}catch(err){console.warn(err)}}else await pushSave()})}
-async function pushInit(){const P=FMsg();if(!P||S.demo)return;
-  try{const r=await P.checkPermissions();S.push=r.receive;
-    if(!pushListening){pushListening=true;P.addListener('tokenReceived',e=>pushSave(e&&e.token))}
-    if(r.receive==='granted')await pushSave()}catch(e){console.warn('push',e);S.push='na'}
+async function pushInit(){if(S.demo)return;S.push=pushState();if(S.push==='granted')await pushSave();syncPush()}
+// Must run straight from a tap: iPhone only shows its Allow prompt in response to one.
+async function pushAsk(){if(S.push==='needinstall'){openA2HS();return}
+  if(!('Notification' in window)||!CFG.vapidKey)return;
+  let r;try{r=await Notification.requestPermission()}catch(e){console.warn('push ask',e);return}
+  S.push=r==='default'?'prompt':r;
+  if(r==='granted'){await pushSave();toast('Alerts are on')}
+  else if(r==='denied')toast(isIOS()?'You can turn alerts on later in iPhone Settings → Notifications.':'You can allow alerts later in your browser’s settings.');
   syncPush()}
-async function pushAsk(){const P=FMsg();if(!P)return;
-  try{const r=await P.requestPermissions();S.push=r.receive;if(r.receive==='granted'){await pushSave();toast('Alerts are on')}
-    else toast('You can turn alerts on later in iPhone Settings.')}catch(e){console.warn('push ask',e)}
-  syncPush()}
-// Ask once, the first time the app opens.
-async function pushAskOnLaunch(){const P=FMsg();if(!P)return;
-  try{const r=await P.checkPermissions();if(r.receive!=='prompt')return}catch(e){return}
-  // A friendly explanation first, then the iPhone's own Allow / Don't Allow prompt.
-  const sh=openSheet(`<div class="welcome"><div class="wdeer" aria-hidden="true">🦌</div><h2>Welcome to Reindeer Games!</h2>
-    <p>Want a heads-up the moment Rudolph is stolen? Turn on alerts and we’ll let you know. They’re quiet by default, with no sound.</p>
-    <p class="small muted">Next, your iPhone will ask. Tap <b>Allow</b>.</p>
-    <button class="btn red block" id="wYes">Turn on alerts</button><button class="btn ghost block" id="wNo">Not now</button></div>`);
-  sh.querySelector('#wYes').addEventListener('click',async()=>{closeSheet();try{const q=await P.requestPermissions();S.push=q.receive;if(q.receive==='granted'&&S.me)await pushSave()}catch(e){console.warn('push launch',e)}syncPush()});
-  sh.querySelector('#wNo').addEventListener('click',()=>{closeSheet();S.push='prompt';syncPush()})}
 // Welcome splash: three quick rule cards (plus an alerts card in the app), once per season after joining.
 const WELCOME=[
   {em:'🦌',t:'Steal Rudolph',d:'Find him in a neighbor’s yard and take him home. Wherever he is, he must stay visible from the street.'},
@@ -1776,12 +1800,12 @@ const SUPPORT_EMAIL='mitchellaustin@gmail.com';
 const welcomeKey=()=>'rg-welcome-'+curSeason();
 function welcomeSeen(){try{return !!localStorage.getItem(welcomeKey())}catch{return true}}
 async function openWelcome(){if($('#welcome'))return;
-  const cards=[...WELCOME];const P=FMsg();
-  if(P){try{const r=await P.checkPermissions();if(r.receive==='prompt')cards.push({em:'🔔',t:'Get steal alerts',d:'We’ll tell you the moment Rudolph is stolen. Quiet by default, no sound.',alerts:true})}catch{}}
+  const cards=[...WELCOME];
+  if(S.push==='prompt')cards.push({em:'🔔',t:'Get steal alerts',d:'We’ll tell you the moment Rudolph is stolen, without ever saying where he went.',alerts:true});
   try{localStorage.setItem(welcomeKey(),'1')}catch{}
   const o=document.createElement('div');o.id='welcome';o.className='spl';o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','Welcome to Reindeer Games');
   document.body.appendChild(o);document.body.style.overflow='hidden';$('#cbar').hidden=true;let i=0;
-  const close=()=>{o.remove();document.body.style.overflow='';syncCbar()};
+  const close=(after=true)=>{o.remove();document.body.style.overflow='';syncCbar();if(after)setTimeout(maybeNudge,500)};
   const show=()=>{const c=cards[i],n=cards.length,last=i===n-1;
     o.innerHTML=`<div class="spc"><div class="sptop"><span>Welcome · ${i+1} of ${n}</span>${last?'':'<button type="button" class="linkbtn" data-wskip>Skip</button>'}</div>
       <div class="spem" aria-hidden="true">${c.em}</div><h2>${c.t}</h2><p>${c.d}</p>
@@ -1792,16 +1816,16 @@ async function openWelcome(){if($('#welcome'))return;
     o.querySelector('.spc').setAttribute('tabindex','-1');o.querySelector('.spc').focus({preventScroll:true})};
   o.addEventListener('click',async e=>{const t=e.target;
     if(t===o||t.closest('[data-wskip],[data-wdone]')){close();return}
-    if(t.closest('[data-wrules]')){close();return}
+    if(t.closest('[data-wrules]')){close(false);return}
     if(t.closest('[data-wnext]')){i=Math.min(cards.length-1,i+1);show();return}
-    if(t.closest('[data-walerts]')){close();try{const q=await P.requestPermissions();S.push=q.receive;if(q.receive==='granted'&&S.me)await pushSave()}catch(err){console.warn(err)}syncPush()}});
+    if(t.closest('[data-walerts]')){close(false);pushAsk()}});
   let x0=null;o.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});
   o.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;
     if(dx<-50&&i<cards.length-1){i++;show()}else if(dx>50&&i>0){i--;show()}});
   o.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='ArrowRight'&&i<cards.length-1){i++;show()}if(e.key==='ArrowLeft'&&i>0){i--;show()}});
   show()}
 function maybeWelcome(){if(S.demo||!S.ready||!isMember()||!$('#sheetWrap').hidden||$('#welcome'))return;
-  if(isPast()||welcomeSeen())return;openWelcome()}
+  if(isPast()||welcomeSeen()){maybeNudge();return}openWelcome()}
 // Keep one-line titles on one line: shrink a little if the space is tight.
 function fitOne(el,box,max,min,extra=0){if(!el||!box||!box.offsetParent)return;let px=max;el.style.fontSize=px+'px';
   while(el.scrollWidth+extra>box.clientWidth+1&&px>min){px-=.5;el.style.fontSize=px+'px'}}
@@ -1822,18 +1846,37 @@ document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='revealToggle'){try{e.target.checked?localStorage.setItem('rg-reveal','1'):localStorage.removeItem('rg-reveal')}catch{}
   toast(e.target.checked?'Spoilers on for this device':'Spoilers off. You see what everyone sees.');render()}});
 async function pushForget(){if(!S.pushTok||!S.db)return;const t=S.pushTok;S.pushTok=null;try{await S.db.doc('devices/'+t).delete()}catch{}}
-async function openA2HS(){
-  if(installPrompt){try{installPrompt.prompt();const r=await installPrompt.userChoice;if(r&&r.outcome==='accepted'){installPrompt=null;$('#a2hsCard').hidden=true}}catch{}return}
-  const ua=navigator.userAgent||'',ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&'ontouchend' in document),android=/Android/i.test(ua);
-  const inApp=/FBAN|FBAV|Instagram|Line\/|GSA\/|; wv\)/i.test(ua);
-  const share='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-  const iosSteps=`<ol class="stack" style="padding-left:20px;margin:0"><li>Tap the <b>⋯</b> button at the bottom-right of Safari, then tap <b>Share</b> ${share}. (On older iPhones, just tap <b>Share</b> ${share} at the bottom.)</li><li>Scroll down and tap <b>Add to Home Screen</b>. If you don’t see it, tap <b>More</b> first.</li><li>Tap <b>Add</b>. Reindeer Games appears on your home screen with the palm-tree icon.</li></ol>`;
-  const andSteps=`<ol class="stack" style="padding-left:20px;margin:0"><li>Tap the <b>⋮</b> menu in the top corner of Chrome.</li><li>Tap <b>Add to Home screen</b> (or <b>Install app</b>).</li><li>Tap <b>Add</b>.</li></ol>`;
-  openSheet(`${shTop('Add to your phone','Reindeer Games')}
-    ${inApp?'<p><b>First, open this page in Safari or Chrome.</b> Your app’s built-in browser can’t add it. Use its menu and choose <b>Open in browser</b>.</p>':''}
-    ${ios?iosSteps:android?andSteps:`<h3>iPhone</h3>${iosSteps}<h3>Android</h3>${andSteps}`}
-    <p class="small muted">You stay signed in from the home-screen icon.</p>`);
+// Home Screen guide. Apple doesn't let websites add themselves, so we show where to tap.
+const SHARE_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+const ADD_SVG='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" style="vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
+async function openA2HS(nudge){
+  const ua=navigator.userAgent||'',ios=isIOS(),android=/Android/i.test(ua);
+  if(installPrompt&&!nudge){try{installPrompt.prompt();const r=await installPrompt.userChoice;if(r&&r.outcome==='accepted'){installPrompt=null;syncA2HS()}}catch{}return}
+  const webview=/FBAN|FBAV|Instagram|Line\/|GSA\/|; wv\)/i.test(ua),otherIOS=ios&&/CriOS|FxiOS|EdgiOS/.test(ua);
+  const alerts=!!CFG.vapidKey;
+  const intro=`<p style="margin:0">Put Reindeer Games on your Home Screen so it opens like an app with one tap${ios&&alerts?', and so you can get <b>steal alerts</b>':''}.</p>`;
+  const step=(n,mock,txt)=>`<li class="a2s"><span class="a2n">${n}</span><div class="stack" style="gap:8px;flex:1;min-width:0">${mock}<div>${txt}</div></div></li>`;
+  const safariBar=`<div class="a2mock a2bar" aria-hidden="true"><span class="a2pill a2back">‹</span><span class="a2pill a2url"><span class="muted">aA</span> westwoodeleven.github.io</span><span class="a2pill a2hot">⋯<i class="a2arrow">↓</i></span></div>`;
+  const chromeBar=`<div class="a2mock a2bar" aria-hidden="true"><span class="a2pill a2url"><span class="muted">🔒</span> westwoodeleven.github.io</span><span class="a2pill a2hot">${SHARE_SVG}<i class="a2arrow">↓</i></span></div>`;
+  const menu=`<div class="a2mock a2list" aria-hidden="true"><div class="muted">Add to Bookmarks</div><div class="a2on"><span>Share</span>${SHARE_SVG}</div><div class="muted">Find on Page</div></div>`;
+  const sheetRows=`<div class="a2mock a2list" aria-hidden="true"><div class="muted">Copy</div><div class="muted">Add to Favorites</div><div class="a2on"><span>Add to Home Screen</span>${ADD_SVG}</div></div>`;
+  let body;
+  if(webview)body=`<p><b>First, open this page in Safari${android?' or Chrome':''}.</b> This app’s built-in browser can’t add it. Use its menu and choose <b>Open in browser</b>.</p>`;
+  else if(otherIOS)body=`<ol class="a2steps">${step(1,chromeBar,`Tap <b>Share</b> ${SHARE_SVG} at the top-right, next to the address.`)}${step(2,sheetRows,'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>.')}</ol>`;
+  else if(ios)body=`<ol class="a2steps">${step(1,safariBar,'Tap <b>⋯</b> at the bottom-right of Safari. <span class="muted">(Older iPhones: tap <b>Share</b> '+SHARE_SVG+' at the bottom and skip to step 3.)</span>')}${step(2,menu,`Tap <b>Share</b>.`)}${step(3,sheetRows,'Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>. Don’t see it? Tap <b>More</b> first.')}</ol>`;
+  else if(android)body=installPrompt?`<button class="btn red block" id="a2Go">Add to Home Screen</button>`
+    :`<ol class="a2steps">${step(1,'','Tap the <b>⋮</b> menu in the top corner of Chrome.')}${step(2,'','Tap <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Add</b>.')}</ol>`;
+  else body=`<p>On your phone, open this page in Safari (iPhone) or Chrome (Android), then add it to your Home Screen from the browser’s menu.</p>`;
+  const after=ios?`<p class="small muted" style="margin:0">Then open Reindeer Games from your Home Screen and sign in once more with your number.${alerts?' That’s where you can turn on alerts.':''}</p>`
+    :`<p class="small muted" style="margin:0">You stay signed in from the Home Screen icon.</p>`;
+  const sh=openSheet(`${shTop(nudge?'One more thing':'Add to your Home Screen',nudge?'Add to your Home Screen':'Reindeer Games')}${intro}${body}${after}${nudge?'<button class="btn block" data-close>Maybe later</button>':''}`);
+  const go=sh.querySelector('#a2Go');if(go)go.addEventListener('click',async()=>{try{installPrompt.prompt();const r=await installPrompt.userChoice;if(r&&r.outcome==='accepted'){installPrompt=null;closeSheet();syncA2HS()}}catch{}});
 }
+// Once per phone, right after a family joins: show the guide.
+function maybeNudge(){if(S.demo||!isMember()||isInstalled()||!$('#sheetWrap').hidden||$('#welcome'))return;
+  if(!(isIOS()||/Android/i.test(navigator.userAgent||'')))return;
+  try{if(localStorage.getItem('rg-a2hs-nudge'))return;localStorage.setItem('rg-a2hs-nudge','1')}catch{return}
+  openA2HS(true)}
 /* ---------- uploads ---------- */
 async function prep(f){
   const t=(f.type||'').toLowerCase(),n=(f.name||'').toLowerCase();
@@ -1957,7 +2000,7 @@ document.addEventListener('click',async e=>{
       ${S.blocks.length?`<div class="field"><span>Blocked people</span><ul class="homes">${S.blocks.map((u,i)=>`<li><div style="grid-column:1/3"><b>Blocked person ${i+1}</b><div class="case-meta">Their photos, videos and notes are hidden for you</div></div><button class="btn sm" data-unblock="${esc(u)}">Unblock</button></li>`).join('')}</ul></div>`:''}
       <div class="approw"><span class="small muted">Appearance</span><div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map(k=>`<button type="button" data-theme-set="${k}" aria-pressed="${themePref()===k}">${k==='auto'?'Auto':k==='light'?'Light':'Dark'}</button>`).join('')}</div></div>
       ${isOrg()&&!S.demo?`<a class="btn red block" href="#admin" data-close>Organizer tools${orgPending()?` · ${orgPending()} to review`:''}</a>`:''}
-      <div class="row">${mh?`<button class="btn" data-editprofile>Edit family profile</button>`:''}<button class="btn" data-howto>📜 How to play</button>${FMsg()&&!S.demo?'<button class="btn" data-alerts>Alert settings</button>':''}${mh?`<a class="btn" href="#homes" data-close>See who’s playing</a>`:''}${isInstalled()?'':'<button class="btn" data-a2hs data-close>Add to phone</button>'}<button class="btn danger" data-signout data-close>Sign out</button></div>
+      <div class="row">${mh?`<button class="btn" data-editprofile>Edit family profile</button>`:''}<button class="btn" data-howto>📜 How to play</button>${['granted','denied','prompt'].includes(S.push)&&!S.demo?'<button class="btn" data-alerts>Alert settings</button>':''}${mh?`<a class="btn" href="#homes" data-close>See who’s playing</a>`:''}${isInstalled()?'':'<button class="btn" data-a2hs data-close>Add to phone</button>'}<button class="btn danger" data-signout data-close>Sign out</button></div>
       <div class="row" style="justify-content:space-between;margin-top:4px"><span><a class="linkbtn" href="#help" data-close>Help</a> · <a class="linkbtn" href="#rules" data-close>Rules</a></span>${S.demo?'':'<button class="linkbtn" data-delacct style="color:var(--nose)">Delete my account</button>'}</div>`);return}
   if(t.closest('[data-delacct]')){openDeleteAccount();return}
   if(t.closest('[data-alerts]')){openAlertSettings();return}
@@ -2199,6 +2242,8 @@ document.addEventListener('click',async e=>{
   if(!window.firebase||!CFG.apiKey||!CFG.projectId){S.notConfigured=true;S.authReady=true;renderNow();return}
   firebase.initializeApp(CFG);
   fbAuth=firebase.auth();S.db=firebase.firestore();fbStore=firebase.storage();S.assets=assetShim;
+  // Keep a copy of the game on this phone so it opens instantly, even with weak signal.
+  try{await S.db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('offline copy off',e&&e.code)}
   if(fbAuth.isSignInWithEmailLink(location.href)){let em='';try{em=localStorage.getItem('rg-email')||''}catch{}
     if(em)await finishLink(em);else{S.needEmail=true}}
   fbAuth.onAuthStateChanged(user=>{
@@ -2209,6 +2254,8 @@ document.addEventListener('click',async e=>{
     watchUser(user);render();
   });
 })();
+// Fast loading and alerts (see sw.js).
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));
 </script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-// Reindeer Games: sends phone alerts to the iPhone app.
+// Reindeer Games: sends phone alerts (web push to the website on phones and computers).
 // Keeps the game's secret: a steal alert names the house the reindeer was
 // taken FROM, never the house that has him now.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
@@ -34,10 +34,12 @@ async function sendAll({ title, body, exceptUid, link, onlyUids, kind }) {
       const res = await getMessaging().sendEachForMulticast({
         tokens: batch,
         notification: { title, body },
-        data: { link: link || '#feed' },
+        data: { link: link || '#feed', silent: sound ? '0' : '1' },
         apns: { payload: { aps: sound ? { sound: 'default' } : {} } },
+        // Website alerts (phones with Reindeer Games on the Home Screen, and browsers).
+        webpush: { headers: { Urgency: 'high', TTL: '86400' } },
       });
-      // Forget phones that uninstalled the app or turned alerts off.
+      // Forget phones that removed the site or turned alerts off.
       await Promise.all(res.responses.map((r, j) => {
         const code = r.error && r.error.code;
         if (code === 'messaging/registration-token-not-registered' || code === 'messaging/invalid-registration-token') {

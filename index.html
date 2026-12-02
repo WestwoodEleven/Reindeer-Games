@@ -763,7 +763,7 @@ textarea{min-height:120px;resize:vertical}
           <label class="field" style="flex:1;min-width:9rem"><span>Starts</span><input type="date" id="setStart"></label>
           <label class="field" style="flex:1;min-width:9rem"><span>Ends</span><input type="date" id="setEnd"></label>
         </div>
-        <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Leave empty to show the draft rules.</small></label>
+        <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Starts with the standard rules. Edit them however you like.</small></label>
         <label class="field"><span>Organizer contact</span><input type="text" id="setContact" maxlength="80" placeholder="Email or phone players can reach you at"><small>Shown on the Rules page for questions and concerns.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
       </form>
@@ -1476,19 +1476,38 @@ function rFeed(C){
     :`<div class="empty"><h3>Nothing here yet</h3><p>Steals show up here automatically. Post a message or photo to get things going.</p></div>`;
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
 }
-const DRAFT=`The basics (more to come):
+const DRAFT=`🦌 THE GOAL
+Steal Rudolph from your neighbors as many times as you can. Every logged steal is 1 point. The family with the most points when the game ends wins.
 
-1. Each participating family tries to “steal” the inflatable Rudolph from another participating house, as many times as possible.
+🏠 HAVING RUDOLPH
+• Put him out within 1 hour of taking him.
+• He must be inflated and clearly visible from the street, day and night. No hiding him behind gates, in backyards, garages or windows.
+• Keep him plugged in so he stays up. If he deflates, fix him as soon as you notice.
+• He stays out until someone steals him. You can’t give him away or move him to another house yourself.
 
-2. While Rudolph is at your house, he must be visible from the street.
+🕵️ STEALING HIM
+• Steals happen between 7 a.m. and 9 p.m. only.
+• Take him only from the front of the house, where he’s on display. Never go inside a home, garage, car, or a closed gate or backyard.
+• No stealing him right back. If he was taken from you, he has to move to at least one other house before you can take him again.
+• Bring his stake and cord along so the next family can set him up.
 
-3. Log every steal on this site. Add a photo or video of the capture if you can. The family that lost him can add their own footage too.
+📸 LOGGING IT
+• Log every steal on this site within 1 hour: tap the red +, pick the house, add a photo or video.
+• Only logged steals count for points.
+• Not sure whose house it was? Log it anyway and check “We’re not sure whose house it was.”
 
-4. Where Rudolph is right now stays secret. The site reveals each stop only after he’s been stolen again.
+🤫 NO SPOILERS
+• Don’t post, text or tell where Rudolph is now. Finding him is the game.
+• The site keeps his location secret until he’s stolen again.
 
-The organizer will post the full rules before the game starts.`;
+🤝 PLAY NICE
+• Be respectful of neighbors who aren’t playing, their yards and their decorations.
+• Kids should steal with a grown-up.
+• Drive slowly and park legally while hunting.
+• If Rudolph gets damaged or goes missing, tell the organizer right away.
+• The organizer’s call settles any dispute.`;
 function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
-  $('#draftTag').hidden=!!t;
+  $('#draftTag').hidden=true;
   const dates=c.start?`<p class="label">Game window · ${esc(c.start)}${c.end?' → '+esc(c.end):''}</p>`:'';
   const acct=S.me&&!S.demo?`<p class="small muted">Signed in as ${esc(S.email||S.phone||'')} · <button class="btn sm ghost" data-signout>Sign out</button></p>`:'';
   $('#rulesBody').innerHTML=`${acct}${dates}<div class="rules">${esc(t||DRAFT)}</div>${S.live.config.contact&&!S.demo?`<p class="small muted">Questions, concerns or something inappropriate? Contact the organizer: <b>${esc(S.live.config.contact)}</b>. You can also tap <b>Report</b> on any photo, video or note.</p>`:''}${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
@@ -1498,7 +1517,7 @@ function rAdmin(C){
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
   const f=$('#setForm');if(f.dataset.season!==vs){f.dataset.season=vs;['#setStart','#setEnd','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
-  for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setRules','rules']]){const el=$(id);if(!el.dataset.dirty&&document.activeElement!==el)el.value=c[k]||''}
+  for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setRules','rules']]){const el=$(id);if(!el.dataset.dirty&&document.activeElement!==el)el.value=c[k]||(k==='rules'?DRAFT:'')}
   {const el=$('#setContact');if(!el.dataset.dirty&&document.activeElement!==el)el.value=S.live.config.contact||''}
   $('#setTitle').textContent=`${vs} game settings`;
   $('#curSeasonLbl').textContent=`Current: ${cur}`;

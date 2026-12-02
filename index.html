@@ -1232,7 +1232,7 @@ function openProfileEditor(){const h=myHome();if(!h)return;let blob=null,clear=f
 function rGate(){
   const g=$('#gateBody'),j=S.myJoin,glow='<div class="glow" aria-hidden="true"></div>';
   let key,h='',step=0;
-  if(S.notConfigured){key='nc';h=`<div class="label">Almost ready</div><h2>The game isn’t connected yet</h2><p>The organizer still needs to finish setting up the site.</p><button class="btn" data-demo>See an example game</button>`}
+  if(S.notConfigured){key='nc';h=`<div class="label">Almost ready</div><h2>The game isn’t connected yet</h2><p>The organizer still needs to finish setting up the site.</p>`}
   else if(!S.authReady){key='load';h=`<div class="label">Loading</div><h2>One moment…</h2>`}
   else if(!S.me&&S.needEmail){key='needEmail';step=1;h=`<div class="label">Almost there</div><h2>Confirm your email</h2><p>Your email app opened the link in a different browser. Enter your email once more to finish signing in.</p>
     <form id="linkForm" class="stack" novalidate><label class="field"><span>Email</span><input type="email" id="linkEmail" autocomplete="email" placeholder="you@example.com"></label><button class="btn red" type="submit">Finish signing in</button></form>
@@ -1248,7 +1248,6 @@ function rGate(){
     <button class="btn outline-c block" data-google style="margin-top:12px">Continue with Google</button>
     <form id="emailForm" class="stack" novalidate><label class="field"><span>Or get a sign-in link by email</span><input type="email" id="emailId" name="email" autocomplete="email" placeholder="you@example.com"></label><button class="btn outline-c" type="submit" id="emailBtn">Email me a link</button></form>`
     :`<button class="linkbtn" data-other-signin style="display:block;margin:14px auto 0">Other ways to sign in</button>`}
-    <button class="linkbtn" data-demo style="display:block;margin:8px auto 0">See an example game</button>
     <p class="small" style="text-align:center;margin:6px 0 0;opacity:.8">Questions? Ask the neighbor who invited you.</p>`}
   else if(!S.ready||j===undefined){key='load2';h=`<div class="label">Loading</div><h2>Checking your invite…</h2>`}
   else if(j&&j.status==='pending'&&!S.editJoin){key='pending:'+j.family+'|'+j.number;step=3;h=`<div class="label">Request sent</div><h2>Waiting for the organizer</h2>

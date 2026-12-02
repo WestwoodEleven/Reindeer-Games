@@ -470,7 +470,6 @@ textarea{min-height:120px;resize:vertical}
 .gallery .play{position:absolute;left:6px;bottom:6px;font:600 .66rem var(--f-mono);background:var(--nose);color:#fff;border-radius:6px;padding:2px 6px}
 
 /* rules */
-.rules{white-space:pre-wrap;overflow-wrap:anywhere}
 .draft{display:inline-block;font:600 .7rem var(--f-mono);letter-spacing:.08em;color:var(--nose);border:1.5px solid var(--nose);border-radius:6px;padding:2px 7px;transform:rotate(-2deg)}
 
 /* empty states */
@@ -527,6 +526,21 @@ textarea{min-height:120px;resize:vertical}
 .a2list>div{display:flex;justify-content:space-between;align-items:center;padding:8px 12px}
 .a2list>div+div{border-top:1px solid var(--line)}
 .a2on{background:var(--surface);font-weight:700;box-shadow:inset 0 0 0 2px var(--nose);border-radius:10px;border-top-color:transparent!important}
+
+/* Rules page */
+.rules{overflow-wrap:anywhere}
+.rsec{padding:16px 0}
+.rsec+.rsec{border-top:2px dashed var(--line)}
+.rsec:first-child{padding-top:4px}.rsec:last-child{padding-bottom:0}
+.rh{display:flex;gap:10px;align-items:center;margin:0 0 10px;font:600 14px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--nose)}
+.re{flex:none;width:38px;height:38px;border-radius:50%;background:var(--nose-soft);display:grid;place-items:center;font-size:20px;letter-spacing:0}
+.rp{margin:0 0 10px;font-size:17px;line-height:1.5}.rp:last-child{margin-bottom:0}
+.rl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rl li{position:relative;padding-left:22px;font-size:17px;line-height:1.45}
+.rl:not(.rnum) li::before{content:"";position:absolute;left:4px;top:.55em;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.rnum li{padding-left:34px}
+.rl+.rp,.rp+.rl{margin-top:12px}
+.rn{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--nose);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
 </style>
 </head>
 <body>
@@ -1489,11 +1503,34 @@ Steal Rudolph from your neighbors as many times as you can. Every logged steal i
 • Drive slowly and park legally while hunting.
 • If Rudolph gets damaged or goes missing, tell the organizer right away.
 • The organizer’s call settles any dispute.`;
+// Turns the plain-text rules into sections, headings and bullet lists.
+// Headings: lines in ALL CAPS, lines ending in ":", lines starting with "#", or a short line with no period.
+// Bullets: lines starting with •, -, * or a number (1. or 1)).
+function fmtRules(text){
+  const lines=String(text||'').replace(/\r/g,'').split('\n'),out=[];let sec=null,list=null;
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  const EMO=/^(\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}|\p{Emoji_Modifier})*)\s*/u;
+  const closeList=()=>{if(list){sec.push(list.num?`<ol class="rl rnum">${list.items.join('')}</ol>`:`<ul class="rl">${list.items.join('')}</ul>`);list=null}};
+  const newSec=()=>{closeList();if(sec&&sec.length)out.push(`<section class="rsec">${sec.join('')}</section>`);sec=[]};
+  sec=[];
+  for(let i=0;i<lines.length;i++){const raw=lines[i],t=raw.trim();
+    if(!t){closeList();continue}
+    const b=t.match(/^(?:[•\-*–·]|(\d+)[.)])\s+(.*)$/);
+    if(b){const num=!!b[1];if(list&&list.num!==num)closeList();if(!list)list={num,items:[]};list.items.push(`<li>${num?`<span class="rn">${esc(b[1])}</span>`:''}<span>${inl(b[2])}</span></li>`);continue}
+    const letters=t.replace(EMO,'').replace(/[^A-Za-z]/g,'');
+    const next=(lines.slice(i+1).find(x=>x.trim())||'').trim();
+    const isHead=t.startsWith('#')||(letters.length>=3&&letters===letters.toUpperCase()&&t.length<=60)
+      ||(t.length<=60&&/:$/.test(t))||(t.length<=40&&!/[.!?,;)]$/.test(t)&&!!next);
+    if(isHead){newSec();let h=t.replace(/^#+\s*/,'').replace(/:$/,'');const m=h.match(EMO);let em='';if(m){em=m[1];h=h.slice(m[0].length)}
+      sec.push(`<h3 class="rh">${em?`<span class="re" aria-hidden="true">${em}</span>`:''}<span>${inl(h)}</span></h3>`);continue}
+    closeList();sec.push(`<p class="rp">${inl(t)}</p>`)}
+  newSec();return out.join('');
+}
 function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
   $('#draftTag').hidden=true;
   const dates=c.start?`<p class="label">Game window · ${esc(c.start)}${c.end?' → '+esc(c.end):''}</p>`:'';
   const acct=S.me&&!S.demo?`<p class="small muted">Signed in as ${esc(S.email||S.phone||'')} · <button class="btn sm ghost" data-signout>Sign out</button></p>`:'';
-  $('#rulesBody').innerHTML=`${acct}${dates}<div class="rules">${esc(t||DRAFT)}</div>${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
+  $('#rulesBody').innerHTML=`${acct}${dates}<div class="rules">${fmtRules(t||DRAFT)}</div>${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
 }
 // The rules box grows to fit everything, so it never scrolls on its own and tapping a line keeps your place.
 function fitRules(full){const el=$('#setRules');if(!el||!el.offsetParent)return;if(full)el.style.height='auto';if(el.scrollHeight>el.clientHeight||full)el.style.height=(el.scrollHeight+4)+'px'}

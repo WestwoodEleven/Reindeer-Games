@@ -777,6 +777,11 @@ textarea{min-height:120px;resize:vertical}
         <div class="row"><button class="btn sm" id="setStartHome" type="button">Set starting house</button><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
         <ol class="cases" id="adminEvents"></ol>
       </div>
+      <div class="card stack" style="border-color:var(--nose)">
+        <h3>Reset the game</h3>
+        <p class="small muted">Clears this year’s steals, posts, replies, photos, videos and reports, for a fresh start after testing. Families, sign-ins, rules and the join password stay.</p>
+        <button class="btn sm danger" id="resetGame" type="button" style="align-self:start">Reset the game…</button>
+      </div>
     </div>
   </section>
 </main>
@@ -2088,6 +2093,30 @@ $('#newSeason').addEventListener('click',async()=>{const b=$('#newSeason'),next=
   const cfg=S.live.config,prev=seasonCfg(curSeason());
   const body={...cfg,current:next,seasons:{...(cfg.seasons||{}),[curSeason()]:{...prev},[next]:{start:null,end:null,rules:prev.rules||''}}};
   if(await W(()=>S.db.doc('config/game').set(body),`The ${next} game is ready. Set Rudolph’s starting house when it begins.`)){S.season=null;renderNow()}});
+// Organizer: wipe this year's game data (after testing). Families, members, rules and password stay.
+function resetPlan(){const cur=curSeason(),L=S.live,sOf=x=>String(x.season||yearOf(x.at));
+  const steals=L.events.filter(e=>evSeason(e)===cur),sid=new Set(steals.map(e=>e.id));
+  const posts=L.posts.filter(p=>sOf(p)===cur),pid=new Set(posts.map(p=>p.id));
+  const media=L.media.filter(m=>sid.has(m.stealId)||pid.has(m.postId)||(!m.stealId&&!m.postId&&sOf(m)===cur));
+  const replies=L.replies.filter(r=>sid.has(r.postId)||pid.has(r.postId)||(!L.events.some(e=>e.id===r.postId)&&!L.posts.some(p=>p.id===r.postId)&&sOf(r)===cur));
+  return{cur,steals,posts,media,replies,reports:S.reports||[]}}
+function openReset(){const P=resetPlan(),n=(c,w)=>`${c} ${w}${c===1?'':'s'}`;
+  const sh=openSheet(`${shTop('Reset the game',P.cur)}
+    <p style="margin:0">This permanently deletes:</p>
+    <ul style="margin:0;padding-left:20px"><li>${n(P.steals.filter(e=>e.kind==='steal').length,'steal')}${P.steals.some(e=>e.kind==='start')?' and the starting house':''}</li><li>${n(P.posts.length,'post')} and ${P.replies.length} ${P.replies.length===1?'reply':'replies'}</li><li>${P.media.length} ${P.media.length===1?'photo or video':'photos and videos'}</li><li>${n(P.reports.length,'report')}</li></ul>
+    <p class="small muted" style="margin:0">Kept: families, everyone’s sign-ins, family photos, rules, game dates and the join password. This can’t be undone.</p>
+    <label class="field"><span>Type <b>RESET</b> to confirm</span><input type="text" id="rsTxt" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="RESET"></label>
+    <button class="btn danger block" id="rsGo" disabled>Delete everything above</button>`);
+  const inp=sh.querySelector('#rsTxt'),go=sh.querySelector('#rsGo');
+  inp.addEventListener('input',()=>{go.disabled=inp.value.trim()!=='RESET'});
+  go.addEventListener('click',async()=>{if(inp.value.trim()!=='RESET')return;go.disabled=true;inp.disabled=true;
+    const docs=[...P.replies.map(x=>'replies/'+x.id),...P.media.map(x=>'media/'+x.id),...P.posts.map(x=>'posts/'+x.id),...P.steals.map(x=>'steals/'+x.id),...P.reports.map(x=>'reports/'+x.id)];
+    let done=0;const prog=()=>{go.textContent=`Deleting… ${done} of ${docs.length}`};prog();
+    try{for(let i=0;i<docs.length;i+=400){const b=S.db.batch();docs.slice(i,i+400).forEach(d=>b.delete(S.db.doc(d)));await b.commit();done=Math.min(docs.length,i+400);prog()}
+      await Promise.all(P.media.filter(m=>m.assetId).map(m=>fbStore.ref(m.assetId).delete().catch(()=>{})));
+      closeSheet();toast('The game is reset. Set Rudolph’s starting house when you’re ready.');renderNow()}
+    catch(e){console.error(e);go.textContent='Try again';go.disabled=false;inp.disabled=false;toast(errMsg(e))}})}
+$('#resetGame').addEventListener('click',openReset);
 $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Add a family first.');return}openEventForm(null,{kind:'start'})});
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
 ['#setStart','#setEnd','#setRules','#setContact'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));

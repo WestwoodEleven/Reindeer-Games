@@ -116,7 +116,7 @@ exports.mediaAlert = onDocumentCreated('media/{id}', async (event) => {
     // Capture media: no family name, so it can't give away who has the reindeer.
     await sendAll({
       title: what === 'video' ? '🎥 New capture video' : '📸 New capture photo',
-      body: 'Open Rudolph Rumblings to see it.',
+      body: 'Open Rudolph’s Rumblings to see it.',
       exceptUid: m.by,
       link: '#feed',
       kind: 'posts',

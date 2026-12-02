@@ -2,7 +2,7 @@
 // 1. Opens fast: keeps a copy of the site and its libraries on the phone.
 //    The page itself always tries the network first, so updates show up right away.
 // 2. Shows steal alerts sent by the Cloud Functions (web push through Firebase).
-const CACHE = 'rg-v1';
+const CACHE = 'rg-v2';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 
@@ -19,7 +19,8 @@ function networkFirst(req, key) {
     let done = false;
     const fallback = () => cache.match(key || req).then(r => r || cache.match('./'));
     const timer = setTimeout(() => fallback().then(r => { if (r && !done) { done = true; resolve(r); } }), 4000);
-    fetch(req).then(res => {
+    // Skip the browser's own short-term cache so new versions of the site show up right away.
+    fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
       if (res && res.ok) cache.put(key || req, res.clone());
       clearTimeout(timer); if (!done) { done = true; resolve(res); }
     }).catch(() => {

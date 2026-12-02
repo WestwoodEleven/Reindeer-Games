@@ -28,7 +28,7 @@ Emerald Bay's neighborhood Rudolph-stealing game. Families steal an inflatable R
 ### 3. Turn on sign-in
 1. Go to **Build → Authentication → Get started → Sign-in method**.
 2. Enable **Google**, and **Email/Password** with **Email link (passwordless sign-in)** switched on.
-3. Under **Authentication → Settings → Authorized domains**, add `westwoodeleven.github.io`.
+3. Under **Authentication → Settings → Authorized domains**, add `findrudolph.com` and `www.findrudolph.com` (and `westwoodeleven.github.io` while the old address redirects).
 
 ### 4. Create the database
 1. Go to **Build → Firestore Database → Create database**. Pick a US location (for example `us-west1`) and **production mode**.

@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#B3122E">
 <script>try{var t=localStorage.getItem('rg-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
-<meta name="description" content="Emerald Bay’s neighborhood Rudolph-stealing game.">
+<meta name="description" content="A private neighborhood holiday game. Invite only.">
+<meta name="robots" content="noindex,nofollow">
 <title>Reindeer Games</title>
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14,8 +15,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Reindeer Games">
-<meta property="og:title" content="Reindeer Games · Emerald Bay">
-<meta property="og:description" content="Emerald Bay’s neighborhood Rudolph-stealing game. Find him, steal him, keep him visible from the street.">
+<meta property="og:title" content="Reindeer Games">
+<meta property="og:description" content="A private neighborhood holiday game. Invite only.">
 <meta property="og:url" content="https://findrudolph.com/">
 <meta property="og:image" content="https://findrudolph.com/og-image.png">
 <meta property="og:image:width" content="1200">
@@ -609,7 +610,7 @@ textarea{min-height:120px;resize:vertical}
 <g class="t1" stroke="none" fill="#ff3b3b"><circle cx="18.6" cy="-13.2" r="3.6" filter="url(#lg-glow)" opacity="0.85"/><circle cx="25.4" cy="-8.8" r="3.6" filter="url(#lg-glow)" opacity="0.85"/><circle cx="18.6" cy="-13.2" r="1.6"/><circle cx="25.4" cy="-8.8" r="1.6"/></g>
 <g class="t2" stroke="none" fill="#ff3b3b"><circle cx="22" cy="-11" r="3.6" filter="url(#lg-glow)" opacity="0.85"/><circle cx="22" cy="-11" r="1.6"/></g>
 </g>
-</svg></span><span><b>Reindeer Games</b><small>EMERALD BAY · <span id="gameYear">2026</span></small></span></a>
+</svg></span><span><b>Reindeer Games</b><small><span id="hdrPlace">INVITE ONLY</span><span id="hdrYear"> · <span id="gameYear">2026</span></span></small></span></a>
     <button class="chip" id="seasonBtn" data-seasons aria-label="Choose game year"><span id="seasonLbl">2026</span> ▾</button>
     <div class="who" id="who"></div>
   </div>
@@ -815,6 +816,9 @@ const myId=()=>S.demo?'demo-me':S.me;
 const homeById=id=>D().homes.find(h=>h.id===id);
 const myHome=()=>{if(S.demo)return D().homes.find(h=>h.ownerId==='demo-me')||null;return (S.memberHome&&homeById(S.memberHome))||(S.me?D().homes.find(h=>h.ownerId===S.me):null)||null};
 const numKey=n=>String(n??'').trim().replace(/^0+/,'')||'0';
+// houseIndex ids are a hash of the game password and house number, so only people with the password can look a house up.
+async function idxKey(pw,n){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(pw||'').trim().toLowerCase()+'|'+numKey(n)));
+  return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
 const blocked=uid=>!!uid&&S.blocks.includes(uid)&&uid!==S.me;
 const peopleOf=hid=>S.members.filter(m=>m.homeId===hid);
 const personLabel=m=>{const c=m.email||m.phone||'';return m.name&&c?`${m.name} (${c})`:(m.name||c||'Someone')};
@@ -1022,7 +1026,7 @@ const themePref=()=>{try{return localStorage.getItem('rg-theme')||'auto'}catch{r
 function setTheme(k){try{k==='auto'?localStorage.removeItem('rg-theme'):localStorage.setItem('rg-theme',k)}catch{}
   if(k==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=k}
 function rWho(){
-  $('#gameYear').textContent=viewSeason();$('#seasonLbl').textContent=viewSeason();$('#seasonBtn').hidden=S.demo||!isMember()||allSeasons().length<2;
+  $('#gameYear').textContent=viewSeason();{const m=isMember();$('#hdrPlace').textContent=m?'EMERALD BAY':'INVITE ONLY';$('#hdrYear').hidden=!m}$('#seasonLbl').textContent=viewSeason();$('#seasonBtn').hidden=S.demo||!isMember()||allSeasons().length<2;
   const w=$('#who');let h='';
   const mh=myHome();
   // Organizer tools live in the account menu; the family button shows a count when something needs review.
@@ -1238,14 +1242,14 @@ function rGate(){
     <button class="linkbtn" data-phone-reset>Use a different number</button>`}
   else if(!S.me&&S.sentTo){key='sent:'+S.sentTo;step=1;h=`<div class="label">Check your email</div><h2>Tap the link we emailed you</h2><p>We sent a sign-in link to <b>${esc(S.sentTo)}</b>. Open it on this phone. It can take a minute to arrive, so check spam too.</p>
     <button class="linkbtn" data-signin-reset>Back to sign-in options</button>`}
-  else if(!S.me){key='signin:'+(S.otherSignin?1:0);step=1;h=`<div class="label">Emerald Bay families</div><h2>Sign in to play</h2><p>Enter your mobile number and we’ll text you a code. New here? You’ll pick your house next.</p>
+  else if(!S.me){key='signin:'+(S.otherSignin?1:0);step=1;h=`<div class="label">Private neighborhood game</div><h2>Sign in to play</h2><p>Enter your mobile number and we’ll text you a code.</p>
     <form id="mobileForm" class="stack" novalidate autocomplete="on"><label class="field"><span>Mobile number</span><input type="tel" id="mobileNum" name="phone" autocomplete="tel" inputmode="tel" placeholder="(949) 555-0123"></label><button class="btn red" type="submit" id="mobileBtn">Text me a code</button></form>
     ${S.otherSignin?`<div class="or" style="margin-top:14px">OTHER WAYS TO SIGN IN</div>
     <button class="btn outline-c block" data-google style="margin-top:12px">Continue with Google</button>
     <form id="emailForm" class="stack" novalidate><label class="field"><span>Or get a sign-in link by email</span><input type="email" id="emailId" name="email" autocomplete="email" placeholder="you@example.com"></label><button class="btn outline-c" type="submit" id="emailBtn">Email me a link</button></form>`
     :`<button class="linkbtn" data-other-signin style="display:block;margin:14px auto 0">Other ways to sign in</button>`}
     <button class="linkbtn" data-demo style="display:block;margin:8px auto 0">See an example game</button>
-    <div style="text-align:center;margin-top:4px"><a class="linkbtn" href="#help" style="font-weight:500">Help</a></div>`}
+    <p class="small" style="text-align:center;margin:6px 0 0;opacity:.8">Questions? Ask the neighbor who invited you.</p>`}
   else if(!S.ready||j===undefined){key='load2';h=`<div class="label">Loading</div><h2>Checking your invite…</h2>`}
   else if(j&&j.status==='pending'&&!S.editJoin){key='pending:'+j.family+'|'+j.number;step=3;h=`<div class="label">Request sent</div><h2>Waiting for the organizer</h2>
     <div class="famrow"><span class="hno">${esc(j.number)}</span><div><b>${esc(j.family)}</b><div class="case-meta">Requested ${esc(ago(j.at))}</div></div></div>
@@ -1295,38 +1299,34 @@ function mountJoinStep(root){
     if(!number){toast('Enter your house number.');return}
     if(!cur()){toast('Tap your house on the map to place the pin.');return}
     const b=$('#jhNext');b.disabled=true;b.textContent='Checking…';
-    found=null;try{const d=await S.db.doc('houseIndex/'+numKey(number)).get();if(d.exists)found=d.data()}catch(err){console.warn(err)}
-    b.disabled=false;b.textContent='Next';
+    found=null;b.disabled=false;b.textContent='Next';
     $('#jhForm').hidden=true;const s2=$('#jhStep2');s2.hidden=false;
-    if(found){$('#jhTitle').textContent=`${found.family} play from ${number}`;
-      s2.innerHTML=`<p>Join them and you’ll play as one family.</p><div class="famrow"><span class="hno">${esc(number)}</span><b>${esc(found.family)}</b></div>
-        <div class="pwbox"${S.pwJoin?'':' hidden'}><label class="field"><span>Game password</span><input type="text" id="jhPw" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the organizer"></label><button class="btn red" id="jhPwBtn">Join now</button><div class="or">OR</div></div>
-        <button class="btn ${S.pwJoin?'outline-c':'red'}" id="jhSend">${S.pwJoin?'No password? Ask the organizer to approve you':`Request to join ${esc(mid(found.family))}`}</button><button class="linkbtn" id="jhBack">Not your family? Change house number</button>`}
-    else{$('#jhTitle').textContent=`You’re the first from ${number}`;
-      s2.innerHTML=`<p>Name your family. Everyone in your household will join under this name.</p>
-        <label class="field"><span>Family name</span><input type="text" id="jhFam" maxlength="40" placeholder="The Garcias" value="${esc(req&&!found?req.family:'')}"></label>
-        <div class="pwbox"${S.pwJoin?'':' hidden'}><label class="field"><span>Game password</span><input type="text" id="jhPw" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the organizer"></label><button class="btn red" id="jhPwBtn">Join now</button><div class="or">OR</div></div>
-        <button class="btn ${S.pwJoin?'outline-c':'red'}" id="jhSend">${S.pwJoin?'No password? Ask the organizer to approve you':'Send request'}</button><button class="linkbtn" id="jhBack">Change house number</button>`;
-      setTimeout(()=>$('#jhFam')?.focus(),30)}
+    $('#jhTitle').textContent=`Name your family`;
+    s2.innerHTML=`<p>Everyone in your household plays under one family name.</p>
+      <label class="field"><span>Family name</span><input type="text" id="jhFam" maxlength="40" placeholder="The Garcias" value="${esc(req?req.family:'')}"><small>Someone at ${esc(number)} already playing? You’ll be added to their family.</small></label>
+      <div class="pwbox"${S.pwJoin?'':' hidden'}><label class="field"><span>Game password</span><input type="text" id="jhPw" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="From the organizer"></label><button class="btn red" id="jhPwBtn">Join now</button><div class="or">OR</div></div>
+      <button class="btn ${S.pwJoin?'outline-c':'red'}" id="jhSend">${S.pwJoin?'No password? Ask the organizer to approve you':'Send request'}</button><button class="linkbtn" id="jhBack">Change house number</button>`;
+    setTimeout(()=>$('#jhFam')?.focus(),30);
     $('#jhBack').addEventListener('click',showForm);
     $('#jhPwBtn')?.addEventListener('click',async()=>{
       const code=($('#jhPw').value||'').trim().toLowerCase();
       if(!code){toast('Enter the game password.');return}
-      const family=found?found.family:($('#jhFam')?.value||'').trim();
-      if(!family){toast('Give your family a name.');return}
       const b=$('#jhPwBtn');b.disabled=true;b.textContent='Joining…';
+      found=null;try{const d=await S.db.doc('houseIndex/'+await idxKey(code,number)).get();if(d.exists)found=d.data()}catch(err){console.warn(err)}
+      const family=($('#jhFam')?.value||'').trim();
+      if(!found&&!family){b.disabled=false;b.textContent='Join now';toast('Give your family a name.');return}
       try{const db=S.db,batch=db.batch(),who={email:S.email||'',phone:S.phone||'',name:S.name||'',code,via:'password',at:new Date().toISOString()};
         if(found&&found.homeId){batch.set(db.doc('members/'+S.me),{homeId:found.homeId,...who})}
         else{const h=db.collection('homes').doc();
           batch.set(h,{family,number,x:pos.manual?pos.x:null,y:pos.manual?pos.y:null,ownerId:S.me,createdAt:Date.now()});
           batch.set(db.doc('members/'+S.me),{homeId:h.id,...who});
-          batch.set(db.doc('houseIndex/'+numKey(number)),{family,homeId:h.id})}
-        await batch.commit();toast(`Welcome to Reindeer Games, ${family}!`);S.editJoin=false;sheetMap=null}
+          batch.set(db.doc('houseIndex/'+await idxKey(code,number)),{homeId:h.id})}
+        await batch.commit();toast(found?'Welcome to Reindeer Games!':`Welcome to Reindeer Games, ${family}!`);S.editJoin=false;sheetMap=null}
       catch(err){console.error(err);b.disabled=false;b.textContent='Join now';
         toast(err&&err.code==='permission-denied'?'That password didn’t work. Check with the organizer, or ask to be approved.':errMsg(err))}
     });
     $('#jhSend').addEventListener('click',async()=>{
-      const family=found?found.family:($('#jhFam')?.value||'').trim();
+      const family=($('#jhFam')?.value||'').trim();
       if(!family){toast('Give your family a name.');return}
       const sb=$('#jhSend');sb.disabled=true;
       const ok=await W(()=>S.db.doc('joins/'+S.me).set({family,number,x:pos.manual?pos.x:null,y:pos.manual?pos.y:null,email:S.email||'',phone:S.phone||'',name:S.name||'',status:'pending',at:new Date().toISOString()}),'Request sent');
@@ -1529,7 +1529,7 @@ let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;r
 function renderNow(){
   let v=route();const C=compute();
   if(!['rules','help'].includes(v))S.backTo=v;
-  const gated=!isMember();if(gated&&v!=='help')v='gate';
+  const gated=!isMember();if(gated)v='gate';
   if(v==='help'){const m=$('#helpMail');m.textContent=SUPPORT_EMAIL;m.href='mailto:'+SUPPORT_EMAIL+'?subject=Reindeer%20Games';$('#helpBack').setAttribute('href',gated?'#':'#'+(S.backTo||'feed'))}
   $('#tabs').hidden=gated;
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
@@ -1596,10 +1596,9 @@ function openHomeForm(mode,id){
       if(!number){toast('Enter your house number.');return}
       if(!cur()){toast('Tap your house on the map to place the pin.');return}
       const b=$('#hfSubmit');b.disabled=true;b.textContent='Checking…';
-      found=null;try{const d=await S.db.doc('houseIndex/'+numKey(number)).get();if(d.exists)found=d.data()}catch(err){console.warn(err)}
-      b.disabled=false;step=2;const box=$('#hfStep2');box.hidden=false;
+      found=null;b.disabled=false;step=2;const box=$('#hfStep2');box.hidden=false;
       if(found){box.innerHTML=`<p><b>${esc(found.family)}</b> already play from ${esc(number)} Emerald Bay.</p><p class="small muted">Send a request and the organizer will add you to your family.</p>`;b.textContent=`Request to join ${found.family}`}
-      else{box.innerHTML=`<p>You’re the first from <b>${esc(number)}</b> Emerald Bay. Name your family. Everyone else in your household will join under this name.</p><label class="field"><span>Family name</span><input type="text" id="hfName" maxlength="40" placeholder="The Garcias" value="${esc(req?.family||'')}"></label>`;b.textContent='Send request';setTimeout(()=>$('#hfName')?.focus(),30)}
+      else{box.innerHTML=`<p>Name your family. Everyone in your household plays under one name. Someone at ${esc(number)} already playing? The organizer will add you to their family.</p><label class="field"><span>Family name</span><input type="text" id="hfName" maxlength="40" placeholder="The Garcias" value="${esc(req?.family||'')}"></label>`;b.textContent='Send request';setTimeout(()=>$('#hfName')?.focus(),30)}
       return}
     const family=asker&&found?found.family:($('#hfName')?.value||'').trim(),number=$('#hfNum').value.trim();
     if(!family||!number){toast('Add your family name and house number.');return}
@@ -2151,11 +2150,11 @@ const murl=m=>S.urls[m.assetId]||'';
 function loadUrls(){for(const m of S.live.media){const p=m.assetId;if(!p||S.urls[p]||urlPending.has(p))continue;urlPending.add(p);
   fbStore.ref(p).getDownloadURL().then(u=>{S.urls[p]=u;render()}).catch(()=>{}).finally(()=>urlPending.delete(p))}}
 let subs=[],mainOn=false;
-/* organizer's browser keeps houseIndex/{number} = {family, homeId} in step with the homes list */
+/* organizer's browser keeps houseIndex/{hash of password + number} = {homeId} in step with the homes list */
 let idxT=0;function syncIndex(){clearTimeout(idxT);idxT=setTimeout(async()=>{
-  if(!S.isOwner||!S.houseIdx||!S.ready)return;const want={};
-  for(const h of sortHomes(S.live.homes)){const k=numKey(h.number);if(!want[k])want[k]={family:h.family,homeId:h.id}}
-  try{for(const [k,v] of Object.entries(want)){const c=S.houseIdx[k];if(!c||c.family!==v.family||c.homeId!==v.homeId)await S.db.doc('houseIndex/'+k).set(v)}
+  if(!S.isOwner||!S.houseIdx||!S.ready||S.gamePw===undefined)return;const want={};
+  if(S.gamePw)for(const h of sortHomes(S.live.homes)){const k=await idxKey(S.gamePw,h.number);if(!want[k])want[k]={homeId:h.id}}
+  try{for(const [k,v] of Object.entries(want)){const c=S.houseIdx[k];if(!c||c.homeId!==v.homeId||'family' in c)await S.db.doc('houseIndex/'+k).set(v)}
     for(const k of Object.keys(S.houseIdx))if(!want[k])await S.db.doc('houseIndex/'+k).delete()}catch(e){console.warn('house index',e)}},800)}
 const unsubAll=()=>{subs.forEach(u=>{try{u()}catch{}});subs=[];mainOn=false};
 function startMain(){
@@ -2170,7 +2169,7 @@ function startMain(){
   if(S.isOwner)subs.push(db.collection('houseIndex').onSnapshot(q=>{S.houseIdx=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncIndex()},err));
   if(S.isOwner)subs.push(db.collection('reports').onSnapshot(q=>{S.reports=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   subs.push(db.doc('blocks/'+S.me).onSnapshot(d=>{S.blocks=d.exists?(d.data().ids||[]):[];render()},()=>{}));
-  if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';render()},err));
+  if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));
   if(S.isOwner)subs.push(db.collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   if(S.isOwner)subs.push(db.collection('joins').onSnapshot(q=>{S.joins=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
 }

@@ -711,22 +711,6 @@ textarea{min-height:120px;resize:vertical}
     <p class="small muted" id="gateAcct" style="text-align:center"></p>
   </section>
 
-  <!-- HELP & CONTACT (public) -->
-  <section class="view" id="v-help" data-view="help" hidden>
-    <a class="linkbtn" href="#feed" id="helpBack" style="align-self:flex-start;padding:0">← Back</a>
-    <div class="card stack privacy">
-      <h2>Help &amp; contact</h2>
-      <p>Reindeer Games is a private, volunteer-run holiday game for participating families in the Emerald Bay neighborhood of Laguna Beach.</p>
-      <h3>Contact the organizer</h3>
-      <p>Questions, problems, or something inappropriate? Email <a id="helpMail" href="#"></a>. We usually reply within a day.</p>
-      <h3>Common questions</h3>
-      <p><b>How do I join?</b> Sign in with your mobile number, enter your house number, and use the game password from the organizer, or ask the organizer to approve you.</p>
-      <p><b>I didn’t get the text code.</b> Check the number, wait a minute, and tap <i>Use a different number</i> to try again. Still stuck? Email us.</p>
-      <p><b>How do I log a steal?</b> Tap the red <b>+</b> at the bottom, pick the house you took him from, add a photo, and tap <i>Log it</i>.</p>
-      <p><b>How do I report or block something?</b> Tap <b>⋯</b> on any post, reply or photo and choose <i>Report</i> or <i>Block</i>.</p>
-      <p><b>How do I delete my account?</b> Tap your family name, then <i>Delete my account</i>. Or email us and we’ll do it for you.</p>
-    </div>
-  </section>
 
 
   <!-- ADMIN -->
@@ -764,7 +748,6 @@ textarea{min-height:120px;resize:vertical}
           <label class="field" style="flex:1;min-width:9rem"><span>Ends</span><input type="date" id="setEnd"></label>
         </div>
         <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Starts with the standard rules. Edit them however you like.</small></label>
-        <label class="field"><span>Organizer contact</span><input type="text" id="setContact" maxlength="80" placeholder="Email or phone players can reach you at"><small>Shown on the Rules page for questions and concerns.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
       </form>
       <div class="card stack">
@@ -1510,7 +1493,7 @@ function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
   $('#draftTag').hidden=true;
   const dates=c.start?`<p class="label">Game window · ${esc(c.start)}${c.end?' → '+esc(c.end):''}</p>`:'';
   const acct=S.me&&!S.demo?`<p class="small muted">Signed in as ${esc(S.email||S.phone||'')} · <button class="btn sm ghost" data-signout>Sign out</button></p>`:'';
-  $('#rulesBody').innerHTML=`${acct}${dates}<div class="rules">${esc(t||DRAFT)}</div>${S.live.config.contact&&!S.demo?`<p class="small muted">Questions, concerns or something inappropriate? Contact the organizer: <b>${esc(S.live.config.contact)}</b>. You can also tap <b>Report</b> on any photo, video or note.</p>`:''}${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
+  $('#rulesBody').innerHTML=`${acct}${dates}<div class="rules">${esc(t||DRAFT)}</div>${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
 }
 // The rules box grows to fit everything, so it never scrolls on its own and tapping a line keeps your place.
 function fitRules(full){const el=$('#setRules');if(!el||!el.offsetParent)return;if(full)el.style.height='auto';if(el.scrollHeight>el.clientHeight||full)el.style.height=(el.scrollHeight+4)+'px'}
@@ -1521,7 +1504,6 @@ function rAdmin(C){
   const f=$('#setForm');if(f.dataset.season!==vs){f.dataset.season=vs;['#setStart','#setEnd','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
   for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setRules','rules']]){const el=$(id),v=c[k]||(k==='rules'?DRAFT:'');if(!el.dataset.dirty&&document.activeElement!==el&&el.value!==v)el.value=v}
   if(document.activeElement!==$('#setRules'))fitRules(true);
-  {const el=$('#setContact');if(!el.dataset.dirty&&document.activeElement!==el)el.value=S.live.config.contact||''}
   $('#setTitle').textContent=`${vs} game settings`;
   $('#curSeasonLbl').textContent=`Current: ${cur}`;
   const next=String(Math.max(...allSeasons().map(Number))+1);
@@ -1548,14 +1530,13 @@ function rAdmin(C){
 }
 
 /* ---------- routing / render ---------- */
-const VIEWS=['homes','leaders','log','feed','gallery','rules','admin','help'];
+const VIEWS=['homes','leaders','log','feed','gallery','rules','admin'];
 function route(){let v=location.hash.slice(1);if(v==='join'){v='homes';setTimeout(()=>openHomeForm('join'),0)}if(!VIEWS.includes(v))v='feed';return v}
 let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderNow()})}
 function renderNow(){
   let v=route();const C=compute();
-  if(!['rules','help'].includes(v))S.backTo=v;
+  if(v!=='rules')S.backTo=v;
   const gated=!isMember();if(gated)v='gate';
-  if(v==='help'){const m=$('#helpMail');m.textContent=SUPPORT_EMAIL;m.href='mailto:'+SUPPORT_EMAIL+'?subject=Reindeer%20Games';$('#helpBack').setAttribute('href',gated?'#':'#'+(S.backTo||'feed'))}
   $('#tabs').hidden=gated;
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==v);
   document.querySelectorAll('[data-tab]').forEach(a=>{if(a.dataset.tab===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
@@ -1819,8 +1800,6 @@ const WELCOME=[
   {em:'🦌',t:'Steal Rudolph',d:'Find him in a neighbor’s yard and take him home. Wherever he is, he must stay visible from the street.'},
   {em:'📸',t:'Log it',d:'Tap the big red <b>+</b> and snap a photo. Logging your steal is how you get the point.'},
   {em:'🤫',t:'Keep it secret',d:'Nobody sees where Rudolph went until he’s stolen again. No spoilers in the feed!',rules:true}];
-// Public support contact (shown on the Help page).
-const SUPPORT_EMAIL='mitchellaustin@gmail.com';
 const welcomeKey=()=>'rg-welcome-'+curSeason();
 function welcomeSeen(){try{return !!localStorage.getItem(welcomeKey())}catch{return true}}
 async function openWelcome(){if($('#welcome'))return;
@@ -2025,7 +2004,7 @@ document.addEventListener('click',async e=>{
       <div class="approw"><span class="small muted">Appearance</span><div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map(k=>`<button type="button" data-theme-set="${k}" aria-pressed="${themePref()===k}">${k==='auto'?'Auto':k==='light'?'Light':'Dark'}</button>`).join('')}</div></div>
       ${isOrg()&&!S.demo?`<a class="btn red block" href="#admin" data-close>Organizer tools${orgPending()?` · ${orgPending()} to review`:''}</a>`:''}
       <div class="row">${mh?`<button class="btn" data-editprofile>Edit family profile</button>`:''}<button class="btn" data-howto>📜 How to play</button>${['granted','denied','prompt'].includes(S.push)&&!S.demo?'<button class="btn" data-alerts>Alert settings</button>':''}${mh?`<a class="btn" href="#homes" data-close>See who’s playing</a>`:''}${isInstalled()?'':'<button class="btn" data-a2hs data-close>Add to phone</button>'}<button class="btn danger" data-signout data-close>Sign out</button></div>
-      <div class="row" style="justify-content:space-between;margin-top:4px"><span><a class="linkbtn" href="#help" data-close>Help</a> · <a class="linkbtn" href="#rules" data-close>Rules</a></span>${S.demo?'':'<button class="linkbtn" data-delacct style="color:var(--nose)">Delete my account</button>'}</div>`);return}
+      <div class="row" style="justify-content:space-between;margin-top:4px"><span><a class="linkbtn" href="#rules" data-close>Rules</a></span>${S.demo?'':'<button class="linkbtn" data-delacct style="color:var(--nose)">Delete my account</button>'}</div>`);return}
   if(t.closest('[data-delacct]')){openDeleteAccount();return}
   if(t.closest('[data-alerts]')){openAlertSettings();return}
   if(t.closest('[data-missing]')){if(S.demo){toast('The example game doesn’t save changes.');return}
@@ -2141,12 +2120,12 @@ function openReset(){const P=resetPlan(),n=(c,w)=>`${c} ${w}${c===1?'':'s'}`;
 $('#resetGame').addEventListener('click',openReset);
 $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Add a family first.');return}openEventForm(null,{kind:'start'})});
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
-['#setStart','#setEnd','#setRules','#setContact'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
+['#setStart','#setEnd','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 $('#setRules').addEventListener('input',()=>fitRules(false));
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();
   const cfg=S.live.config,vs=viewSeason();
-  const body={...cfg,contact:$('#setContact').value.trim(),current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{start:$('#setStart').value||null,end:$('#setEnd').value||null,rules:$('#setRules').value}}};
-  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setRules','#setContact'].forEach(s=>delete $(s).dataset.dirty)});
+  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{start:$('#setStart').value||null,end:$('#setEnd').value||null,rules:$('#setRules').value}}};
+  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
 
 /* ---------- example game (in memory only) ---------- */
 function makeDemo(){

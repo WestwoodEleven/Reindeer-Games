@@ -570,6 +570,7 @@ textarea{min-height:120px;resize:vertical}
 .hrow+.hrow{border-top:1px solid var(--line)}
 .hrow b{min-width:36px}.hrow:active{background:var(--nose-soft)}
 .hns{color:var(--muted)}
+.hall{justify-content:center;color:var(--accent);font-weight:700;font-size:15px}
 .picked{border:2px solid var(--nose);background:var(--nose-soft);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;gap:10px}
 .picked .linkbtn{font-weight:700}
 .loff{opacity:.45;pointer-events:none}
@@ -702,7 +703,7 @@ textarea{min-height:120px;resize:vertical}
       <div class="field" id="actingWrap" hidden><span>Logging for</span><select id="acting"></select><small>Organizer only: log on behalf of any family.</small></div>
       <div class="lq"><span class="ln">1</span><span id="otherLbl">Whose house did you take him from?</span></div>
       <div id="pickList" class="stack" style="gap:8px">
-        <input type="search" id="otherFind" placeholder="🔍 Search house number or family" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
+        <input type="search" id="otherFind" placeholder="🔍 Type the house number or family name" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
         <div class="hlist" id="houseList"></div>
       </div>
       <div class="picked" id="picked" hidden><span id="pickedTxt"></span><button type="button" class="linkbtn" id="pickChange">Change</button></div>
@@ -1405,10 +1406,12 @@ function rLog(){
    $('#pickedTxt').textContent=un?'🤷 Not sure whose house it was':(ph?ph[1]:'');
    $('#logStep2').classList.toggle('loff',!chosen);$('#logSubmit').disabled=!chosen;
    if(!chosen){const q=$('#otherFind').value.trim().toLowerCase().replace(/^no\.?\s*/,'');
-     const list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):others;
+     // Search first: houses appear once you type (or tap Show all houses).
+     const list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):(S.logAll?others:[]);
      $('#houseList').innerHTML=`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
        +list.map(([id,label])=>{const k=label.indexOf(' · ');return `<button type="button" class="hrow" data-pick="${esc(id)}"><b>${esc(label.slice(0,k))}</b><span>${esc(label.slice(k+3))}</span></button>`}).join('')
-       +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')}}
+       +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')
+       +(!q&&!S.logAll?`<button type="button" class="hrow hall" data-pick-all><span>Show all ${others.length} houses</span></button>`:'')}}
   if(!$('#when').value)$('#when').value=localInput(new Date());
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
@@ -2032,9 +2035,9 @@ $('#files').addEventListener('change',()=>{const fs=[...$('#files').files];$('#f
 
 /* ---------- log form ---------- */
 $('#otherFind').addEventListener('input',()=>rLog());
-$('#houseList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
+$('#houseList').addEventListener('click',e=>{if(e.target.closest('[data-pick-all]')){S.logAll=true;rLog();return}const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
   if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else{$('#unsure').checked=false;$('#other').value=v}rLog();scrollTo({top:0,behavior:'smooth'})});
-$('#pickChange').addEventListener('click',()=>{$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
+$('#pickChange').addEventListener('click',()=>{S.logAll=false;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
 $('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
 $('#acting').addEventListener('change',rLog);
 $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();

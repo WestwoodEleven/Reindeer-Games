@@ -592,6 +592,17 @@ textarea{min-height:120px;resize:vertical}
 .rwho{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:17px;line-height:1.4}
 .rwho+.rwho{border-top:1px solid var(--line)}
 .rwho-e{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
+
+/* Pinned posts and announcements */
+.fpost.pinned{background:#FFF4CC!important;color:#2B1A12;border-color:#2B1A12}
+.fpost.pinned .fwho span,.fpost.pinned .fwho small{color:#6E5A4E}
+.fpost.pinned .freacts button:not(.on),.fpost.pinned .freplybtn{background:#fff;border-color:#E8D28A;color:#2B1A12}
+.fpost.pinned .frep{background:#fff!important;color:#2B1A12;box-shadow:inset 0 0 0 1px #E8D28A!important;border-left-color:#E8B931!important}
+.fpost.pinned .frep small{color:#6E5A4E}
+.pinh{font:600 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:#8E0E25;margin:-2px 0 2px}
+.annc{display:flex;gap:12px;align-items:flex-start;border:2px solid #E8B931;background:#FFF4CC;color:#2B1A12;border-radius:12px;padding:12px;cursor:pointer}
+.annc input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#1D5C3A}
+.annc b{display:block}.annc small{color:#6E5A4E;font-size:14px}
 </style>
 </head>
 <body>
@@ -743,7 +754,7 @@ textarea{min-height:120px;resize:vertical}
   <section class="view" id="v-feed" data-view="feed">
     <div class="status" id="status"></div>
     <div class="card row" id="pushCard" hidden style="justify-content:space-between"><p style="flex:1;min-width:12rem" id="pushText"></p><div class="row"><button class="btn sm ghost" data-push-hide>Not now</button><button class="btn sm primary" data-push id="pushBtn">Turn on alerts</button></div></div>
-    <div class="row feedhead"><h2>Rudolph’s Rumblings</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a>
+    <div class="row feedhead"><h2>Reindeer Feed</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a>
 </div>
     <div id="feedAll">
       <form class="card stack" id="composer" novalidate>
@@ -1558,7 +1569,9 @@ function rFeed(C){
   const vs=viewSeason(),canPost=!S.demo&&canWrite()&&(!isPast()||isOrg());
   $('#composer').hidden=true;S.canPost=canPost;$('#cpPhotoLbl').hidden=!S.assets;
   const items=[];
-  for(const p of D().posts||[])if((S.demo||String(p.season)===vs)&&!blocked(p.by))items.push({t:p.at,k:'post',p});
+  const pins=[];
+  for(const p of D().posts||[])if((S.demo||String(p.season)===vs)&&!blocked(p.by)){if(p.pinned)pins.push({t:p.at,k:'post',p,pin:true});else items.push({t:p.at,k:'post',p})}
+  pins.sort((a,b)=>(b.p.pinnedAt||0)-(a.p.pinnedAt||0)||String(b.t).localeCompare(String(a.t)));
   for(const e of C.vis)items.push({t:e.at,k:'steal',e});
   if(C.hidden)items.push({t:C.hidden.at,k:'sealed',e:C.hidden});
   for(const m of D().media)if(!m.stealId&&!m.postId&&(S.demo||String(m.season||yearOf(m.at))===vs)&&!blocked(m.by))items.push({t:m.at,k:'photo',m});
@@ -1575,7 +1588,7 @@ function rFeed(C){
   const thumbs=ms=>ms.length?`<div class="fthumbs">${ms.slice(0,4).map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${m.type==='image'?`<img src="${esc(murl(m))}" alt="" loading="lazy">`:`<video src="${esc(murl(m))}#t=0.1" preload="metadata" muted playsinline></video><span class="play">VIDEO</span>`}</button>`).join('')}</div>`:'';
   const fam=h=>h?esc(h.family):'The organizer';
   S.feedLimit=S.feedLimit||25;const more=items.length-S.feedLimit;
-  $('#feedList').innerHTML=items.length?items.slice(0,S.feedLimit).map(it=>{
+  const rItem=it=>{
     if(it.k==='sealed'&&it.e.kind==='start'){const e=it.e;return `<div class="falert knit"><span class="fic">★</span><div><b>Let the games begin! Rudolph is on the loose!</b><small>${esc(ago(e.at))} · Find him and steal him.</small></div></div>`}
     if(it.k==='sealed'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><span class="fwho-n"><span class="sbadge">${sn.get(e.id)||'!'}</span><b>Steal ${sn.get(e.id)||''}</b></span><span>${esc(ago(e.at))}</span></div>
       <p class="sl">${e.from?`Rudolph was taken from ${mid(fam(homeById(e.from)))}`:'Rudolph was stolen'}</p><p class="sn">Who has him now? Go look.</p>
@@ -1587,8 +1600,9 @@ function rFeed(C){
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?'Let the games begin! Rudolph is on the loose!':caseLine(e)}</b><small>${e.kind==='start'&&e.to?`Started at ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
-    return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button></span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
-      ${reactsHtml(p)}${repliesHtml(p.id)}</div>`}).join('')
+    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button></span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
+      ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
+  $('#feedList').innerHTML=(pins.length||items.length)?pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
     :`<div class="empty"><h3>Nothing here yet</h3><p>Steals show up here automatically. Post a message or photo to get things going.</p></div>`;
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
 }
@@ -1782,7 +1796,7 @@ function openEvent(id){
     if(e.from&&e.from===myHome()?.id&&S.assets&&canWrite()&&!isPast()){
       const sh=openSheet(`${shTop('Rudolph was taken from you',esc(fmt(e.at)))}
         <p>Where he went stays secret until he’s stolen again. You can still add your photos or videos of the theft.</p>
-        <label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>They appear in Rudolph’s Rumblings once he moves again.</small></label><ul class="files" id="evFileList"></ul>`);
+        <label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>They appear in the Reindeer Feed once he moves again.</small></label><ul class="files" id="evFileList"></ul>`);
       const f=sh.querySelector('#evFiles');f.addEventListener('change',async()=>{await uploadAll([...f.files],id,$('#evFileList'));f.value=''});return}
     toast('This one is sealed until the next steal.');return}
   const ms=mediaFor(id),involved=canSee(e)&&(isOrg()||e.by===myId()||[e.from,e.to].includes(myHome()?.id));
@@ -1937,7 +1951,7 @@ function openAlertSettings(){const pr=alertPrefs();
     ${sound}
     <hr class="sep">
     ${row('steals','Steals and game start','“The reindeer was stolen!” Never says where he is now.')}
-    ${row('posts','New posts, photos and videos','When a neighbor shares something in Rudolph’s Rumblings.')}
+    ${row('posts','New posts, photos and videos','When a neighbor shares something in the Reindeer Feed.')}
     ${row('replies','Replies','When someone replies to your post or a conversation you joined.')}`);
   sh.addEventListener('change',async e=>{const k=e.target.dataset.apref;if(!k)return;const p=alertPrefs();p[k]=e.target.checked;
     try{localStorage.setItem('rg-alerts',JSON.stringify(p))}catch{}
@@ -2158,7 +2172,8 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-reactpick]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;openReactPicker(el.dataset.reactpick);return}
   if(el=t.closest('[data-postmenu]')){const p=(D().posts||[]).find(x=>x.id===el.dataset.postmenu);if(!p)return;const h=homeById(p.byHome),mine=p.by===S.me;
     const sh=openSheet(`${shTop(h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}
-      ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}${!mine&&canWrite()?`<button data-report="post|${esc(p.id)}">Report post</button>${isOrg()?'':`<button data-block="${esc(p.by)}|${esc(h?h.family:'')}">Block ${h?esc(mid(h.family)):'this person'}</button>`}`:''}</div>`:''}`);
+      ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${isOrg()?`<button id="pPin">${p.pinned?'Unpin from the top':'📌 Pin to top'}</button>`:''}${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}${!mine&&canWrite()?`<button data-report="post|${esc(p.id)}">Report post</button>${isOrg()?'':`<button data-block="${esc(p.by)}|${esc(h?h.family:'')}">Block ${h?esc(mid(h.family)):'this person'}</button>`}`:''}</div>`:''}`);
+    const pp=sh.querySelector('#pPin');if(pp)pp.addEventListener('click',async()=>{if(await W(()=>col('posts').doc(p.id).update(p.pinned?{pinned:false}:{pinned:true,pinnedAt:Date.now()}),p.pinned?'Unpinned':'Pinned to the top'))closeSheet()});
     const d=sh.querySelector('#pDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
       if(await W(async()=>{await delRepliesOf(p.id);for(const m of D().media.filter(x=>x.postId===p.id))await delMedia(m);await col('posts').doc(p.id).delete()},'Post deleted'))closeSheet()});
     return}
@@ -2228,24 +2243,26 @@ document.addEventListener('click',async e=>{
 });
 $('#addFam').addEventListener('click',()=>openHomeForm('admin'));
 $('#cpPhoto').addEventListener('change',()=>{const fs=[...$('#cpPhoto').files];$('#cpFiles').innerHTML=fs.map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
-async function sendPost(text,files,btn,list){
+async function sendPost(text,files,btn,list,announce){
   if(!text&&!files.length){toast('Write something or add a photo.');return false}
+  if(announce&&!text){toast('Add a message for the announcement.');return false}
   btn.disabled=true;let postId=null;
-  const ok=await W(async()=>{const r=await col('posts').add({season:viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now(),reactions:{}});postId=r.id});
+  const ok=await W(async()=>{const r=await col('posts').add({season:viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now(),reactions:{},...(announce?{announce:true,pinned:true,pinnedAt:Date.now()}:{})});postId=r.id});
   if(ok&&files.length)await uploadAll(files,null,list,{postId});
   btn.disabled=false;return ok}
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();
   if(await sendPost($('#cpText').value.trim(),[...$('#cpPhoto').files],$('#cpSend'),$('#cpFiles'))){$('#composer').reset();setTimeout(()=>{$('#cpFiles').innerHTML=''},900)}});
 // Pop-up composer, opened from the floating "Say something…" bar.
 function openQuickPost(photo){if(S.demo){toast('The example game doesn’t save changes.');return}
-  const sh=openSheet(`${shTop('New post','Rudolph’s Rumblings')}
+  const sh=openSheet(`${shTop('New post','Reindeer Feed')}
     <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="1000" placeholder="Say something to the neighborhood…"></textarea>
       <ul class="files" id="qpFiles"></ul>
+      ${isOrg()?`<label class="annc"><input type="checkbox" id="qpAnn"><span><b>📣 Announcement</b><small>Pin it to the top of the feed and send an alert to everyone. Only you see this option.</small></span></label>`:''}
       <div class="row" style="justify-content:space-between">${S.assets?`<label class="btn primary sm cpphoto"><input type="file" id="qpPhoto" accept="image/*,video/*" multiple hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo or video</label>`:'<span></span>'}<button class="btn red sm" type="submit" id="qpSend">Post</button></div></form>`);
   const ph=sh.querySelector('#qpPhoto');if(ph)ph.addEventListener('change',()=>{sh.querySelector('#qpFiles').innerHTML=[...ph.files].map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
   if(photo&&ph)ph.click();else setTimeout(()=>sh.querySelector('#qpText').focus(),60);
   sh.querySelector('#qpForm').addEventListener('submit',async e=>{e.preventDefault();
-    if(await sendPost(sh.querySelector('#qpText').value.trim(),ph?[...ph.files]:[],sh.querySelector('#qpSend'),sh.querySelector('#qpFiles'))){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}
+    if(await sendPost(sh.querySelector('#qpText').value.trim(),ph?[...ph.files]:[],sh.querySelector('#qpSend'),sh.querySelector('#qpFiles'),!!sh.querySelector('#qpAnn')?.checked)){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}
 // Show the floating bar only on Home, once the top composer has scrolled out of view.
 // The "Say something" bar stays fixed at the bottom of Home, just above the raised Log a steal button.
 function syncCbar(){const bar=$('#cbar');if(!bar)return;

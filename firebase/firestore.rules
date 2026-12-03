@@ -134,7 +134,9 @@ service cloud.firestore {
     match /posts/{id} {
       allow read: if isMember();
       allow create: if isMember() && request.resource.data.by == request.auth.uid
-        && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
+        && request.resource.data.text is string && request.resource.data.text.size() <= 1000
+        // only the organizer can post announcements or pinned posts
+        && (isOrg() || (!('announce' in request.resource.data) && !('pinned' in request.resource.data)));
       allow update: if isOrg() || (isMember()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'reactBy']) && ownReactBy());
       allow delete: if isOrg() || (isMember() && resource.data.by == request.auth.uid);

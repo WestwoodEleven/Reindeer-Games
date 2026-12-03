@@ -80,11 +80,12 @@ exports.postAlert = onDocumentCreated('posts/{id}', async (event) => {
   if (!text) return;
   const fam = (await familyOf(p.byHome)) || 'A neighbor';
   await sendAll({
-    title: fam,
+    // Organizer announcements reach everyone with alerts on, even if they turned off post alerts.
+    title: p.announce ? '📣 Reindeer Games announcement' : fam,
     body: text.length > 140 ? text.slice(0, 137) + '…' : text,
     exceptUid: p.by,
     link: '#feed',
-    kind: 'posts',
+    kind: p.announce ? undefined : 'posts',
   });
 });
 
@@ -116,7 +117,7 @@ exports.mediaAlert = onDocumentCreated('media/{id}', async (event) => {
     // Capture media: no family name, so it can't give away who has the reindeer.
     await sendAll({
       title: what === 'video' ? '🎥 New capture video' : '📸 New capture photo',
-      body: 'Open Rudolph’s Rumblings to see it.',
+      body: 'Open the Reindeer Feed to see it.',
       exceptUid: m.by,
       link: '#feed',
       kind: 'posts',

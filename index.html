@@ -2039,6 +2039,17 @@ $('#houseList').addEventListener('click',e=>{if(e.target.closest('[data-pick-all
 $('#pickChange').addEventListener('click',()=>{S.logAll=false;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
 $('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
 $('#acting').addEventListener('change',rLog);
+function lateSlot(home){
+  const evs=D().events.filter(e=>evSeason(e)===viewSeason()).sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
+  let holder=null,slot=null;
+  evs.forEach((e,i)=>{
+    if(e.kind==='steal'&&e.from===home&&holder!==home){const prev=evs[i-1];
+      const hi=+new Date(e.at),lo=prev?+new Date(prev.at):hi-3600e3;let v=hi-60e3;if(v<=lo)v=Math.floor((lo+hi)/2);
+      slot=new Date(v).toISOString()}
+    if(e.to)holder=e.to;else if(e.from&&e.from===holder)holder=null;
+    if(e.to===home)slot=null;
+  });
+  return slot}
 $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   const acting=$('#acting').value||myHome()?.id;const unsure=$('#unsure').checked;
   // Time is "now" unless they opened Change the time.
@@ -2046,7 +2057,11 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   if(!acting){toast('Join the game first.');return}
   if(!unsure&&!$('#other').value){toast('Tap the house you took him from, or “Not sure.”');return}
   if(!atv){toast('Pick when it happened.');return}
-  const at=new Date(atv).toISOString(),t=+new Date(at);
+  let at=new Date(atv).toISOString();
+  // Logged late? If someone already logged taking Rudolph FROM this family, and the records never had him
+  // reaching them, this steal must have happened just before that one. Slot it in there automatically.
+  if($('#whenWrap').hidden){const fix=lateSlot(acting);if(fix)at=fix}
+  const t=+new Date(at);
   // Not sure? Use the last house on record (the app knows even when the player can't see it).
   let other=$('#other').value||null;
   if(unsure){const prior=D().events.filter(e=>evSeason(e)===viewSeason()&&+new Date(e.at)<=t).sort((a,b)=>String(a.at).localeCompare(String(b.at))).pop();

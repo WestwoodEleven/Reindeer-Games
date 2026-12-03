@@ -9,5 +9,5 @@ window.RG_FIREBASE = {
   messagingSenderId: '1003177174871',
   appId: '1:1003177174871:web:0aa9cad6ecbfd9eb558012',
   // Alerts: Firebase console > Project settings > Cloud Messaging > Web Push certificates > Key pair.
-  vapidKey: ''
+  vapidKey: 'BDYOxAVIz4iKal4mJA1fxJWUfW8QtraG1vY_41gfXP1PYIg9D4QvthHDaIo0SejtUOk0Z6In_ISnUhEHvhVS7CM'
 };

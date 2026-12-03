@@ -575,6 +575,12 @@ textarea{min-height:120px;resize:vertical}
 .picked .linkbtn{font-weight:700}
 .loff{opacity:.45;pointer-events:none}
 #logSubmit:disabled{opacity:.5}
+
+/* Pull to refresh (Home Screen app) */
+.ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);z-index:60;width:42px;height:42px;border-radius:50%;background:var(--surface);border:2px solid var(--edge);box-shadow:0 4px 12px rgba(0,0,0,.2);display:grid;place-items:center;font-size:22px;transform:translate(-50%,-50px);opacity:0;pointer-events:none}
+.ptr.ready{border-color:var(--nose);box-shadow:0 0 0 3px var(--nose-soft)}
+.ptr.spin span{animation:ptrSpin .7s linear infinite}
+@keyframes ptrSpin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -2428,6 +2434,18 @@ document.addEventListener('click',async e=>{
     signedOut();S.me=user.uid;S.email=user.email||'';S.name=user.displayName||'';S.phone=user.phoneNumber||'';S.sentTo='';S.phoneTo='';
     watchUser(user);render();
   });
+})();
+// Pull down at the top to refresh. Only from the Home Screen icon: Safari and Chrome already do this.
+(function(){if(!isInstalled())return;
+  const ind=document.createElement('div');ind.className='ptr';ind.innerHTML='<span>🦌</span>';ind.setAttribute('aria-hidden','true');document.body.appendChild(ind);
+  const MAX=110,GO=70;let y0=null,dy=0;
+  const blocked=t=>!$('#sheetWrap').hidden||document.querySelector('.ss,#welcome')||(t.closest&&t.closest('.map-box,.hlist,textarea,input,select,#cbar'));
+  addEventListener('touchstart',e=>{if(scrollY>0||e.touches.length>1||blocked(e.target)){y0=null;return}y0=e.touches[0].clientY;dy=0},{passive:true});
+  addEventListener('touchmove',e=>{if(y0===null)return;dy=Math.min(MAX,Math.max(0,(e.touches[0].clientY-y0)*.55));if(scrollY>0){dy=0}
+    ind.style.transition='none';ind.style.transform=`translate(-50%,${dy-50}px) rotate(${dy*3}deg)`;ind.style.opacity=Math.min(1,dy/GO);ind.classList.toggle('ready',dy>=GO)},{passive:true});
+  addEventListener('touchend',()=>{if(y0===null)return;y0=null;
+    if(dy>=GO){ind.classList.add('spin');ind.style.transform='translate(-50%,40px)';setTimeout(()=>location.reload(),250);return}
+    ind.style.transition='transform .2s,opacity .2s';ind.style.transform='translate(-50%,-50px)';ind.style.opacity=0;dy=0},{passive:true});
 })();
 // Fast loading and alerts (see sw.js).
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(e=>console.warn('sw',e));

@@ -587,6 +587,11 @@ textarea{min-height:120px;resize:vertical}
 .frh small{display:inline!important;margin:0!important}
 .frh small::before{content:"· "}
 .frt{display:block;margin-top:2px}
+
+.freacts .fwhor{font-size:.85rem;padding:4px 4px;align-self:center;color:inherit;opacity:.85;background:none!important;border:0!important;box-shadow:none!important;min-height:0;text-decoration:underline}
+.rwho{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:17px;line-height:1.4}
+.rwho+.rwho{border-top:1px solid var(--line)}
+.rwho-e{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
 </style>
 </head>
 <body>
@@ -1481,7 +1486,19 @@ async function toggleReact(id,em){if(S.demo){toast('The example game doesn’t s
   let p=(D().posts||[]).find(x=>x.id===id),coll='posts';if(!p){p=D().events.find(x=>x.id===id);coll='steals'}if(!p)return;const FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
   const legacy=Object.keys(LEGACY_REACT).find(k=>LEGACY_REACT[k]===em&&((p.reactions||{})[k]||[]).includes(S.me));
   const key=legacy||em;const on=((p.reactions||{})[key]||[]).includes(S.me);
-  await W(()=>S.db.doc(coll+'/'+id).update(new FP('reactions',key),on?FV.arrayRemove(S.me):FV.arrayUnion(S.me)))}
+  const ref=S.db.doc(coll+'/'+id),val=on?FV.arrayRemove(S.me):FV.arrayUnion(S.me),hid=myHome()?.id||null;
+  // Also save which family reacted, so everyone can see who. Falls back if the database rules aren't updated yet.
+  try{await ref.update(new FP('reactions',key),val,new FP('reactBy',S.me),hid)}
+  catch(e){if(e&&e.code==='permission-denied')await W(()=>ref.update(new FP('reactions',key),val));else toast(errMsg(e))}}
+function openReactWho(id){const p=(D().posts||[]).find(x=>x.id===id)||D().events.find(x=>x.id===id);if(!p)return;
+  const by=p.reactBy||{},groups={};
+  for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who))continue;for(const u of who){(groups[em]=groups[em]||[]).push(u)}}
+  const rows=Object.entries(groups).filter(([,u])=>u.length).sort((a,b)=>b[1].length-a[1].length).map(([em,us])=>{
+    const names=[],seen=new Set();let unknown=0;
+    for(const u of us){const h=homeById(by[u])||(u===S.me?myHome():null);if(h){if(!seen.has(h.id)){seen.add(h.id);names.push(esc(h.family)+(u===S.me?' <span class="you">You</span>':''))}}else unknown++}
+    if(unknown)names.push(`${unknown} ${unknown===1?'neighbor':'neighbors'}`);
+    return `<div class="rwho"><span class="rwho-e">${em}</span><span>${names.join(', ')}</span></div>`}).join('');
+  openSheet(`${shTop('Reactions')}${rows||'<p class="muted">No reactions yet.</p>'}`)}
 function openReactPicker(id){
   const sh=openSheet(`${shTop('Add a reaction','Pick one or use any emoji')}
     <div class="epick">${PICKER.map(e=>`<button type="button" data-pick="${esc(e)}" aria-label="React ${esc(e)}">${e}</button>`).join('')}</div>
@@ -1528,7 +1545,7 @@ function renderThread(){const l=$('#thList');if(!S.thread||!l||$('#sheetWrap').h
   l.scrollTop=l.scrollHeight}
 async function delRepliesOf(postId){for(const r of (D().replies||[]).filter(x=>x.postId===postId))await col('replies').doc(r.id).delete().catch(()=>{})}
 function reactsHtml(o){const tl=reactTally(o);const ems=[...new Set([...Object.keys(tl).sort((a,b)=>tl[b].n-tl[a].n),...DEFAULT_REACTS])].slice(0,10);
-  return `<div class="freacts">${ems.map(em=>{const x=tl[em]||{n:0,mine:false};return `<button class="${x.mine?'on':''}" data-react="${esc(o.id)}|${esc(em)}" aria-label="React ${esc(em)}">${em}${x.n?` ${x.n}`:''}</button>`}).join('')}<button class="fadd" data-reactpick="${esc(o.id)}" aria-label="Add a different reaction">＋</button></div>`}
+  return `<div class="freacts">${ems.map(em=>{const x=tl[em]||{n:0,mine:false};return `<button class="${x.mine?'on':''}" data-react="${esc(o.id)}|${esc(em)}" aria-label="React ${esc(em)}">${em}${x.n?` ${x.n}`:''}</button>`}).join('')}<button class="fadd" data-reactpick="${esc(o.id)}" aria-label="Add a different reaction">＋</button>${Object.keys(tl).length?`<button class="linkbtn fwhor" data-reactwho="${esc(o.id)}">Who reacted?</button>`:''}</div>`}
 function repliesHtml(pid){const rs=repliesFor(pid);if(!rs.length&&!canReply())return'';
   const open=S.repOpen.has(pid),shown=open?rs:rs.slice(-2),off=rs.length-shown.length,id=esc(pid);
   const box=S.repBox===pid?`<form class="irep" data-irep="${id}"><label class="sr" for="irep-${id}">Write a reply</label><textarea id="irep-${id}" rows="1" maxlength="500" placeholder="Write a reply…" enterkeyhint="send">${esc(S.repDraft[pid]||'')}</textarea><button class="btn red sm" type="submit">Send</button></form>`
@@ -2119,6 +2136,7 @@ document.addEventListener('click',async e=>{
       const cap=$('#galCap').value.trim();const n=await uploadAll(fs,null,$('#galList'),cap?{caption:cap}:{});
       ev.target.value='';if(n){toast(n>1?`Added ${n} files`:'Added to the gallery');setTimeout(closeSheet,700)}});
     return}
+  if(el=t.closest('[data-reactwho]')){openReactWho(el.dataset.reactwho);return}
   if(el=t.closest('[data-react]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
     const i=el.dataset.react.indexOf('|');await toggleReact(el.dataset.react.slice(0,i),el.dataset.react.slice(i+1));return}
   if(el=t.closest('[data-thread]')){const id=el.dataset.thread;S.repOpen.add(id);renderNow();return}

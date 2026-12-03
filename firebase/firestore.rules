@@ -23,6 +23,11 @@ service cloud.firestore {
     function myHome() {
       return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.homeId;
     }
+    // Reactions may only add or change the reacting person's own entry in reactBy.
+    function ownReactBy() {
+      return !('reactBy' in request.resource.data)
+        || request.resource.data.reactBy.diff(resource.data.get('reactBy', {})).affectedKeys().hasOnly([request.auth.uid]);
+    }
     function shortText(v, n) { return v is string && v.size() > 0 && v.size() <= n; }
 
     // The join password lives here. Only organizers can read it; the rules compare against it.
@@ -120,8 +125,8 @@ service cloud.firestore {
         || (isMember() && resource.data.to == null
             && request.resource.data.to == myHome()
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['to', 'at']))
-        // anyone playing can react to a steal
-        || (isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
+        // anyone playing can react to a steal (and record which family they are)
+        || (isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'reactBy']) && ownReactBy());
       allow delete: if isOrg() || (isMember() && resource.data.by == request.auth.uid);
     }
 
@@ -131,7 +136,7 @@ service cloud.firestore {
       allow create: if isMember() && request.resource.data.by == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() <= 1000;
       allow update: if isOrg() || (isMember()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'reactBy']) && ownReactBy());
       allow delete: if isOrg() || (isMember() && resource.data.by == request.auth.uid);
     }
 

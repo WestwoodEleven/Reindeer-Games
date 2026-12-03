@@ -879,7 +879,7 @@ function allSeasons(){const set=new Set([curSeason(),...Object.keys(S.live.confi
 const evTitle=(e,n)=>e&&e.kind==='start'?'Game start':`Steal ${n}`;
 function compute(){
   const vs=viewSeason();
-  const evs=[...D().events].filter(e=>S.demo||evSeason(e)===vs).sort((a,b)=>String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
+  const evs=[...D().events].filter(e=>S.demo||evSeason(e)===vs).sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
   let k=0;const num=new Map(evs.map(e=>[e.id,e.kind==='start'?'★':++k]));
   const last=evs[evs.length-1];
   const hidden=!isPast()&&last&&last.to&&!canSee(last)?last:null;
@@ -1146,7 +1146,7 @@ const dayKey=iso=>{const d=new Date(iso);return `${d.getFullYear()}-${d.getMonth
 const durTxt=ms=>{const m=Math.round(ms/6e4);if(m<60)return `${m} min`;const h=Math.floor(m/60);if(h<24)return `${h}h ${m%60?`${m%60}m`:''}`.trim();const d=Math.floor(h/24);return `${d}d ${h%24}h`};
 const tod=iso=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 function supCompute(C){
-  const all=C.evs.filter(e=>e.kind==='steal'||e.kind==='start').sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const all=C.evs.filter(e=>e.kind==='steal'||e.kind==='start').sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at)));
   const vis=new Set(C.vis.map(e=>e.id));
   const steals=all.filter(e=>e.kind==='steal'&&vis.has(e.id));
   if(steals.length<2)return null;
@@ -1505,6 +1505,10 @@ function rFeed(C){
   for(const e of C.vis)items.push({t:e.at,k:'steal',e});
   if(C.hidden)items.push({t:C.hidden.at,k:'sealed',e:C.hidden});
   for(const m of D().media)if(!m.stealId&&!m.postId&&(S.demo||String(m.season||yearOf(m.at))===vs)&&!blocked(m.by))items.push({t:m.at,k:'photo',m});
+  // The game start always sits just before the first steal, even if it was set (or its time entered) later.
+  {const st=items.find(it=>(it.k==='steal'||it.k==='sealed')&&it.e.kind==='start');
+   const first=items.filter(it=>(it.k==='steal'||it.k==='sealed')&&it.e.kind!=='start').map(it=>String(it.t)).sort()[0];
+   if(st&&first&&String(st.t)>=first){const d=new Date(first);if(!isNaN(d))st.t=new Date(d.getTime()-1).toISOString()}}
   items.sort((a,b)=>String(b.t).localeCompare(String(a.t)));
   // Alternate red/green by age (oldest first), so a new post takes the next color and older ones never change.
   const sn=C.num;

@@ -560,6 +560,20 @@ textarea{min-height:120px;resize:vertical}
 .ss-prev{left:0}.ss-next{right:0;width:65%}
 .ss-cap{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:40px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.75));display:flex;flex-direction:column;gap:2px;pointer-events:none}
 .ss-cap b{font-size:19px}.ss-cap span{font-size:15px;opacity:.85}
+
+/* Log a steal */
+.lq{display:flex;gap:8px;align-items:center;font-weight:700;font-size:17px}
+.ln{flex:none;width:24px;height:24px;border-radius:50%;background:var(--nose);color:#fff;font-size:13px;display:grid;place-items:center}
+.lopt{font-weight:500;color:var(--muted);font-size:15px}
+.hlist{border:2px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto;max-height:46vh}
+.hrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
+.hrow+.hrow{border-top:1px solid var(--line)}
+.hrow b{min-width:36px}.hrow:active{background:var(--nose-soft)}
+.hns{color:var(--muted)}
+.picked{border:2px solid var(--nose);background:var(--nose-soft);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;gap:10px}
+.picked .linkbtn{font-weight:700}
+.loff{opacity:.45;pointer-events:none}
+#logSubmit:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -686,20 +700,25 @@ textarea{min-height:120px;resize:vertical}
     <div id="logGate"></div>
     <form class="stack" id="logForm" novalidate>
       <div class="field" id="actingWrap" hidden><span>Logging for</span><select id="acting"></select><small>Organizer only: log on behalf of any family.</small></div>
-      <div class="field" id="otherWrap"><label for="other" id="otherLbl">Who did you take him from?</label>
-        <input type="search" id="otherFind" placeholder="Search a house number or family name" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
-        <select id="other"></select><small id="otherHint" hidden></small></div>
-      <label class="check"><input type="checkbox" id="unsure"> <span>We’re not sure whose house it was</span></label>
+      <div class="lq"><span class="ln">1</span><span id="otherLbl">Whose house did you take him from?</span></div>
+      <div id="pickList" class="stack" style="gap:8px">
+        <input type="search" id="otherFind" placeholder="🔍 Search house number or family" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
+        <div class="hlist" id="houseList"></div>
+      </div>
+      <div class="picked" id="picked" hidden><span id="pickedTxt"></span><button type="button" class="linkbtn" id="pickChange">Change</button></div>
+      <select id="other" hidden aria-hidden="true" tabindex="-1"></select><input type="checkbox" id="unsure" hidden>
       <p class="small muted" id="unsureNote" hidden style="margin-top:-6px">No problem. We’ll fill it in from the last house on record, and the organizer will double-check.</p>
-      <label class="field"><span>When</span><input type="datetime-local" id="when"></label>
-      <label class="field"><span>Note <span class="muted">(optional)</span></span><input type="text" id="note" maxlength="200" placeholder="Snuck in during the boat parade"></label>
-      <div class="field"><span>Photos &amp; videos</span>
-        <label class="drop" id="dropLbl"><input type="file" id="files" accept="image/*,video/*" multiple><b>Add photos or videos</b><br><small>Videos up to 500 MB (about 10 minutes at 1080p, or 2–3 minutes in 4K).</small></label>
-        <small id="noUpload" hidden>You can log without media. Photo uploads need Editor access to this page.</small>
+      <div class="stack" id="logStep2">
+        <div class="lq"><span class="ln">2</span><span>Photo or video <span class="lopt">(optional)</span></span></div>
+        <label class="drop" id="dropLbl"><input type="file" id="files" accept="image/*,video/*" multiple><b>📸 Take or choose a photo or video</b><br><small>Skip it if you didn’t get one.</small></label>
+        <small id="noUpload" hidden>You can log without a photo.</small>
         <ul class="files" id="fileList"></ul>
+        <input type="text" id="note" maxlength="200" placeholder="Add a note (optional)" aria-label="Note (optional)">
+        <p class="small" id="whenLink" style="margin:0"><span class="muted">Took him earlier?</span> <button type="button" class="linkbtn" id="whenShow" style="padding:0">Change the time</button></p>
+        <label class="field" id="whenWrap" hidden><span>When did you take him?</span><input type="datetime-local" id="when"></label>
       </div>
       <button class="btn red block" id="logSubmit" type="submit">Log it</button>
-      <p class="small muted" style="text-align:center;margin:4px 0 0">Rudolph’s gone from your house and nobody’s logged it? <button type="button" class="linkbtn" data-missing style="padding:0">Tell the organizer</button></p>
+      <p class="small muted" style="text-align:center;margin:4px 0 0">Rudolph went missing from your house? <button type="button" class="linkbtn" data-missing style="padding:0">Tell the organizer</button></p>
     </form>
   </section>
 
@@ -1377,12 +1396,19 @@ function rLog(){
   if(!org||!$('#acting').value)$('#acting').value=mh?.id||hs[0]?.id||'';
   const acting=$('#acting').value||mh?.id;
   const others=hs.filter(h=>h.id!==acting).map(h=>[h.id,`${h.number} · ${h.family}`]);
-  {const keep=$('#other').value,q=$('#otherFind').value.trim().toLowerCase().replace(/^no\.?\s*/,'');
-   const list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):others;
-   fillSelect($('#other'),[['',q?(list.length?`${list.length} match${list.length===1?'':'es'}`:'No matches'):'Choose a house'],...list]);
-   if(list.length===1&&q)$('#other').value=list[0][0];else if(keep&&list.some(o=>o[0]===keep))$('#other').value=keep;
-   const hint=$('#otherHint');hint.hidden=!(q&&list.length===1);if(list.length===1)hint.textContent=`Picked ${list[0][1]}`}
-  const un=$('#unsure').checked;$('#otherWrap').hidden=un;$('#unsureNote').hidden=!un;
+  fillSelect($('#other'),[['',''],...others]);
+  {const un=$('#unsure').checked,pick=$('#other').value,ph=others.find(o=>o[0]===pick);
+   if(pick&&!ph)$('#other').value='';
+   const chosen=un||!!ph;
+   $('#pickList').hidden=chosen;$('#picked').hidden=!chosen;$('#unsureNote').hidden=!un;
+   $('#otherLbl').textContent=chosen?'Taken from':'Whose house did you take him from?';
+   $('#pickedTxt').textContent=un?'🤷 Not sure whose house it was':(ph?ph[1]:'');
+   $('#logStep2').classList.toggle('loff',!chosen);$('#logSubmit').disabled=!chosen;
+   if(!chosen){const q=$('#otherFind').value.trim().toLowerCase().replace(/^no\.?\s*/,'');
+     const list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):others;
+     $('#houseList').innerHTML=`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
+       +list.map(([id,label])=>{const k=label.indexOf(' · ');return `<button type="button" class="hrow" data-pick="${esc(id)}"><b>${esc(label.slice(0,k))}</b><span>${esc(label.slice(k+3))}</span></button>`}).join('')
+       +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')}}
   if(!$('#when').value)$('#when').value=localInput(new Date());
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
@@ -2005,13 +2031,18 @@ async function uploadAll(files,stealId,list,extra={}){
 $('#files').addEventListener('change',()=>{const fs=[...$('#files').files];$('#fileList').innerHTML=fs.map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
 
 /* ---------- log form ---------- */
-$('#unsure').addEventListener('change',()=>rLog());
 $('#otherFind').addEventListener('input',()=>rLog());
+$('#houseList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
+  if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else{$('#unsure').checked=false;$('#other').value=v}rLog();scrollTo({top:0,behavior:'smooth'})});
+$('#pickChange').addEventListener('click',()=>{$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
+$('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
 $('#acting').addEventListener('change',rLog);
 $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
-  const acting=$('#acting').value||myHome()?.id;const unsure=$('#unsure').checked;const atv=$('#when').value;
+  const acting=$('#acting').value||myHome()?.id;const unsure=$('#unsure').checked;
+  // Time is "now" unless they opened Change the time.
+  const atv=$('#whenWrap').hidden?localInput(new Date()):$('#when').value;
   if(!acting){toast('Join the game first.');return}
-  if(!unsure&&!$('#other').value){toast('Pick the family you took him from, or check “not sure.”');return}
+  if(!unsure&&!$('#other').value){toast('Tap the house you took him from, or “Not sure.”');return}
   if(!atv){toast('Pick when it happened.');return}
   const at=new Date(atv).toISOString(),t=+new Date(at);
   // Not sure? Use the last house on record (the app knows even when the player can't see it).
@@ -2039,7 +2070,7 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
     const sid=stealId;
     if(S.lastCreated)toastUndo('Logged! Keep him visible from the street.',async()=>{if(await W(async()=>{for(const m of D().media.filter(x=>x.stealId===sid))await delMedia(m);await col('steals').doc(sid).delete()},'Undone. That steal was removed.'))location.hash='#log'});
     else toast('Logged. Keep him visible from the street.');
-    $('#logForm').reset();$('#otherFind').value='';rLog();$('#when').value='';$('#fileList').innerHTML='';location.hash='#feed'}
+    $('#logForm').reset();$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
   btn.disabled=false;btn.textContent='Log it';
 });
 
@@ -2143,7 +2174,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-edit-home]')){openHomeForm(isOrg()?'admin':'self',el.dataset.editHome);return}
   if(el=t.closest('[data-gap]')){const [from,to,after]=el.dataset.gap.split('|');const at=new Date(+new Date(after)+60e3).toISOString();
     if(isOrg()&&!S.demo){openEventForm(null,{kind:'steal',from,to,at});return}
-    location.hash='#log';setTimeout(()=>{rLog();$('#other').value=from;$('#when').value=localInput(new Date(at))},30);return}
+    location.hash='#log';setTimeout(()=>{rLog();$('#unsure').checked=false;$('#other').value=from;$('#when').value=localInput(new Date(at));$('#whenWrap').hidden=false;$('#whenLink').hidden=true;rLog()},30);return}
   if(el=t.closest('[data-media]')){openMedia(el.dataset.media);return}
   if(el=t.closest('[data-ev]')){const bt=t.closest('button');if(bt&&bt!==el)return;openEvent(el.dataset.ev);return}
   if(el=t.closest('#homeList [data-home]')){if(t.closest('button'))return;selHome=selHome===el.dataset.home?null:el.dataset.home;renderNow();if(selHome){const h=homeById(selHome),q=hpos(h);if(q)trailMap.focus(q.x,q.y,trailMap.W/2.5);$('#trailMap').scrollIntoView({behavior:'smooth',block:'center'})}return}

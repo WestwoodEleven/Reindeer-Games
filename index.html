@@ -541,6 +541,25 @@ textarea{min-height:120px;resize:vertical}
 .rnum li{padding-left:34px}
 .rl+.rp,.rp+.rl{margin-top:12px}
 .rn{position:absolute;left:0;top:0;width:24px;height:24px;border-radius:50%;background:var(--nose);color:#fff;font-weight:700;font-size:13px;display:grid;place-items:center}
+
+/* Gallery slideshow */
+.ss{position:fixed;inset:0;z-index:100;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.ss-stage{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.ss-media{max-width:100%;max-height:100%;object-fit:contain;display:block;animation:ssIn .5s ease}
+.ss-kb{animation:ssIn .5s ease,ssKb 5.5s ease-out forwards}
+.paused .ss-kb{animation-play-state:paused}
+@keyframes ssIn{from{opacity:0}to{opacity:1}}
+@keyframes ssKb{from{transform:scale(1)}to{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.ss-kb{animation:ssIn .5s ease}}
+.ss-bars{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:10px;right:10px;display:flex;gap:4px;z-index:3}
+.ss-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}
+.ss-bars b{display:block;height:100%;width:0;background:#fff}
+.ss-top{position:absolute;top:calc(env(safe-area-inset-top) + 22px);right:10px;display:flex;gap:8px;z-index:3}
+.ss-btn{width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font-size:17px;font-weight:700;display:grid;place-items:center;cursor:pointer}
+.ss-tap{position:absolute;top:80px;bottom:120px;width:35%;background:none;border:0;z-index:2;cursor:pointer}
+.ss-prev{left:0}.ss-next{right:0;width:65%}
+.ss-cap{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:40px 18px calc(env(safe-area-inset-bottom) + 22px);background:linear-gradient(transparent,rgba(0,0,0,.75));display:flex;flex-direction:column;gap:2px;pointer-events:none}
+.ss-cap b{font-size:19px}.ss-cap span{font-size:15px;opacity:.85}
 </style>
 </head>
 <body>
@@ -706,6 +725,7 @@ textarea{min-height:120px;resize:vertical}
     <h2>Gallery</h2>
     <div id="feedPhotos">
       <div class="row" style="justify-content:space-between"><span class="small muted">Every photo and video from this year’s game.</span><span class="label" id="galCount"></span></div>
+      <button class="btn red block" id="galPlay" style="margin:10px 0" hidden>▶ Play slideshow</button>
       <button class="btn primary block" id="galAdd" data-gal-add hidden>Add photos or videos</button>
       <div id="gallery"></div>
     </div>
@@ -1370,10 +1390,48 @@ function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg());
+  S.galMedia=ms;$('#galPlay').hidden=ms.length<2;
   $('#galCount').textContent=ms.length?`${ms.length} ${ms.length>1?'files':'file'}`:'';
   $('#gallery').innerHTML=ms.length?`<div class="gallery">${ms.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${m.type==='image'?`<img src="${esc(murl(m))}" alt="" loading="lazy">`:`<video src="${esc(murl(m))}#t=0.1" preload="metadata" muted playsinline></video><span class="play">VIDEO</span>`}</button>`).join('')}</div>`
     :`<div class="empty"><h3>No captures on film yet</h3><p>Add your own holiday photos and videos, or attach them when you log a steal. Media from the newest steal appears once it unseals.</p></div>`;
 }
+// Gallery slideshow: full screen, oldest to newest, photos 5 seconds each, videos play through.
+function openSlideshow(){const list=[...(S.galMedia||[])].reverse();if(!list.length)return;
+  let i=0,timer=0,paused=false,sound=false,wake=null;
+  const o=document.createElement('div');o.className='ss';o.setAttribute('role','dialog');o.setAttribute('aria-label','Slideshow');
+  o.innerHTML=`<div class="ss-bars">${list.map(()=>'<i><b></b></i>').join('')}</div>
+    <div class="ss-stage"></div>
+    <div class="ss-top"><button class="ss-btn" data-ss="pause" aria-label="Pause">❚❚</button><button class="ss-btn" data-ss="sound" aria-label="Sound" hidden>🔇</button><button class="ss-btn" data-ss="close" aria-label="Close">✕</button></div>
+    <button class="ss-tap ss-prev" data-ss="prev" aria-label="Previous"></button><button class="ss-tap ss-next" data-ss="next" aria-label="Next"></button>
+    <div class="ss-cap"></div>`;
+  document.body.appendChild(o);document.body.style.overflow='hidden';
+  try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch{}
+  const stage=o.querySelector('.ss-stage'),bars=[...o.querySelectorAll('.ss-bars b')],cap=o.querySelector('.ss-cap'),sb=o.querySelector('[data-ss=sound]'),pb=o.querySelector('[data-ss=pause]');
+  const C=compute();
+  const setBar=(k,pct,anim)=>{bars.forEach((b,j)=>{b.style.transition='none';b.style.width=j<k?'100%':j>k?'0%':pct+'%'});
+    if(anim){const b=bars[k];requestAnimationFrame(()=>requestAnimationFrame(()=>{b.style.transition=`width ${anim}ms linear`;b.style.width='100%'}))}};
+  function show(k){clearTimeout(timer);i=(k+list.length)%list.length;const m=list[i];
+    const e=m.stealId&&D().events.find(x=>x.id===m.stealId),h=homeById(m.byHome);
+    cap.innerHTML=`<b>${e?evTitle(e,C.num.get(e.id)):(h?esc(h.family):'Reindeer Games')}</b><span>${m.caption?esc(m.caption)+' · ':''}${esc(fmt(m.at))}</span>`;
+    if(m.type==='image'){sb.hidden=true;stage.innerHTML=`<img class="ss-media ss-kb" src="${esc(murl(m))}" alt="">`;setBar(i,0,paused?0:5000);if(!paused)timer=setTimeout(()=>show(i+1),5000)}
+    else{sb.hidden=false;stage.innerHTML=`<video class="ss-media" src="${esc(murl(m))}" playsinline autoplay ${sound?'':'muted'}></video>`;
+      const v=stage.querySelector('video');setBar(i,0,0);
+      v.addEventListener('timeupdate',()=>{if(v.duration)bars[i].style.width=(100*v.currentTime/v.duration)+'%'});
+      v.addEventListener('ended',()=>{if(!paused)show(i+1)});v.addEventListener('error',()=>{timer=setTimeout(()=>show(i+1),1500)});
+      v.play().catch(()=>{v.muted=true;sound=false;sb.textContent='🔇';v.play().catch(()=>{})});if(paused)v.pause()}}
+  function close(){clearTimeout(timer);try{wake&&wake.release()}catch{}o.remove();document.body.style.overflow='';removeEventListener('keydown',key)}
+  function togglePause(){paused=!paused;pb.textContent=paused?'▶':'❚❚';pb.setAttribute('aria-label',paused?'Play':'Pause');o.classList.toggle('paused',paused);
+    const v=stage.querySelector('video');if(v){paused?v.pause():v.play().catch(()=>{});return}
+    if(paused){clearTimeout(timer);const b=bars[i],w=b.getBoundingClientRect().width/b.parentElement.getBoundingClientRect().width*100;b.style.transition='none';b.style.width=w+'%';o.dataset.left=String(5000*(1-w/100))}
+    else{const left=+o.dataset.left||5000;const b=bars[i];requestAnimationFrame(()=>{b.style.transition=`width ${left}ms linear`;b.style.width='100%'});timer=setTimeout(()=>show(i+1),left)}}
+  const key=e=>{if(e.key==='Escape')close();else if(e.key==='ArrowRight')show(i+1);else if(e.key==='ArrowLeft')show(i-1);else if(e.key===' '){e.preventDefault();togglePause()}};
+  addEventListener('keydown',key);
+  o.addEventListener('click',e=>{const a=e.target.closest('[data-ss]');if(!a)return;const k=a.dataset.ss;
+    if(k==='close')close();else if(k==='next')show(i+1);else if(k==='prev')show(i-1);else if(k==='pause')togglePause();
+    else if(k==='sound'){sound=!sound;sb.textContent=sound?'🔊':'🔇';const v=stage.querySelector('video');if(v){v.muted=!sound;if(sound)v.play().catch(()=>{})}}});
+  show(0);
+}
+$('#galPlay').addEventListener('click',openSlideshow);
 const DEFAULT_REACTS=['😂','🎄','😮'];
 const LEGACY_REACT={laugh:'😂',tree:'🎄',wow:'😮'};
 const PICKER=['😂','🎄','😮','🦌','🎅','⛄','❄️','🎁','🔥','👀','🕵️','😱','😈','😇','🙌','👏','❤️','💚','🤣','😭','🤔','🫣','🥶','🏆','🚨','🪜','🔦','🍪','🥛','🔔','✨','⭐'];

@@ -1489,7 +1489,7 @@ function openSlideshow(){const list=[...(S.galMedia||[])].reverse();if(!list.len
   show(0);
 }
 $('#galPlay').addEventListener('click',openSlideshow);
-const DEFAULT_REACTS=['😂','🎄','😮'];
+const DEFAULT_REACTS=['😂','🦌'];
 const LEGACY_REACT={laugh:'😂',tree:'🎄',wow:'😮'};
 const PICKER=['😂','🎄','😮','🦌','🎅','⛄','❄️','🎁','🔥','👀','🕵️','😱','😈','😇','🙌','👏','❤️','💚','🤣','😭','🤔','🫣','🥶','🏆','🚨','🪜','🔦','🍪','🥛','🔔','✨','⭐'];
 function reactTally(p){const t={};for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who)||!who.length)continue;t[em]=t[em]||{n:0,mine:false};t[em].n+=who.length;if(who.includes(S.me))t[em].mine=true}return t}

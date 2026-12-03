@@ -581,6 +581,12 @@ textarea{min-height:120px;resize:vertical}
 .ptr.ready{border-color:var(--nose);box-shadow:0 0 0 3px var(--nose-soft)}
 .ptr.spin span{animation:ptrSpin .7s linear infinite}
 @keyframes ptrSpin{to{transform:rotate(360deg)}}
+
+/* Reply layout: name and time on top, message underneath */
+.frh{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;padding-right:30px}
+.frh small{display:inline!important;margin:0!important}
+.frh small::before{content:"· "}
+.frt{display:block;margin-top:2px}
 </style>
 </head>
 <body>
@@ -1490,7 +1496,7 @@ const repliesFor=id=>(D().replies||[]).filter(r=>r.postId===id&&!blocked(r.by)).
 const canReply=()=>S.demo||(canWrite()&&(!isPast()||isOrg()));
 function replyLine(r,full,tc=''){const h=homeById(r.byHome),mine=r.by===S.me;
   const more=!S.demo&&((mine||isOrg())||canWrite())?`<button class="frmore" data-repmenu="${esc(r.id)}" aria-label="More options for this reply">⋯</button>`:'';
-  return `<div class="frep ${tc}">${more}<b>${h?esc(h.family):'The organizer'}${mine?' <span class="you">You</span>':''}</b> <span class="frt">${esc(r.text)}</span><small>${esc(ago(r.at))}</small></div>`}
+  return `<div class="frep ${tc}">${more}<div class="frh"><b>${h?esc(h.family):'The organizer'}</b>${mine?' <span class="you">You</span>':''}<small>${esc(ago(r.at))}</small></div><div class="frt">${esc(r.text)}</div></div>`}
 function openReplyMenu(id){const r=(D().replies||[]).find(x=>x.id===id);if(!r)return;const h=homeById(r.byHome),mine=r.by===S.me;
   const sh=openSheet(`${shTop('Reply',h?esc(h.family):'The organizer')}
     <p class="ftext thpost">${esc(r.text)}</p>

@@ -2085,7 +2085,7 @@ async function pushSave(tok){if(!S.me||!S.db||S.demo||S.push!=='granted')return;
 function openAccount(){const mh=myHome();
   const al=['granted','denied','prompt'].includes(S.push)&&!S.demo?(S.push==='granted'?'<span class="on">On ›</span>':'Off ›'):S.push==='needinstall'&&!S.demo?'Set up ›':null;
   openSheet(`${shTop('Your account','Signed in as '+esc(S.phone?prettyPhone(S.phone):(S.email||'')))}
-    ${mh?`<button class="acard" data-editprofile>${avatar(mh,'lg')}<span><b>${esc(mh.family)}</b><small>No. ${esc(mh.number)} Emerald Bay</small></span><u>Edit ›</u></button>`:''}
+    ${mh?`<button class="acard" data-editprofile>${avatar(mh,'lg')}<span><b>${esc(mh.family)}</b><small>${esc(mh.number)} Emerald Bay</small></span><u>Edit ›</u></button>`:''}
     ${al?`<button class="arow" ${S.push==='needinstall'?'data-a2hs':'data-alerts'}>🔔 Alerts <span>${al}</span></button>`:''}
     <a class="arow" href="#rules" data-close>📜 Rules <span>›</span></a>
     <button class="arow" data-settings>⚙️ Settings <span>›</span></button>

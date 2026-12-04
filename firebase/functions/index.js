@@ -207,15 +207,15 @@ exports.gameOverAlert = onSchedule({ schedule: '0 9 * * *', timeZone: 'America/L
   const evs = snap.docs.map(d => d.data())
     .filter(e => String(e.season ?? yearOf(e.at)) === season && (e.kind === 'start' || Date.parse(e.at) <= endAt))
     .sort((a, b) => (b.kind === 'start') - (a.kind === 'start') || String(a.at).localeCompare(String(b.at)));
-  // Same order as the leaderboard: most steals, then stolen from least.
-  const took = {}, lost = {};
-  evs.forEach(e => { if (e.kind === 'steal') { if (e.to) took[e.to] = (took[e.to] || 0) + 1; if (e.from) lost[e.from] = (lost[e.from] || 0) + 1; } });
-  const rank = Object.entries(took).sort((a, b) => b[1] - a[1] || (lost[a[0]] || 0) - (lost[b[0]] || 0));
+  // Same as the leaderboard: most steals wins, and equal steals tie.
+  const took = {};
+  evs.forEach(e => { if (e.kind === 'steal' && e.to) took[e.to] = (took[e.to] || 0) + 1; });
+  const rank = Object.entries(took).sort((a, b) => b[1] - a[1]);
   const last = evs[evs.length - 1];
   const finHome = last ? (last.to || last.from) : null;
   let body;
   if (rank.length) {
-    const top = rank[0][1], topL = lost[rank[0][0]] || 0, ids = rank.filter(r => r[1] === top && (lost[r[0]] || 0) === topL).map(r => r[0]);
+    const top = rank[0][1], ids = rank.filter(r => r[1] === top).map(r => r[0]);
     const names = (await Promise.all(ids.map(familyOf))).map(n => n || 'A family');
     const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1].replace(/^The /, 'the ')}` : `${names.length} families`;
     body = `${who} win${names.length === 1 ? '' : ' together'} the ${season} Reindeer Games with ${top} steal${top === 1 ? '' : 's'}!`;

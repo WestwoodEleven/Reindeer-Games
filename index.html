@@ -1191,9 +1191,9 @@ function rLeaders(C){const sup=S.lbTab==='sup';$('#boardLabel').textContent=`${v
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
   const mine=myHome()?.id;
-  // Every playing house, best first; ties go to the house stolen from least, then by house number.
+  // Every playing house, best first. Same number of steals = same place (a true tie).
   const hs=sortHomes(D().homes).map(h=>({h,t:took[h.id]||0,l:lost[h.id]||0})).sort((a,b)=>b.t-a.t||a.l-b.l);
-  let prev=null;hs.forEach((x,k)=>{x.r=(prev&&x.t===prev.t&&x.l===prev.l)?prev.r:k+1;prev=x});
+  let prev=null;hs.forEach((x,k)=>{x.r=(prev&&x.t===prev.t)?prev.r:k+1;prev=x});
   const total=C.vis.filter(e=>e.kind==='steal').length;
   const start=C.evs.find(e=>e.kind==='start');
   const day=start&&!isPast()?Math.floor((Date.now()-new Date(start.at))/864e5)+1:0;
@@ -1213,7 +1213,8 @@ function rBoard(C){
     if(me&&!isPast()){
       if(me.r===1)lead+=top.length>1?' You’re one of them!':' That’s you!';
       else{const above=[...hs].reverse().find(x=>x.r<me.r);const gap=above.t-me.t;
-        lead+=gap?` You’re ${ord(me.r)}, ${plural(gap,'steal')} behind ${esc(mid(above.h.family))}.`:` You’re ${ord(me.r)}: same steals as ${esc(mid(above.h.family))}, but you’ve been stolen from more.`}
+        const tied=hs.filter(x=>x.r===me.r).length>1;
+        lead+=` You’re ${tied?'tied for ':''}${ord(me.r)}, ${plural(gap,'steal')} behind ${esc(mid(above.h.family))}.`}
     }
   }
   const meta=[total?plural(total,'steal'):'',day?`day ${day}`:''].filter(Boolean).join(' · ');
@@ -1485,10 +1486,10 @@ function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
-  // Same order as the leaderboard: most steals, then stolen from least.
-  const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
-  const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]||(lost[a[0]]||0)-(lost[b[0]]||0));const total=C.vis.filter(e=>e.kind==='steal').length;
-  const topN=rank.length?rank[0][1]:0,topL=rank.length?(lost[rank[0][0]]||0):0,winners=rank.filter(r=>r[1]===topN&&(lost[r[0]]||0)===topL).map(r=>r[0]);
+  // Same as the leaderboard: most steals wins, and equal steals tie.
+  const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
+  const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]);const total=C.vis.filter(e=>e.kind==='steal').length;
+  const topN=rank.length?rank[0][1]:0,winners=rank.filter(r=>r[1]===topN).map(r=>r[0]);
   const l=C.vis[C.vis.length-1],fin=l?(l.to||l.from):null;
   const key='rg-final-'+viewSeason();
   if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}
@@ -1498,7 +1499,8 @@ function finaleHtml(C){if(!gameOver())return'';
   if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>${!winners.length?`The ${esc(viewSeason())} game is over`:winners.length>2?`${winners.length}-way tie for ${esc(viewSeason())}!`:`${esc(wname)} win ${esc(viewSeason())}!`}</b><small>${topN?`${topN} steal${topN===1?'':'s'}`:''}${topN&&finTxt?' · ':''}${finTxt}</small></span><u>Open</u></button>`;
   const medal=['🥇','🥈','🥉'],podium=rank.slice(0,3);
   const order=podium.length===3?[podium[1],podium[0],podium[2]]:podium;
-  const pod=podium.length?`<div class="fpod">${order.map(([h,n])=>{const i=podium.findIndex(x=>x[0]===h);return `<div class="${i===0?'p1':''}">${medal[i]}<br>${esc(fam(h))}<b>${n}</b></div>`}).join('')}</div>`:'';
+  const place=n=>rank.findIndex(r=>r[1]===n);
+  const pod=podium.length?`<div class="fpod">${order.map(([h,n])=>{const i=place(n);return `<div class="${i===0?'p1':''}">${medal[i]||''}<br>${esc(fam(h))}<b>${n}</b></div>`}).join('')}</div>`:'';
   const sup=((supCompute(C)||{}).out||[]).slice(0,3);
   return `<div class="finale knit"><div class="fl">The ${esc(viewSeason())} game · Final</div><div class="tro">🏆</div><h3>${head}</h3>
     <div class="fs">${topN?`${topN} steal${topN===1?'':'s'} · `:''}${total} steal${total===1?'':'s'} in all</div>${pod}
@@ -1671,7 +1673,7 @@ function rFeed(C){
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
 }
 const DRAFT=`🦌 THE GOAL
-Steal Rudolph from your neighbors as many times as you can. Every logged steal is 1 point. The family with the most points when the game ends wins. Ties go to the family that’s been stolen from the least.
+Steal Rudolph from your neighbors as many times as you can. Every logged steal is 1 point. The family with the most points when the game ends wins. Families with the same number of steals tie.
 
 🏠 HAVING RUDOLPH
 • Put him out within 1 hour of taking him.

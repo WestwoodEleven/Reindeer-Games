@@ -660,6 +660,8 @@ textarea{min-height:120px;resize:vertical}
 
 .jhfound b{display:inline!important;font-size:inherit!important;margin:0!important}
 .jhfound{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:12px;font-size:1.02rem}
+
+.ss-wait{color:#fff;opacity:.7;font-size:1.1rem}
 </style>
 </head>
 <body>
@@ -1200,7 +1202,7 @@ function caseLine(e){
 const pad=n=>'#'+String(n).padStart(2,'0');
 function mediaFor(id){return D().media.filter(m=>m.stealId===id&&!blocked(m.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}
 function thumbs(id){const ms=mediaFor(id);if(!ms.length)return'';
-  return `<div class="thumbs">${ms.slice(0,4).map(m=>m.type==='image'?`<span style="background-image:url('${esc(murl(m))}')"></span>`:`<span>VIDEO</span>`).join('')}${ms.length>4?`<span>+${ms.length-4}</span>`:''}</div>`}
+  return `<div class="thumbs">${ms.slice(0,4).map(m=>m.type==='image'?`<span style="background-image:url('${esc(turl(m)||murl(m))}')"></span>`:`<span>VIDEO</span>`).join('')}${ms.length>4?`<span>+${ms.length-4}</span>`:''}</div>`}
 function claimBtn(e){const mh=myHome();return (!e.to&&e.kind!=='start'&&mh&&mh.id!==e.from&&canWrite()&&!isPast())?`<button class="btn sm red" data-claim="${esc(e.id)}">It was us. Claim it</button>`:''}
 function rTimeline(C){
   const t=$('#timeline');let h='';
@@ -1326,7 +1328,7 @@ function avatar(h,size=''){if(!h)return '';const nm=String(h.family||'').replace
 function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),mine=myHome()?.id===id;
   const steals=C.vis.filter(e=>e.kind==='steal'&&e.to===id).length,robbed=C.vis.filter(e=>e.kind==='steal'&&e.from===id).length;
   const R=supCompute(C),won=R?R.out.filter(a=>a.ids.includes(id)):[];
-  const hid=C.hidden?.id;const ms=D().media.filter(m=>m.byHome===id&&!blocked(m.by)&&(!m.stealId||m.stealId!==hid)&&murl(m)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const hid=C.hidden?.id;const ms=D().media.filter(m=>m.byHome===id&&!blocked(m.by)&&(!m.stealId||m.stealId!==hid)&&(m.thumbId||m.assetId)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const sh=openSheet(`${shTop(esc(h.family),'No. '+esc(h.number))}
     <div class="prof">
       ${h.photo?`<img class="prof-photo" src="${esc(h.photo)}" alt="${esc(h.family)} family photo">`:`<div class="prof-none">${avatar(h,'xl')}<span class="small muted">${mine?'No family photo yet.':'No family photo.'}</span></div>`}
@@ -1552,7 +1554,8 @@ function rGallery(C){
   $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg());
   S.galMedia=ms;$('#galPlay').hidden=ms.length<2;
   $('#galCount').textContent=ms.length?`${ms.length} ${ms.length>1?'files':'file'}`:'';
-  $('#gallery').innerHTML=ms.length?`<div class="gallery">${ms.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`
+  S.galLimit=S.galLimit||60;const shown=ms.slice(0,S.galLimit);
+  $('#gallery').innerHTML=ms.length?`<div class="gallery">${shown.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>${ms.length>shown.length?`<button class="btn block" data-galmore style="margin-top:12px">Show more (${ms.length-shown.length} left)</button>`:''}`
     :`<div class="empty"><h3>No captures on film yet</h3><p>Add your own holiday photos and videos, or attach them when you log a steal. Media from the newest steal appears once it unseals.</p></div>`;
 }
 // Gallery slideshow: full screen, oldest to newest, photos 5 seconds each, videos play through.
@@ -1573,6 +1576,8 @@ function openSlideshow(){const list=[...(S.galMedia||[])].reverse();if(!list.len
   function show(k){clearTimeout(timer);i=(k+list.length)%list.length;const m=list[i];
     const e=m.stealId&&D().events.find(x=>x.id===m.stealId),h=homeById(m.byHome);
     cap.innerHTML=`<b>${e?evTitle(e,C.num.get(e.id)):(h?esc(h.family):'Reindeer Games')}</b><span>${m.caption?esc(m.caption)+' · ':''}${esc(fmt(m.at))}</span>`;
+    if(!murl(m)&&m.assetId){stage.innerHTML='<div class="ss-wait">Loading…</div>';const want=i;needUrl(m.assetId,true).then(()=>{if(i===want&&document.body.contains(o))show(want)});return}
+    {const nx=list[(i+1)%list.length];if(nx&&nx.assetId)needUrl(nx.assetId,true).then(u=>{if(u&&nx.type==='image'){const im=new Image();im.src=u}})}
     if(m.type==='image'){sb.hidden=true;stage.innerHTML=`<img class="ss-media ss-kb" src="${esc(murl(m))}" alt="">`;setBar(i,0,paused?0:5000);if(!paused)timer=setTimeout(()=>show(i+1),5000)}
     else{sb.hidden=false;stage.innerHTML=`<video class="ss-media" src="${esc(murl(m))}" playsinline autoplay ${sound?'':'muted'}></video>`;
       const v=stage.querySelector('video');setBar(i,0,0);
@@ -1987,19 +1992,20 @@ function openDeleteAccount(){
 }
 async function setBlocks(list){S.blocks=list;render();await W(()=>S.db.doc('blocks/'+S.me).set({ids:list}))}
 function openMedia(id){
-  const m=D().media.find(x=>x.id===id);if(!m)return;const e=D().events.find(x=>x.id===m.stealId);const C=compute();
+  const m=D().media.find(x=>x.id===id);if(!m)return;
+  if(m.assetId&&!murl(m))needUrl(m.assetId,true).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===m.assetId)el.src=u});const e=D().events.find(x=>x.id===m.stealId);const C=compute();
   const byH=homeById(m.byHome);
   const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
-    ${m.type==='image'?`<img class="media-full" src="${esc(murl(m))}" alt="Capture photo">`:`<video class="media-full" src="${esc(murl(m))}" controls playsinline></video>`}
+    ${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
-    ${murl(m)?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
+    ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${(isOrg()||m.by===myId())&&canWrite()?`<button class="btn danger" id="mDel">Remove this ${m.type==='image'?'photo':'video'}</button>`:''}
     ${m.by&&m.by!==myId()&&!S.demo&&canWrite()?modLinks('media',m.id,m.by,byH?byH.family:''):''}`);
   const d=sh.querySelector('#mDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to remove';return}if(await W(()=>delMedia(m),'Removed'))closeSheet()});
   const sv=sh.querySelector('#mSave');if(sv)sv.addEventListener('click',()=>saveMedia(m,sv));
 }
 // Save a photo or video: the phone's share sheet (Save Image / Save Video) when available, else a download.
-async function saveMedia(m,btn){const url=murl(m);if(!url)return;const label=btn.textContent;btn.disabled=true;btn.textContent='Getting it…';
+async function saveMedia(m,btn){const url=murl(m)||await needUrl(m.assetId,true);if(!url)return;const label=btn.textContent;btn.disabled=true;btn.textContent='Getting it…';
   try{const r=await fetch(url);if(!r.ok)throw new Error('fetch '+r.status);const blob=await r.blob();
     const type=blob.type||(m.type==='image'?'image/jpeg':'video/mp4');
     const ext=({'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','video/mp4':'mp4','video/quicktime':'mov','video/webm':'webm'})[type]||(m.type==='image'?'jpg':'mp4');
@@ -2305,6 +2311,7 @@ document.addEventListener('click',async e=>{
       const cap=$('#galCap').value.trim();const n=await uploadAll(fs,null,$('#galList'),cap?{caption:cap}:{});
       ev.target.value='';if(n){toast(n>1?`Added ${n} files`:'Added to the gallery');setTimeout(closeSheet,700)}});
     return}
+  if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
   if(el=t.closest('[data-final]')){const k=el.dataset.final;
     if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}
     if(k==='slides'){S.galMedia=galleryList(compute());openSlideshow();return}
@@ -2541,14 +2548,24 @@ try{Object.assign(S.urls,JSON.parse(localStorage.getItem('rg-urls')||'{}'))}catc
 let urlSaveT=0,urlRenderT=0;
 function gotUrl(p,u){S.urls[p]=u;
   // Fill in pictures already on screen without redrawing the whole page.
-  document.querySelectorAll('[data-a]').forEach(el=>{if(el.dataset.a===p&&!el.getAttribute('src'))el.src=u+(el.hasAttribute('data-v')?'#t=0.1':'')});
+  document.querySelectorAll('[data-a]').forEach(el=>{if(el.dataset.a===p&&(!el.getAttribute('src')||el.classList.contains('media-full')))el.src=u+(el.hasAttribute('data-v')?'#t=0.1':'')});
   clearTimeout(urlSaveT);urlSaveT=setTimeout(()=>{try{localStorage.setItem('rg-urls',JSON.stringify(S.urls))}catch{}},800);
   clearTimeout(urlRenderT);urlRenderT=setTimeout(render,600)}
+// Links are fetched a few at a time, newest first. Up front we only get what the grids show (thumbnails, or the
+// file itself for older uploads without one). Full-size files are fetched when someone opens them.
+const urlQ=[],urlWait={};let urlActive=0;
+function pumpUrls(){while(urlActive<6&&urlQ.length){const p=urlQ.shift();urlActive++;
+  fbStore.ref(p).getDownloadURL().then(u=>{gotUrl(p,u);(urlWait[p]||[]).forEach(f=>f(u))}).catch(()=>{(urlWait[p]||[]).forEach(f=>f(''))})
+    .finally(()=>{delete urlWait[p];urlPending.delete(p);urlActive--;pumpUrls()})}}
+function needUrl(p,first){if(!p)return Promise.resolve('');if(S.urls[p])return Promise.resolve(S.urls[p]);
+  if(S.demo||!fbStore)return Promise.resolve('');
+  return new Promise(res=>{(urlWait[p]=urlWait[p]||[]).push(res);
+    if(!urlPending.has(p)){urlPending.add(p);first?urlQ.unshift(p):urlQ.push(p)}else if(first){const k=urlQ.indexOf(p);if(k>0){urlQ.splice(k,1);urlQ.unshift(p)}}
+    pumpUrls()})}
 function loadUrls(){
-  // Thumbnails first (they're what the grids show), then the full files.
-  const want=[];for(const m of S.live.media)if(m.thumbId)want.push(m.thumbId);for(const m of S.live.media)if(m.assetId)want.push(m.assetId);
-  for(const p of want){if(S.urls[p]||urlPending.has(p))continue;urlPending.add(p);
-    fbStore.ref(p).getDownloadURL().then(u=>gotUrl(p,u)).catch(()=>{}).finally(()=>urlPending.delete(p))}}
+  const ms=[...S.live.media].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  for(const m of ms){const p=m.thumbId||m.assetId;if(p&&!S.urls[p]&&!urlPending.has(p)){urlPending.add(p);urlQ.push(p)}}
+  pumpUrls()}
 let subs=[],mainOn=false;
 /* organizer's browser keeps houseIndex/{hash of password + number} = {homeId} in step with the homes list */
 let idxT=0;function syncIndex(){clearTimeout(idxT);idxT=setTimeout(async()=>{

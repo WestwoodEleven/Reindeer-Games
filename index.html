@@ -969,7 +969,7 @@ const fam=id=>{const h=homeById(id);return h?h.family:'a house no longer in the 
 // Mid-sentence, "The Smiths" reads as "the Smiths".
 const mid=n=>String(n??'').replace(/^The\s/,'the ');
 const famB=(id,m)=>`<b>${esc(m?mid(fam(id)):fam(id))}</b>`;
-const hno=h=>h?`No. ${esc(h.number)}`:'';
+const hno=h=>h?esc(h.number):'';
 const sortHomes=a=>[...a].sort((x,y)=>(parseInt(x.number)||9999)-(parseInt(y.number)||9999)||String(x.family).localeCompare(y.family));
 
 /* ---------- time ---------- */
@@ -1339,7 +1339,7 @@ function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),min
   const steals=C.vis.filter(e=>e.kind==='steal'&&e.to===id).length,robbed=C.vis.filter(e=>e.kind==='steal'&&e.from===id).length;
   const R=supCompute(C),won=R?R.out.filter(a=>a.ids.includes(id)):[];
   const hid=C.hidden?.id;const ms=D().media.filter(m=>m.byHome===id&&!blocked(m.by)&&(!m.stealId||m.stealId!==hid)&&(m.thumbId||m.assetId)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  const sh=openSheet(`${shTop(esc(h.family),'No. '+esc(h.number))}
+  const sh=openSheet(`${shTop(esc(h.family),esc(h.number)+' Emerald Bay')}
     <div class="prof">
       ${h.photo?`<img class="prof-photo" src="${esc(h.photo)}" alt="${esc(h.family)} family photo">`:`<div class="prof-none">${avatar(h,'xl')}<span class="small muted">${mine?'No family photo yet.':'No family photo.'}</span></div>`}
       ${h.motto?`<p class="prof-motto">“${esc(h.motto)}”</p>`:''}
@@ -1879,8 +1879,8 @@ function openHomeForm(mode,id){
   m.redraw=()=>{let drop='';const q=cur();if(q){drop=pinPath(q.x*m.W,q.y*m.H,'m-drop')}m.draw(pins(m,{faint:true,skip:h?.id})+drop)};
   const sync=(zoom)=>{const n=$('#hfNum').value.trim();const q=cur();
     if(pos.manual)msg('Pin placed by hand. Tap the map to move it.');
-    else if(q)msg(`Found No. ${n}. Pinned it for you. Tap the map if it’s a little off.`);
-    else if(n)msg(`No. ${n} isn’t labeled on the map. Zoom in and tap your house to place the pin.`);
+    else if(q)msg(`Found ${n} on the map and pinned it for you. Tap the map if it’s a little off.`);
+    else if(n)msg(`${n} isn’t labeled on the map. Zoom in and tap your house to place the pin.`);
     else msg('Enter your house number and we’ll pin it for you.');
     m.redraw();if(zoom&&q)m.focus(q.x,q.y,m.W/3)};
   m.onTap=p=>{pos.x=Math.round(p.x*10000)/10000;pos.y=Math.round(p.y*10000)/10000;pos.manual=true;sync(false)};

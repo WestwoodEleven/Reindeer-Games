@@ -2,6 +2,7 @@
 // Keeps the game's secret: a steal alert names the house the reindeer was
 // taken FROM, never the house that has him now.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
+const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
@@ -186,4 +187,42 @@ exports.reportAlert = onDocumentCreated('reports/{id}', async (event) => {
     onlyUids: uids,
     link: '#admin',
   });
+});
+
+// Game over: the morning after the organizer's end date (9 a.m. Pacific), tell everyone who won
+// and finally reveal where Rudolph finished. Sent once per game.
+exports.gameOverAlert = onSchedule({ schedule: '0 9 * * *', timeZone: 'America/Los_Angeles' }, async () => {
+  const cfgDoc = await db.doc('config/game').get();
+  if (!cfgDoc.exists) return;
+  const cfg = cfgDoc.data() || {};
+  const season = String(cfg.current || new Date().getFullYear());
+  const sc = (cfg.seasons || {})[season] || (cfg.start || cfg.end ? { start: cfg.start, end: cfg.end } : {});
+  if (!sc.end) return;
+  const sent = await db.doc('config/finale').get();
+  if (sent.exists && sent.data()[season]) return;
+  const endAt = Date.parse(sc.end + 'T23:59:59.999-08:00');
+  if (isNaN(endAt) || Date.now() <= endAt) return;
+  const yearOf = iso => { const d = new Date(iso || Date.now()); return String(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear()); };
+  const snap = await db.collection('steals').get();
+  const evs = snap.docs.map(d => d.data())
+    .filter(e => String(e.season ?? yearOf(e.at)) === season && (e.kind === 'start' || Date.parse(e.at) <= endAt))
+    .sort((a, b) => (b.kind === 'start') - (a.kind === 'start') || String(a.at).localeCompare(String(b.at)));
+  const took = {};
+  evs.forEach(e => { if (e.kind === 'steal' && e.to) took[e.to] = (took[e.to] || 0) + 1; });
+  const rank = Object.entries(took).sort((a, b) => b[1] - a[1]);
+  const last = evs[evs.length - 1];
+  const finHome = last ? (last.to || last.from) : null;
+  let body;
+  if (rank.length) {
+    const top = rank[0][1], ids = rank.filter(r => r[1] === top).map(r => r[0]);
+    const names = (await Promise.all(ids.map(familyOf))).map(n => n || 'A family');
+    const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1].replace(/^The /, 'the ')}` : `${names.length} families`;
+    body = `${who} win${names.length === 1 ? '' : ' together'} the ${season} Reindeer Games with ${top} steal${top === 1 ? '' : 's'}!`;
+  } else {
+    body = `The ${season} Reindeer Games are over!`;
+  }
+  const fin = await familyOf(finHome);
+  if (fin) body += ` Rudolph finished at ${fin.replace(/^The /, 'the ')}\u2019. Merry Christmas! \ud83c\udf84`;
+  await sendAll({ title: '\ud83c\udfc6 Game over!', body, link: '#feed', kind: 'steals' });
+  await db.doc('config/finale').set({ [season]: Date.now() }, { merge: true });
 });

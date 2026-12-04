@@ -604,6 +604,23 @@ textarea{min-height:120px;resize:vertical}
 .annc{display:flex;gap:12px;align-items:flex-start;border:2px solid #E8B931;background:#FFF4CC;color:#2B1A12;border-radius:12px;padding:12px;cursor:pointer}
 .annc input{width:22px;height:22px;margin:2px 0 0;flex:none;accent-color:#1D5C3A}
 .annc b{display:block}.annc small{color:#6E5A4E;font-size:14px}
+
+/* Game over celebration */
+.finale{position:relative;overflow:hidden;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:20px;box-shadow:5px 5px 0 var(--edge);padding:18px 16px 14px;text-align:center}
+.finale:before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at 12% 18%,#E8B931 0 3px,transparent 4px),radial-gradient(circle at 85% 12%,#fff 0 3px,transparent 4px),radial-gradient(circle at 70% 30%,#E04A5F 0 4px,transparent 5px),radial-gradient(circle at 25% 40%,#E04A5F 0 3px,transparent 4px),radial-gradient(circle at 92% 45%,#E8B931 0 3px,transparent 4px),radial-gradient(circle at 8% 62%,#fff 0 2px,transparent 3px),radial-gradient(circle at 55% 8%,#E8B931 0 2px,transparent 3px)}
+.finale>*{position:relative}
+.finale .fl{font:600 12px var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
+.finale .tro{font-size:52px;line-height:1;margin:8px 0 2px}
+.finale h3{margin:0;font-size:1.7rem;font-weight:800;line-height:1.1;color:#fff}
+.finale .fs{opacity:.9;margin-top:4px}
+.fpod{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:14px 0 4px}
+.fpod div{flex:1;max-width:110px;border-radius:10px 10px 4px 4px;background:rgba(255,255,255,.16);padding:10px 4px 8px;font-size:13px;line-height:1.2}
+.fpod b{display:block;font-size:20px}.fpod .p1{background:#E8B931;color:#2B1A12;padding-top:18px}
+.frf{background:rgba(0,0,0,.22);border-radius:12px;padding:10px;margin-top:10px}
+.fsup{display:flex;flex-direction:column;gap:6px;margin-top:10px}.fsup span{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;font-size:14px;text-align:left}
+.fbtns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fbtns .btn:not(.red){background:#fff;color:#2B1A12}.fbtns .linkbtn{color:#fff;opacity:.85}
+.finmini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer}
+.finmini .tro{font-size:30px;flex:none}.finmini b{display:block}.finmini small{opacity:.85}.finmini u{margin-left:auto;font-weight:700;flex:none}
 </style>
 </head>
 <body>
@@ -920,6 +937,9 @@ const curSeason=()=>String(S.live.config.current||yearOf());
 const viewSeason=()=>S.demo?String(new Date().getFullYear()):String(S.season||curSeason());
 const isPast=()=>!S.demo&&viewSeason()!==curSeason();
 const evSeason=e=>String(e.season??yearOf(e.at));
+// The game ends at midnight (Pacific) at the end of the organizer's end date.
+function gameEnd(){const e=(seasonCfg()||{}).end;if(!e)return null;const t=Date.parse(e+'T23:59:59.999-08:00');return isNaN(t)?null:t}
+const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 function seasonCfg(y=viewSeason()){const c=D().config;if(S.demo)return c;const m=c.seasons||{};
   if(m[y])return m[y];if(y===curSeason()&&(c.start||c.rules))return{start:c.start,end:c.end,rules:c.rules};return{}}
 function allSeasons(){const set=new Set([curSeason(),...Object.keys(S.live.config.seasons||{}),...S.live.events.map(evSeason)]);return[...set].sort((a,b)=>b-a)}
@@ -927,10 +947,11 @@ function allSeasons(){const set=new Set([curSeason(),...Object.keys(S.live.confi
 const evTitle=(e,n)=>e&&e.kind==='start'?'Game start':`Steal ${n}`;
 function compute(){
   const vs=viewSeason();
-  const evs=[...D().events].filter(e=>S.demo||evSeason(e)===vs).sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
+  const END=S.demo||isPast()?null:gameEnd();
+  const evs=[...D().events].filter(e=>(S.demo||evSeason(e)===vs)&&(!END||e.kind==='start'||+new Date(e.at)<=END)).sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
   let k=0;const num=new Map(evs.map(e=>[e.id,e.kind==='start'?'★':++k]));
   const last=evs[evs.length-1];
-  const hidden=!isPast()&&last&&last.to&&!canSee(last)?last:null;
+  const hidden=!isPast()&&!gameOver()&&last&&last.to&&!canSee(last)?last:null;
   const vis=evs.filter(e=>e!==hidden);
   const items=[];
   vis.forEach((e,i)=>{
@@ -1416,6 +1437,7 @@ function rLog(){
   let g='';
   if(S.demo)g=`<div class="empty"><h3>Logging is off in the example</h3><p>Exit the example to log real steals.</p></div>`;
   else if(!S.me)g=`<div class="empty"><h3>Sign in to log a steal</h3></div>`;
+  else if(gameOver()&&!org)g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the end date don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
   else if(isPast()&&!org)g=`<div class="empty"><h3>The ${esc(viewSeason())} game is over</h3><p>New steals go in the ${esc(curSeason())} game.</p><button class="btn red" data-season="${esc(curSeason())}">Go to ${esc(curSeason())}</button></div>`;
   else if(!mh&&!org)g=`<div class="empty"><h3>Join the game first</h3><p>Add your family so the steal counts for you.</p><button class="btn red" data-join>Join the game</button></div>`;
   gate.innerHTML=g;form.hidden=!!g;if(g)return;
@@ -1443,6 +1465,29 @@ function rLog(){
   if(!$('#when').value)$('#when').value=localInput(new Date());
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
+function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
+  return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+// Game over: a celebration card at the top of the feed. Big the first time, then one line.
+function finaleHtml(C){if(!gameOver())return'';
+  const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
+  const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]);const total=C.vis.filter(e=>e.kind==='steal').length;
+  const topN=rank.length?rank[0][1]:0,winners=rank.filter(r=>r[1]===topN).map(r=>r[0]);
+  const l=C.vis[C.vis.length-1],fin=l?(l.to||l.from):null;
+  const key='rg-final-'+viewSeason();
+  if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}
+  const wname=!winners.length?'':winners.length===1?fam(winners[0]):winners.length===2?`${fam(winners[0])} & ${mid(fam(winners[1]))}`:`${winners.length} families`;
+  const head=!winners.length?'That’s a wrap!':winners.length>2?`It’s a ${winners.length}-way tie!`:`${esc(wname)} win${winners.length===1?'':' together'}!`;
+  const finTxt=fin?`Rudolph finished at ${esc(mid(fam(fin)))}’`:'';
+  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>${!winners.length?`The ${esc(viewSeason())} game is over`:winners.length>2?`${winners.length}-way tie for ${esc(viewSeason())}!`:`${esc(wname)} win ${esc(viewSeason())}!`}</b><small>${topN?`${topN} steal${topN===1?'':'s'}`:''}${topN&&finTxt?' · ':''}${finTxt}</small></span><u>Open</u></button>`;
+  const medal=['🥇','🥈','🥉'],podium=rank.slice(0,3);
+  const order=podium.length===3?[podium[1],podium[0],podium[2]]:podium;
+  const pod=podium.length?`<div class="fpod">${order.map(([h,n])=>{const i=podium.findIndex(x=>x[0]===h);return `<div class="${i===0?'p1':''}">${medal[i]}<br>${esc(fam(h))}<b>${n}</b></div>`}).join('')}</div>`:'';
+  const sup=((supCompute(C)||{}).out||[]).slice(0,3);
+  return `<div class="finale knit"><div class="fl">The ${esc(viewSeason())} game · Final</div><div class="tro">🏆</div><h3>${head}</h3>
+    <div class="fs">${topN?`${topN} steal${topN===1?'':'s'} · `:''}${total} steal${total===1?'':'s'} in all</div>${pod}
+    ${fin?`<div class="frf">🦌 ${finTxt}</div>`:''}
+    ${sup.length?`<div class="fsup">${sup.map(x=>`<span>${x.em} ${esc((x.title||'').replace(/^Most likely to /,'').replace(/^./,c=>c.toUpperCase()))}: ${esc(x.label||x.ids.map(i=>fam(i)).join(' & '))}</span>`).join('')}</div>`:''}
+    <div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See all superlatives</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
 function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -1603,7 +1648,8 @@ function rFeed(C){
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button></span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
-  $('#feedList').innerHTML=(pins.length||items.length)?pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
+  const finale=finaleHtml(C);
+  $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
     :`<div class="empty"><h3>Nothing here yet</h3><p>Steals show up here automatically. Post a message or photo to get things going.</p></div>`;
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
 }
@@ -2151,6 +2197,10 @@ document.addEventListener('click',async e=>{
       const cap=$('#galCap').value.trim();const n=await uploadAll(fs,null,$('#galList'),cap?{caption:cap}:{});
       ev.target.value='';if(n){toast(n>1?`Added ${n} files`:'Added to the gallery');setTimeout(closeSheet,700)}});
     return}
+  if(el=t.closest('[data-final]')){const k=el.dataset.final;
+    if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}
+    if(k==='slides'){S.galMedia=galleryList(compute());openSlideshow();return}
+    if(k==='sup'){S.lbTab='sup';location.hash='#leaders';return}}
   if(el=t.closest('[data-reactwho]')){openReactWho(el.dataset.reactwho);return}
   if(el=t.closest('[data-react]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
     const i=el.dataset.react.indexOf('|');await toggleReact(el.dataset.react.slice(0,i),el.dataset.react.slice(i+1));return}

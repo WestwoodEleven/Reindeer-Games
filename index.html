@@ -570,7 +570,7 @@ textarea{min-height:120px;resize:vertical}
 .hrow+.hrow{border-top:1px solid var(--line)}
 .hrow b{min-width:36px}.hrow:active{background:var(--nose-soft)}
 .hns{color:var(--muted)}
-.hall{justify-content:center;color:var(--accent);font-weight:700;font-size:15px}
+.hall{justify-content:center;color:var(--ink)!important;font-weight:700;font-size:16px;background:var(--bg)!important;margin:8px;width:calc(100% - 16px)!important;border:2px solid var(--edge)!important;border-radius:12px;box-shadow:2px 2px 0 var(--edge)}
 .picked{border:2px solid var(--nose);background:var(--nose-soft);border-radius:12px;padding:12px;display:flex;justify-content:space-between;align-items:center;font-size:17px;font-weight:600;gap:10px}
 .picked .linkbtn{font-weight:700}
 .loff{opacity:.45;pointer-events:none}
@@ -651,6 +651,12 @@ textarea{min-height:120px;resize:vertical}
 .aios .o .hot{font-weight:700;background:#fff;box-shadow:inset 0 0 0 3px #B3122E}
 .aarrow{color:var(--nose);font-weight:700;margin-top:-6px}
 .afin .btn{margin-top:8px}
+
+/* Upload bar */
+.upbar{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 8px);z-index:80;background:var(--surface);color:var(--ink);border:3px solid var(--edge);border-radius:14px;box-shadow:4px 4px 0 var(--edge);padding:10px 12px 12px;overflow:hidden;display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto}
+.upbar .upt{display:flex;flex-direction:column;gap:2px}.upbar .upt span{font-size:.88rem;color:var(--muted)}
+.upbar i{position:absolute;left:0;bottom:0;height:5px;background:var(--accent);transition:width .3s}
+.upbar.bad{background:#FFF4CC;color:#2B1A12}.upbar.bad .upt span{color:#6E5A4E}
 </style>
 </head>
 <body>
@@ -780,6 +786,7 @@ textarea{min-height:120px;resize:vertical}
       <div class="lq"><span class="ln">1</span><span id="otherLbl">Whose house did you take him from?</span></div>
       <div id="pickList" class="stack" style="gap:8px">
         <input type="search" id="otherFind" placeholder="🔍 House number or family name" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
+        <p class="small muted" id="findHint" style="margin:-2px 0 0">Don’t know the number? Type the family’s name, or see every house.</p>
         <div class="hlist" id="houseList"></div>
       </div>
       <div class="picked" id="picked" hidden><span id="pickedTxt"></span><button type="button" class="linkbtn" id="pickChange">Change</button></div>
@@ -1496,7 +1503,8 @@ function rLog(){
      $('#houseList').innerHTML=`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
        +list.map(([id,label])=>{const k=label.indexOf(' · ');return `<button type="button" class="hrow" data-pick="${esc(id)}"><b>${esc(label.slice(0,k))}</b><span>${esc(label.slice(k+3))}</span></button>`}).join('')
        +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')
-       +(!q&&!S.logAll?`<button type="button" class="hrow hall" data-pick-all><span>Show all ${others.length} houses</span></button>`:'')}}
+       +(!q&&!S.logAll?`<button type="button" class="hrow hall" data-pick-all><span>📋 Show all ${others.length} houses</span></button>`:'')}
+   $('#findHint').hidden=!!$('#otherFind').value.trim()||!!S.logAll}
   if(!$('#when').value)$('#when').value=localInput(new Date());
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
@@ -2170,13 +2178,27 @@ async function prep(f){
   const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));if(!b)throw{code:'unsupported_type'};
   return{blob:b,type:'image/jpeg',kind:'image'};
 }
+// Upload bar: shows progress at the top of every page, warns before leaving, and offers Try again.
+S.uplFailed=[];S.upl=null;
+function upBar(){let b=$('#upbar');if(!b){b=document.createElement('div');b.id='upbar';b.className='upbar';b.setAttribute('role','status');b.setAttribute('aria-live','polite');document.body.appendChild(b)}
+  if(S.upl){const u=S.upl;b.className='upbar';b.innerHTML=`<div class="upt"><b>Uploading ${u.total>1?`${u.i+1} of ${u.total}`:'your '+(u.kind||'photo')}… ${u.pct}%</b><span>Keep this screen open until it’s done.</span></div><i style="width:${Math.round(((u.i+u.pct/100)/u.total)*100)}%"></i>`;b.hidden=false}
+  else if(S.uplFailed.length){const n=S.uplFailed.length;b.className='upbar bad';b.innerHTML=`<div class="upt"><b>${n===1?'1 photo or video':n+' photos or videos'} didn’t finish.</b><span>It may have stopped when you left the screen.</span></div><div class="row"><button class="btn sm red" data-up-retry>Try again</button><button class="btn sm" data-up-x>Dismiss</button></div>`;b.hidden=false}
+  else b.hidden=true}
+addEventListener('beforeunload',e=>{if(S.upl){e.preventDefault();e.returnValue=''}});
+document.addEventListener('click',async e=>{
+  if(e.target.closest('[data-up-x]')){S.uplFailed=[];upBar();return}
+  if(e.target.closest('[data-up-retry]')){const again=S.uplFailed;S.uplFailed=[];const tmp=document.createElement('ul');
+    for(const f of again)await uploadAll([f.file],f.stealId,tmp,f.extra);if(!S.uplFailed.length)toast('All uploaded 🎉')}});
 async function uploadAll(files,stealId,list,extra={}){
   if(!files.length)return 0;let ok=0;
   list.innerHTML=files.map((f,i)=>`<li><span>${esc(f.name||'file')}</span><span class="mono" id="up${i}">waiting</span></li>`).join('');
   for(let i=0;i<files.length;i++){const st=list.querySelector('#up'+i);
-    try{st.textContent='uploading…';const p=await prep(files[i]);const r=await S.assets.upload(p.blob,{type:p.type,onProgress:pct=>{st.textContent=`uploading ${pct}%`}});
+    S.upl={i,total:files.length,pct:0,kind:/^video/.test(files[i].type)?'video':'photo'};upBar();
+    try{st.textContent='uploading…';const p=await prep(files[i]);const r=await S.assets.upload(p.blob,{type:p.type,onProgress:pct=>{st.textContent=`uploading ${pct}%`;if(S.upl){S.upl.pct=pct;upBar()}}});
       await col('media').add({stealId:stealId||null,season:viewSeason(),...extra,assetId:r.id,type:p.kind,by:S.me,byHome:myHome()?.id||null,at:new Date().toISOString()});st.textContent='done';ok++}
-    catch(e){console.error(e);st.textContent=e&&e.code==='too_large'?'over 500 MB':'failed';toast(errMsg(e))}}
+    catch(e){console.error(e);const big=e&&e.code==='too_large';st.textContent=big?'over 500 MB':'failed';
+      if(big)toast(errMsg(e));else S.uplFailed.push({file:files[i],stealId,extra})}}
+  S.upl=null;upBar();
   return ok;
 }
 $('#files').addEventListener('change',()=>{const fs=[...$('#files').files];$('#fileList').innerHTML=fs.map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});

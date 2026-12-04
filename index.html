@@ -672,6 +672,8 @@ textarea{min-height:120px;resize:vertical}
 .aout{align-self:center;color:var(--nose)!important;font-weight:700;font-size:1.05rem;padding:8px}
 .aback{align-self:flex-start;padding:0;color:var(--accent);font-weight:700}
 .adel{align-self:center;color:var(--nose)!important;margin-top:14px}
+
+.lmore{list-style:none;padding:6px 0 0!important;border:0!important;background:none!important;display:block!important}
 </style>
 </head>
 <body>
@@ -1222,6 +1224,9 @@ function rTimeline(C){
     const e=it.ev,n=mediaFor(e.id).length;
     h+=`<li class="case" data-ev="${esc(e.id)}"><div class="case-n">${C.num.get(e.id)}</div><div><p>${caseLine(e)}</p><p class="case-meta">${esc(fmt(e.at))}${n?` · ${n} ${n>1?'files':'file'}`:''}</p>${e.note&&!blocked(e.by)?`<p class="small">“${esc(e.note)}”</p>`:''}${thumbs(e.id)}${claimBtn(e)}</div></li>`;
   });
+  {const all=h.match(/<li class="case[\s\S]*?<\/li>(?=<li class="case|$)/g)||[];const LIM=6;
+   if(all.length>LIM+2&&!S.tlAll)h=all.slice(0,LIM).join('')+`<li class="lmore"><button class="btn block" data-listall="steals">Show all ${all.length} steals</button></li>`;
+   else if(S.tlAll&&all.length>LIM+2)h+=`<li class="lmore"><button class="btn block" data-listall="steals-less">Show fewer</button></li>`}
   t.innerHTML=h||`<li class="empty"><h3>No steals yet</h3><p>Every capture shows up here as a numbered case.</p></li>`;
   {const nh=D().homes.length,ns=C.vis.filter(e=>e.kind==='steal').length;$('#trailCount').textContent=nh?`${nh} ${nh===1?'house':'houses'}${ns?` · ${ns} ${ns===1?'steal':'steals'}`:''}`:''}
 }
@@ -1493,9 +1498,13 @@ function rHomes(){
   const hs=sortHomes(D().homes);$('#homeCount').textContent=hs.length?`${hs.length} ${hs.length>1?'families':'family'}`:'';
   const mh=myHome();
   $('#joinCta').innerHTML=mh&&!S.demo?`<p class="small muted">Need to change your family name, house number or pin? Ask the organizer.</p>`:(!mh&&!S.demo&&!S.offline&&isOrg())?`<div class="card row" style="justify-content:space-between"><p style="flex:1;min-width:12rem"><b>Playing this year?</b> Add your family and drop a pin on your house.</p><button class="btn red" data-join>Join the game</button></div>`:'';
-  $('#homeList').innerHTML=hs.length?hs.map(h=>{
+  const LIM=8,keep=new Set([mh?.id,selHome].filter(Boolean));
+  const vis=S.homesAll||hs.length<=LIM+2?hs:hs.filter((h,k)=>k<LIM||keep.has(h.id));
+  const more=hs.length>vis.length?`<li class="lmore"><button class="btn block" data-listall="homes">Show all ${hs.length} families</button></li>`
+    :S.homesAll&&hs.length>LIM+2?`<li class="lmore"><button class="btn block" data-listall="homes-less">Show fewer</button></li>`:'';
+  $('#homeList').innerHTML=hs.length?vis.map(h=>{
     const you=mh&&mh.id===h.id;
-    return `<li data-home="${esc(h.id)}" class="${selHome===h.id?'on':''}"><span class="hno">${esc(h.number)}</span><div><button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h,'sm')}<b>${esc(h.family)}</b></button>${!hpos(h)?'<div class="case-meta">No pin yet</div>':''}</div><div class="row">${you?`<span class="tag you">You</span>`:''}${isOrg()&&!S.demo?`<button class="btn sm" data-edit-home="${esc(h.id)}">Edit</button>`:''}</div></li>`}).join('')
+    return `<li data-home="${esc(h.id)}" class="${selHome===h.id?'on':''}"><span class="hno">${esc(h.number)}</span><div><button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h,'sm')}<b>${esc(h.family)}</b></button>${!hpos(h)?'<div class="case-meta">No pin yet</div>':''}</div><div class="row">${you?`<span class="tag you">You</span>`:''}${isOrg()&&!S.demo?`<button class="btn sm" data-edit-home="${esc(h.id)}">Edit</button>`:''}</div></li>`}).join('')+more
     :`<li class="empty"><h3>No families yet</h3><p>Families can join themselves, or the organizer can add them.</p></li>`;
 }
 function fillSelect(sel,opts){const v=sel.value;sel.innerHTML=opts.map(([val,l])=>`<option value="${esc(val)}">${esc(l)}</option>`).join('');if(opts.some(o=>o[0]===v))sel.value=v}
@@ -2340,6 +2349,7 @@ document.addEventListener('click',async e=>{
       const cap=$('#galCap').value.trim();const n=await uploadAll(fs,null,$('#galList'),cap?{caption:cap}:{});
       ev.target.value='';if(n){toast(n>1?`Added ${n} files`:'Added to the gallery');setTimeout(closeSheet,700)}});
     return}
+  if(el=t.closest('[data-listall]')){const k=el.dataset.listall;if(k.startsWith('homes'))S.homesAll=k==='homes';else S.tlAll=k==='steals';renderNow();return}
   if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
   if(el=t.closest('[data-final]')){const k=el.dataset.final;
     if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}

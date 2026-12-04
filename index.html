@@ -662,6 +662,16 @@ textarea{min-height:120px;resize:vertical}
 .jhfound{display:flex;gap:10px;align-items:flex-start;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:12px;font-size:1.02rem}
 
 .ss-wait{color:#fff;opacity:.7;font-size:1.1rem}
+
+/* Account menu */
+.acard{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:16px;padding:12px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.acard b{display:block;font-size:1.15rem}.acard small{color:var(--muted)}.acard u{margin-left:auto;text-decoration:none;font-weight:700;color:var(--accent)}
+.arow{display:flex;justify-content:space-between;align-items:center;width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--surface);color:var(--ink);font:inherit;font-size:1.1rem;font-weight:600;text-decoration:none;cursor:pointer}
+.arow span{color:var(--muted);font-weight:500;font-size:1rem}.arow .on{color:var(--accent);font-weight:700}
+.arow.org{background:var(--nose);color:#fff;border-color:var(--edge);box-shadow:3px 3px 0 var(--edge)}.arow.org span{color:#FFE3E6}
+.aout{align-self:center;color:var(--nose)!important;font-weight:700;font-size:1.05rem;padding:8px}
+.aback{align-self:flex-start;padding:0;color:var(--accent);font-weight:700}
+.adel{align-self:center;color:var(--nose)!important;margin-top:14px}
 </style>
 </head>
 <body>
@@ -2071,6 +2081,25 @@ async function pushSave(tok){if(!S.me||!S.db||S.demo||S.push!=='granted')return;
     if(S.pushTok&&S.pushTok!==tok){const old=S.pushTok;S.db.doc('devices/'+old).delete().catch(()=>{})}
     S.pushTok=tok;
     await S.db.doc('devices/'+tok).set({uid:S.me,homeId:(myHome()&&myHome().id)||null,platform:isIOS()?'iphone-web':'web',updatedAt:Date.now(),prefs:alertPrefs()})}catch(e){console.warn('push save',e)}}
+// Account menu: a few clear choices. Rarely used things live under Settings.
+function openAccount(){const mh=myHome();
+  const al=['granted','denied','prompt'].includes(S.push)&&!S.demo?(S.push==='granted'?'<span class="on">On ›</span>':'Off ›'):S.push==='needinstall'&&!S.demo?'Set up ›':null;
+  openSheet(`${shTop('Your account','Signed in as '+esc(S.phone?prettyPhone(S.phone):(S.email||'')))}
+    ${mh?`<button class="acard" data-editprofile>${avatar(mh,'lg')}<span><b>${esc(mh.family)}</b><small>No. ${esc(mh.number)} Emerald Bay</small></span><u>Edit ›</u></button>`:''}
+    ${al?`<button class="arow" ${S.push==='needinstall'?'data-a2hs':'data-alerts'}>🔔 Alerts <span>${al}</span></button>`:''}
+    <a class="arow" href="#rules" data-close>📜 Rules <span>›</span></a>
+    <button class="arow" data-settings>⚙️ Settings <span>›</span></button>
+    ${isOrg()&&!S.demo?`<a class="arow org" href="#admin" data-close>Organizer tools <span>${orgPending()?`${orgPending()} to review `:''}›</span></a>`:''}
+    <button class="linkbtn aout" data-signout data-close>Sign out</button>`)}
+function openSettings(){
+  openSheet(`<button class="linkbtn aback" data-account>‹ Back</button>${shTop('Settings','Your account')}
+    <div class="label">Appearance</div>
+    <div class="seg" role="group" aria-label="Appearance" style="width:100%;display:flex;flex-wrap:nowrap">${['auto','light','dark'].map(k=>`<button type="button" data-theme-set="${k}" aria-pressed="${themePref()===k}" style="flex:1">${k==='auto'?'Auto':k==='light'?'Light':'Dark'}</button>`).join('')}</div>
+    <div class="label">Blocked people</div>
+    ${S.blocks.length?`<ul class="homes">${S.blocks.map((u,i)=>`<li><div style="grid-column:1/3"><b>Blocked person ${i+1}</b><div class="case-meta">Their photos, videos and notes are hidden for you</div></div><button class="btn sm" data-unblock="${esc(u)}">Unblock</button></li>`).join('')}</ul>`
+      :`<p class="small muted" style="margin:0">You haven’t blocked anyone. If you block someone, they’ll show up here so you can unblock them.</p>`}
+    ${isInstalled()?'':`<div class="label">This phone</div><button class="arow" data-a2hs>📲 Add to Home Screen <span>›</span></button>`}
+    ${S.demo?'':'<button class="linkbtn adel" data-delacct>Delete my account</button>'}`)}
 function openAlertSettings(){const pr=alertPrefs();
   const row=(k,t,d)=>`<div class="row" style="justify-content:space-between;align-items:center;flex-wrap:nowrap"><div><b>${t}</b><div class="small muted">${d}</div></div><label class="switch"><input type="checkbox" data-apref="${k}"${pr[k]?' checked':''}><span aria-hidden="true"></span><span class="sr">${t}</span></label></div>`;
   const warn=S.push==='denied'?`<p class="small" style="background:var(--nose-soft);border-radius:10px;padding:10px;margin:0">Alerts are turned off on this phone. ${isIOS()?'Turn them on in iPhone <b>Settings → Notifications → Reindeer Games</b>.':'Allow notifications for this site in your browser’s settings.'}</p>`
@@ -2354,15 +2383,8 @@ document.addEventListener('click',async e=>{
     if(!el.dataset.armed){el.dataset.armed=1;el.textContent='Tap again to block';return}
     await setBlocks([...new Set([...S.blocks,uid])]);closeSheet();toast(`Blocked. You won’t see their photos, videos or notes${fam?` (shared as ${fam})`:''}.`);return}
   if(el=t.closest('[data-unblock]')){await setBlocks(S.blocks.filter(x=>x!==el.dataset.unblock));el.closest('li')?.remove();toast('Unblocked');return}
-  if(t.closest('[data-account]')){const mh=myHome();
-    openSheet(`${shTop(mh?esc(mh.family):'Your account','Reindeer Games')}
-      <p>Signed in as <b>${esc(S.email||S.phone||'')}</b>${isOrg()?' · Organizer':''}</p>
-      ${mh?`<p class="small muted">${esc(mh.number)} Emerald Bay. To change your family name, house number or pin, ask the organizer.</p>`:''}
-      ${S.blocks.length?`<div class="field"><span>Blocked people</span><ul class="homes">${S.blocks.map((u,i)=>`<li><div style="grid-column:1/3"><b>Blocked person ${i+1}</b><div class="case-meta">Their photos, videos and notes are hidden for you</div></div><button class="btn sm" data-unblock="${esc(u)}">Unblock</button></li>`).join('')}</ul></div>`:''}
-      <div class="approw"><span class="small muted">Appearance</span><div class="seg" role="group" aria-label="Appearance">${['auto','light','dark'].map(k=>`<button type="button" data-theme-set="${k}" aria-pressed="${themePref()===k}">${k==='auto'?'Auto':k==='light'?'Light':'Dark'}</button>`).join('')}</div></div>
-      ${isOrg()&&!S.demo?`<a class="btn red block" href="#admin" data-close>Organizer tools${orgPending()?` · ${orgPending()} to review`:''}</a>`:''}
-      <div class="row">${mh?`<button class="btn" data-editprofile>Edit family profile</button>`:''}<button class="btn" data-howto>🦌 How to play</button>${['granted','denied','prompt'].includes(S.push)&&!S.demo?'<button class="btn" data-alerts>Alert settings</button>':''}${mh?`<a class="btn" href="#homes" data-close>See who’s playing</a>`:''}${isInstalled()?'':'<button class="btn" data-a2hs data-close>Add to phone</button>'}<button class="btn danger" data-signout data-close>Sign out</button></div>
-      <div class="row" style="justify-content:space-between;margin-top:4px"><span><a class="linkbtn" href="#rules" data-close>Rules</a></span>${S.demo?'':'<button class="linkbtn" data-delacct style="color:var(--nose)">Delete my account</button>'}</div>`);return}
+  if(t.closest('[data-account]')){openAccount();return}
+  if(t.closest('[data-settings]')){openSettings();return}
   if(t.closest('[data-delacct]')){openDeleteAccount();return}
   if(t.closest('[data-alerts]')){openAlertSettings();return}
   if(t.closest('[data-missing]')){if(S.demo){toast('The example game doesn’t save changes.');return}

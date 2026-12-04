@@ -2533,11 +2533,22 @@ S.urls={};const urlPending=new Set();
 const murl=m=>S.urls[m.assetId]||'';
 // Small squares use the little thumbnail saved at upload; the full photo or video loads only when tapped.
 const turl=m=>(m.thumbId&&S.urls[m.thumbId])||'';
-function gridMedia(m){const t=turl(m);
-  if(m.type==='image')return `<img src="${esc(t||murl(m))}" alt="" loading="lazy" decoding="async">`;
-  return (t?`<img src="${esc(t)}" alt="" loading="lazy" decoding="async">`:`<video src="${esc(murl(m))}#t=0.1" preload="metadata" muted playsinline></video>`)+'<span class="play">VIDEO</span>'}
-function loadUrls(){for(const m of S.live.media)for(const p of [m.thumbId,m.assetId]){if(!p||S.urls[p]||urlPending.has(p))continue;urlPending.add(p);
-  fbStore.ref(p).getDownloadURL().then(u=>{S.urls[p]=u;render()}).catch(()=>{}).finally(()=>urlPending.delete(p))}}
+function gridMedia(m){const t=turl(m),a=esc(m.thumbId||m.assetId||'');
+  if(m.type==='image')return `<img data-a="${a}" src="${esc(t||murl(m))}" alt="" loading="lazy" decoding="async">`;
+  return (m.thumbId?`<img data-a="${a}" src="${esc(t)}" alt="" loading="lazy" decoding="async">`:`<video data-a="${a}" data-v src="${esc(murl(m))}${murl(m)?'#t=0.1':''}" preload="metadata" muted playsinline></video>`)+'<span class="play">VIDEO</span>'}
+// Photo links are remembered on the phone, so the feed and gallery show pictures right away next time.
+try{Object.assign(S.urls,JSON.parse(localStorage.getItem('rg-urls')||'{}'))}catch{}
+let urlSaveT=0,urlRenderT=0;
+function gotUrl(p,u){S.urls[p]=u;
+  // Fill in pictures already on screen without redrawing the whole page.
+  document.querySelectorAll('[data-a]').forEach(el=>{if(el.dataset.a===p&&!el.getAttribute('src'))el.src=u+(el.hasAttribute('data-v')?'#t=0.1':'')});
+  clearTimeout(urlSaveT);urlSaveT=setTimeout(()=>{try{localStorage.setItem('rg-urls',JSON.stringify(S.urls))}catch{}},800);
+  clearTimeout(urlRenderT);urlRenderT=setTimeout(render,600)}
+function loadUrls(){
+  // Thumbnails first (they're what the grids show), then the full files.
+  const want=[];for(const m of S.live.media)if(m.thumbId)want.push(m.thumbId);for(const m of S.live.media)if(m.assetId)want.push(m.assetId);
+  for(const p of want){if(S.urls[p]||urlPending.has(p))continue;urlPending.add(p);
+    fbStore.ref(p).getDownloadURL().then(u=>gotUrl(p,u)).catch(()=>{}).finally(()=>urlPending.delete(p))}}
 let subs=[],mainOn=false;
 /* organizer's browser keeps houseIndex/{hash of password + number} = {homeId} in step with the homes list */
 let idxT=0;function syncIndex(){clearTimeout(idxT);idxT=setTimeout(async()=>{

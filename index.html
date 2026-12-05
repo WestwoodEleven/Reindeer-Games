@@ -1617,9 +1617,9 @@ function openSlideshow(){const list=[...(S.galMedia||[])].reverse();if(!list.len
   show(0);
 }
 $('#galPlay').addEventListener('click',openSlideshow);
-const DEFAULT_REACTS=['😂','🦌'];
+const DEFAULT_REACTS=['❤️','😂','🦌'];
 const LEGACY_REACT={laugh:'😂',tree:'🎄',wow:'😮'};
-const PICKER=['😂','🎄','😮','🦌','🎅','⛄','❄️','🎁','🔥','👀','🕵️','😱','😈','😇','🙌','👏','❤️','💚','🤣','😭','🤔','🫣','🥶','🏆','🚨','🪜','🔦','🍪','🥛','🔔','✨','⭐'];
+const PICKER=['❤️','😂','🎄','😮','🦌','🎅','⛄','❄️','🎁','🔥','👀','🕵️','😱','😈','😇','🙌','👏','💚','🤣','😭','🤔','🫣','🥶','🏆','🚨','🪜','🔦','🍪','🥛','🔔','✨','⭐'];
 function reactTally(p){const t={};for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who)||!who.length)continue;t[em]=t[em]||{n:0,mine:false};t[em].n+=who.length;if(who.includes(S.me))t[em].mine=true}return t}
 const firstEmoji=v=>{const str=String(v||'').trim();if(!str)return'';const seg=typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(str)][0]?.segment:[...str][0];return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(seg||'')?seg:''};
 async function toggleReact(id,em){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
@@ -1683,7 +1683,7 @@ function renderThread(){const l=$('#thList');if(!S.thread||!l||$('#sheetWrap').h
   l.innerHTML=rs.length?rs.map((r,i)=>replyLine(r,true,replyTint(S.thread,i))).join(''):'<p class="muted small" style="margin:0">No replies yet. Start the conversation.</p>';
   l.scrollTop=l.scrollHeight}
 async function delRepliesOf(postId){for(const r of (D().replies||[]).filter(x=>x.postId===postId))await col('replies').doc(r.id).delete().catch(()=>{})}
-function reactsHtml(o){const tl=reactTally(o);const ems=[...new Set([...Object.keys(tl).sort((a,b)=>tl[b].n-tl[a].n),...DEFAULT_REACTS])].slice(0,10);
+function reactsHtml(o){const tl=reactTally(o);const ems=[...new Set([...DEFAULT_REACTS,...Object.keys(tl).sort((a,b)=>tl[b].n-tl[a].n)])].slice(0,10);
   return `<div class="freacts">${ems.map(em=>{const x=tl[em]||{n:0,mine:false};return `<button class="${x.mine?'on':''}" data-react="${esc(o.id)}|${esc(em)}" aria-label="React ${esc(em)}">${em}${x.n?` ${x.n}`:''}</button>`}).join('')}<button class="fadd" data-reactpick="${esc(o.id)}" aria-label="Add a different reaction">＋</button>${Object.keys(tl).length?`<button class="linkbtn fwhor" data-reactwho="${esc(o.id)}">Who reacted?</button>`:''}</div>`}
 function repliesHtml(pid){const rs=repliesFor(pid);if(!rs.length&&!canReply())return'';
   const open=S.repOpen.has(pid),shown=open?rs:rs.slice(-2),off=rs.length-shown.length,id=esc(pid);

@@ -2319,9 +2319,7 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
     S.lastCreated=created;
   });
   if(ok&&stealId){const fs=[...$('#files').files];if(fs.length&&S.assets)await uploadAll(fs,stealId,$('#fileList'));
-    const sid=stealId;
-    if(S.lastCreated)toastUndo('Logged! Keep him visible from the street.',async()=>{if(await W(async()=>{for(const m of D().media.filter(x=>x.stealId===sid))await delMedia(m);await col('steals').doc(sid).delete()},'Undone. That steal was removed.'))location.hash='#log'});
-    else toast('Logged. Keep him visible from the street.');
+    toast('Logged! Keep him visible from the street.');
     $('#logForm').reset();$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
   btn.disabled=false;btn.textContent='Log it';
 });

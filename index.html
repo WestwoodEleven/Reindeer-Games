@@ -31,7 +31,7 @@
 body{margin:0}img{max-width:100%}[hidden]{display:none!important}
 /* Layout: one narrow phone column; red knit-sweater header with a strand of lights, fixed bottom tab bar with a big red "log" nose */
 :root{
-  --bg:#F7F0E1; --surface:#FFFFFF; --ink:#2B1A12; --muted:#6E5A4E; --line:#DCCCAF; --edge:#2B1A12;
+  --bg:#F7F0E1; --surface:#FFFFFF; --ink:#2B1A12; --muted:#4E3C31; --line:#DCCCAF; --edge:#2B1A12;
   --accent:#1D5C3A; --accent-ink:#FFFFFF; --nose:#B3122E; --nose-soft:#F6DCD8;
   --hdr:#B3122E; --hdr-ink:#FFFFFF; --status:#1D5C3A; --tile:#7E0C20; --wire:#1B3A26; --knit-cream:#F7F0E1;
   --post-r:#FBE3E3; --post-r-line:#EDB9BD; --post-r-ink:#8E0E25; --post-g:#E1EFE5; --post-g-line:#B5D3BE; --post-g-ink:#15462C; --stripe-r:#B3122E; --stripe-g:#1D5C3A;
@@ -66,7 +66,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--accent)}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
 .mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
-.label{font:600 .72rem/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.label{font:700 .9rem/1.25 var(--f-body);color:var(--muted)}
 .wrap{max-width:640px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 
 /* header */
@@ -250,7 +250,7 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .fpost.tr .freacts button:not(.on),.fpost.tr .freplybtn{border-color:var(--post-r-line)}
 .fpost.tg .freacts button:not(.on),.fpost.tg .freplybtn{border-color:var(--post-g-line)}
 .fpost.tr .freplies{border-top-color:var(--post-r-line)}.fpost.tg .freplies{border-top-color:var(--post-g-line)}
-.fmore{background:none;border:0;color:var(--muted);font-size:1.2rem;line-height:1;padding:2px 6px;margin-left:4px;cursor:pointer}
+.fmore{background:none;border:0;color:var(--muted);font-size:1.6rem;line-height:1;min-width:44px;min-height:40px;padding:4px 8px;margin:-8px -8px -8px 0;cursor:pointer}
 .ftext{white-space:pre-wrap;overflow-wrap:anywhere}
 .fthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin-top:6px}
 .fthumbs button{position:relative;aspect-ratio:1;max-width:100%;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer}
@@ -279,7 +279,7 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .epick{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}
 .epick button{aspect-ratio:1;border:0;background:var(--bg);border-radius:10px;font-size:1.5rem;cursor:pointer}
 .epick button:active{background:var(--line)}
-.freacts button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 10px;font:600 .85rem var(--f-body);cursor:pointer;color:var(--ink)}
+.freacts button{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:7px 14px;min-height:40px;font:600 1rem var(--f-body);cursor:pointer;color:var(--ink)}
 .freacts button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
 .famrow{display:flex;align-items:center;gap:12px;background:var(--surface);color:var(--ink);border-radius:12px;padding:12px}
 .famrow .hno{color:var(--ink)}
@@ -480,9 +480,9 @@ textarea{min-height:120px;resize:vertical}
 /* tab bar */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:2px solid var(--edge);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding-block:6px}
-.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:700;padding:4px 0}
+.tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:700;padding:5px 0;margin:0 3px;border-radius:12px}
 .tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.tabs a[aria-current="page"]{color:var(--accent)}
+.tabs a[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
 .tabs a.log{color:var(--ink)}
 .tabs a.log span.b{width:54px;height:54px;margin-top:-26px;border-radius:50%;background:var(--nose);display:grid;place-items:center;border:2px solid var(--edge);box-shadow:0 0 0 4px var(--surface),0 4px 16px color-mix(in srgb,var(--nose) 55%,transparent)}
 .tabs a.log svg{stroke:#fff;width:26px;height:26px}
@@ -500,7 +500,7 @@ textarea{min-height:120px;resize:vertical}
 @media (max-width:359px){.rules-chip .rc-i{display:inline}.rules-chip .rc-t{display:none}}
 @media (min-width:360px){.brand small{white-space:nowrap}}
 /* Easier reading: darker gray text and slightly larger small print. */
-:root{--muted:#5A473C}
+:root{--muted:#4E3C31}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#D6C6B2}}
 :root[data-theme="dark"]{--muted:#D6C6B2}
 .small{font-size:.95rem}.case-meta{font-size:.92rem}.fwho{font-size:.88rem}
@@ -594,7 +594,7 @@ textarea{min-height:120px;resize:vertical}
 .rwho-e{font-size:24px;line-height:1;flex:none;width:30px;text-align:center}
 
 /* Pinned posts and announcements */
-.fpost.pinned{background:#FFF4CC!important;color:#2B1A12;border-color:#2B1A12;--ink:#2B1A12;--muted:#6E5A4E;--line:#E8D28A;--surface:#FFFFFF;--bg:#FFFDF4}
+.fpost.pinned{background:#FFF4CC!important;color:#2B1A12;border-color:#2B1A12;--ink:#2B1A12;--muted:#4E3C31;--line:#E8D28A;--surface:#FFFFFF;--bg:#FFFDF4}
 .fpost.pinned .fwho b,.fpost.pinned .fwho-n,.fpost.pinned .fmore{color:#2B1A12}
 .fpost.pinned .fwho span,.fpost.pinned .fwho small{color:#6E5A4E}
 .fpost.pinned .freacts button:not(.on),.fpost.pinned .freplybtn{background:#fff;border-color:#E8D28A;color:#2B1A12}
@@ -875,10 +875,6 @@ textarea{min-height:120px;resize:vertical}
         <div style="flex:1;min-width:12rem"><h3 style="margin:0">Show Rudolph’s location</h3><p class="small muted" style="margin:2px 0 0">Off: you play like everyone else, with no spoilers. On: this phone shows where he is, on the map, feed and here. Only affects this device.</p></div>
         <label class="switch"><input type="checkbox" id="revealToggle"><span aria-hidden="true"></span><span class="sr">Show Rudolph’s location</span></label>
       </div>
-      <div class="card stack" id="reportsCard">
-        <div class="row" style="justify-content:space-between"><h3>Reports</h3><span class="label" id="reportCount"></span></div>
-        <ul class="homes" id="reportList"></ul>
-      </div>
       <div class="card stack" id="pendingCard">
         <div class="row" style="justify-content:space-between"><h3>Join requests</h3><span class="label" id="pendingCount"></span></div>
         <ul class="homes" id="pendingList"></ul>
@@ -915,7 +911,7 @@ textarea{min-height:120px;resize:vertical}
       </div>
       <div class="card stack" style="border-color:var(--nose)">
         <h3>Reset the game</h3>
-        <p class="small muted">Clears this year’s steals, posts, replies, photos, videos and reports, for a fresh start after testing. Families, sign-ins, rules and the join password stay.</p>
+        <p class="small muted">Clears this year’s steals, posts, replies, photos and videos, for a fresh start after testing. Families, sign-ins, rules and the join password stay.</p>
         <button class="btn sm danger" id="resetGame" type="button" style="align-self:start">Reset the game…</button>
       </div>
     </div>
@@ -962,7 +958,7 @@ const numKey=n=>String(n??'').trim().replace(/^0+/,'')||'0';
 // houseIndex ids are a hash of the game password and house number, so only people with the password can look a house up.
 async function idxKey(pw,n){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(pw||'').trim().toLowerCase()+'|'+numKey(n)));
   return Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('')}
-const blocked=uid=>!!uid&&S.blocks.includes(uid)&&uid!==S.me;
+const blocked=()=>false; // blocking was removed: it's a private neighborhood game
 const peopleOf=hid=>S.members.filter(m=>m.homeId===hid);
 const personLabel=m=>{const c=m.email||m.phone||'';return m.name&&c?`${m.name} (${c})`:(m.name||c||'Someone')};
 const isMember=()=>!!S.demo||isOrg()||!!myHome()||!!S.memberDoc;
@@ -1167,7 +1163,7 @@ document.addEventListener('click',e=>{
   runReplay();
 });
 /* ---------- renderers ---------- */
-const orgPending=()=>S.joins.filter(j=>j.status==='pending'&&!S.members.some(m=>m.id===j.id)).length+S.reports.filter(r=>r.status==='open').length;
+const orgPending=()=>S.joins.filter(j=>j.status==='pending'&&!S.members.some(m=>m.id===j.id)).length;
 // Appearance: follow the phone (Auto) or force Light / Dark on this device.
 const themePref=()=>{try{return localStorage.getItem('rg-theme')||'auto'}catch{return 'auto'}};
 function setTheme(k){try{k==='auto'?localStorage.removeItem('rg-theme'):localStorage.setItem('rg-theme',k)}catch{}
@@ -1651,14 +1647,13 @@ const replyTint=(postId,i)=>{const pt=S.postTint[postId]||'tr';const first=pt===
 const repliesFor=id=>(D().replies||[]).filter(r=>r.postId===id&&!blocked(r.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
 const canReply=()=>S.demo||(canWrite()&&(!isPast()||isOrg()));
 function replyLine(r,full,tc=''){const h=homeById(r.byHome),mine=r.by===S.me;
-  const more=!S.demo&&((mine||isOrg())||canWrite())?`<button class="frmore" data-repmenu="${esc(r.id)}" aria-label="More options for this reply">⋯</button>`:'';
+  const more=!S.demo&&(mine||isOrg())?`<button class="frmore" data-repmenu="${esc(r.id)}" aria-label="More options for this reply">⋯</button>`:'';
   return `<div class="frep ${tc}">${more}<div class="frh"><b>${h?esc(h.family):'The organizer'}</b>${mine?' <span class="you">You</span>':''}<small>${esc(ago(r.at))}</small></div><div class="frt">${esc(r.text)}</div></div>`}
 function openReplyMenu(id){const r=(D().replies||[]).find(x=>x.id===id);if(!r)return;const h=homeById(r.byHome),mine=r.by===S.me;
   const sh=openSheet(`${shTop('Reply',h?esc(h.family):'The organizer')}
     <p class="ftext thpost">${esc(r.text)}</p>
     <div class="menu">
       ${mine||isOrg()?`<button class="danger" id="rmDel">Delete reply</button>`:''}
-      ${!mine&&canWrite()?`<button data-report="reply|${esc(r.id)}">Report reply</button>${isOrg()?'':`<button data-block="${esc(r.by)}|${esc(h?h.family:'')}">Block ${h?esc(mid(h.family)):'this person'}</button>`}`:''}
     </div>`);
   const d=sh.querySelector('#rmDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
     if(await W(()=>col('replies').doc(r.id).delete(),'Reply deleted'))closeSheet()})}
@@ -1728,7 +1723,7 @@ function rFeed(C){
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?'Let the games begin! Rudolph is on the loose!':caseLine(e)}</b><small>${e.kind==='start'&&e.to?`Started at ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
-    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button></span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
+    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
   const finale=finaleHtml(C);
   $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
@@ -1808,14 +1803,6 @@ function rAdmin(C){
   const next=String(Math.max(...allSeasons().map(Number))+1);
   $('#seasonNote').textContent=isPast()?`You’re viewing the ${vs} game. Changes you make here, including Rudolph’s record below, go into ${vs}.`:`Everyone lands on the ${cur} game. When it’s time for next December, start the ${next} game. ${cur} stays saved and anyone can look back at it from the year menu in the header. Families carry over.`;
   const nb=$('#newSeason');nb.hidden=isPast();nb.dataset.next=next;if(!nb.dataset.armed)nb.textContent=`Start the ${next} game`;
-  const open=S.reports.filter(r=>r.status==='open').sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  $('#reportCount').textContent=open.length?`${open.length} open`:'';
-  $('#reportList').innerHTML=open.length?open.map(r=>{const tgt=r.type==='media'?D().media.find(m=>m.id===r.targetId):r.type==='post'?(D().posts||[]).find(p=>p.id===r.targetId):r.type==='reply'?(D().replies||[]).find(x=>x.id===r.targetId):D().events.find(e=>e.id===r.targetId);
-    if(r.type==='missing')return `<li><span class="hno">Missing</span><div><b>${esc(homeById(r.byHome)?.family||'A family')} says Rudolph is gone</b><div class="case-meta">Nobody has logged the steal · ${esc(ago(r.at))}${r.note?` · “${esc(r.note)}”`:''}</div></div><div class="row"><button class="btn sm" data-rdismiss="${esc(r.id)}">Done</button></div></li>`;
-    const what=r.type==='media'?(tgt?.type==='video'?'Video':'Photo'):r.type==='post'?'Post':r.type==='reply'?'Reply':'Steal note';const owner=homeById(tgt?.byHome)||homeById(S.members.find(m=>m.id===tgt?.by)?.homeId);
-    return `<li><span class="hno">${esc(what)}</span><div><b>${esc(r.reason)}</b><div class="case-meta">${tgt?`Posted by ${esc(owner?.family||'someone')}`:'Already removed'} · reported by ${esc(homeById(r.byHome)?.family||'someone')} · ${esc(ago(r.at))}${r.note?` · “${esc(r.note)}”`:''}</div></div>
-      <div class="row">${tgt?`<button class="btn sm" data-rview="${esc(r.id)}">View</button><button class="btn sm danger" data-rremove="${esc(r.id)}">Remove</button>`:''}<button class="btn sm" data-rdismiss="${esc(r.id)}">Dismiss</button></div></li>`}).join('')
-    :`<li class="muted small">No reports. Players can report any photo, video or note.</li>`;
   const pi=$('#pwInput');if(!pi.dataset.dirty&&document.activeElement!==pi)pi.value=S.gamePw||'';
   $('#pwState').textContent=S.gamePw?'On':'Off';$('#pwOff').hidden=!S.gamePw;
   const pend=S.joins.filter(j=>j.status==='pending'&&!S.members.some(m=>m.id===j.id)).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -1938,7 +1925,7 @@ function openEvent(id){
     ${ms.length?`<div class="gallery">${ms.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`:'<p class="muted small">No photos or videos yet.</p>'}
     ${involved&&S.assets&&canWrite()&&(!isPast()||isOrg())?`<label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>Both the stealer and the family who lost him can add footage.</small></label><ul class="files" id="evFileList"></ul>`:''}
     ${(isOrg()||e.by===myId())&&canWrite()?`<button class="btn" id="evEdit">Made a mistake? Fix it</button>`:''}
-    ${e.note&&e.by&&e.by!==myId()&&!S.demo&&canWrite()?modLinks('steal',e.id,e.by,byHome?byHome.family:''):''}`);
+`);
   const f=sh.querySelector('#evFiles');if(f)f.addEventListener('change',async()=>{await uploadAll([...f.files],id,$('#evFileList'));f.value=''});
   const ed=sh.querySelector('#evEdit');if(ed)ed.addEventListener('click',()=>openEventForm(e));
 }
@@ -2019,7 +2006,7 @@ function openMedia(id){
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
     ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${(isOrg()||m.by===myId())&&canWrite()?`<button class="btn danger" id="mDel">Remove this ${m.type==='image'?'photo':'video'}</button>`:''}
-    ${m.by&&m.by!==myId()&&!S.demo&&canWrite()?modLinks('media',m.id,m.by,byH?byH.family:''):''}`);
+`);
   const d=sh.querySelector('#mDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to remove';return}if(await W(()=>delMedia(m),'Removed'))closeSheet()});
   const sv=sh.querySelector('#mSave');if(sv)sv.addEventListener('click',()=>saveMedia(m,sv));
 }
@@ -2104,9 +2091,6 @@ function openSettings(){
   openSheet(`<button class="linkbtn aback" data-account>‹ Back</button>${shTop('Settings','Your account')}
     <div class="label">Appearance</div>
     <div class="seg" role="group" aria-label="Appearance" style="width:100%;display:flex;flex-wrap:nowrap">${['auto','light','dark'].map(k=>`<button type="button" data-theme-set="${k}" aria-pressed="${themePref()===k}" style="flex:1">${k==='auto'?'Auto':k==='light'?'Light':'Dark'}</button>`).join('')}</div>
-    <div class="label">Blocked people</div>
-    ${S.blocks.length?`<ul class="homes">${S.blocks.map((u,i)=>`<li><div style="grid-column:1/3"><b>Blocked person ${i+1}</b><div class="case-meta">Their photos, videos and notes are hidden for you</div></div><button class="btn sm" data-unblock="${esc(u)}">Unblock</button></li>`).join('')}</ul>`
-      :`<p class="small muted" style="margin:0">You haven’t blocked anyone. If you block someone, they’ll show up here so you can unblock them.</p>`}
     ${isInstalled()?'':`<div class="label">This phone</div><button class="arow" data-a2hs>📲 Add to Home Screen <span>›</span></button>`}
     ${S.demo?'':'<button class="linkbtn adel" data-delacct>Delete my account</button>'}`)}
 function openAlertSettings(){const pr=alertPrefs();
@@ -2377,7 +2361,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-reactpick]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;openReactPicker(el.dataset.reactpick);return}
   if(el=t.closest('[data-postmenu]')){const p=(D().posts||[]).find(x=>x.id===el.dataset.postmenu);if(!p)return;const h=homeById(p.byHome),mine=p.by===S.me;
     const sh=openSheet(`${shTop(h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}
-      ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${isOrg()?`<button id="pPin">${p.pinned?'Unpin from the top':'📌 Pin to top'}</button>`:''}${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}${!mine&&canWrite()?`<button data-report="post|${esc(p.id)}">Report post</button>${isOrg()?'':`<button data-block="${esc(p.by)}|${esc(h?h.family:'')}">Block ${h?esc(mid(h.family)):'this person'}</button>`}`:''}</div>`:''}`);
+      ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${isOrg()?`<button id="pPin">${p.pinned?'Unpin from the top':'📌 Pin to top'}</button>`:''}${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}</div>`:''}`);
     const pp=sh.querySelector('#pPin');if(pp)pp.addEventListener('click',async()=>{if(await W(()=>col('posts').doc(p.id).update(p.pinned?{pinned:false}:{pinned:true,pinnedAt:Date.now()}),p.pinned?'Unpinned':'Pinned to the top'))closeSheet()});
     const d=sh.querySelector('#pDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
       if(await W(async()=>{await delRepliesOf(p.id);for(const m of D().media.filter(x=>x.postId===p.id))await delMedia(m);await col('posts').doc(p.id).delete()},'Post deleted'))closeSheet()});
@@ -2616,8 +2600,6 @@ function startMain(){
   subs.push(db.collection('steals').onSnapshot(q=>{S.live.events=q.docs.map(d=>({...d.data(),id:d.id}));done()},err));
   subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done()},err));
   if(S.isOwner)subs.push(db.collection('houseIndex').onSnapshot(q=>{S.houseIdx=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncIndex()},err));
-  if(S.isOwner)subs.push(db.collection('reports').onSnapshot(q=>{S.reports=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
-  subs.push(db.doc('blocks/'+S.me).onSnapshot(d=>{S.blocks=d.exists?(d.data().ids||[]):[];render()},()=>{}));
   if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));
   if(S.isOwner)subs.push(db.collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   if(S.isOwner)subs.push(db.collection('joins').onSnapshot(q=>{S.joins=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));

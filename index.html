@@ -128,7 +128,9 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .toastbtn{border:0;background:#F2C14E;color:#2B1A12;font:700 .9rem var(--f-body);border-radius:8px;padding:6px 12px;cursor:pointer;flex:none}
 .welcome{display:flex;flex-direction:column;gap:12px;text-align:center;padding:6px 4px 4px}
 .welcome .wdeer{font-size:3rem;line-height:1}.welcome p{margin:0}
-#otherFind{margin-bottom:6px;-webkit-appearance:none;appearance:none;font-size:16px}
+#otherFind{margin-bottom:6px;-webkit-appearance:none;appearance:none;font-size:16px;padding-right:40px;cursor:pointer}
+.findwrap{position:relative}.findarrow{position:absolute;right:14px;top:50%;transform:translateY(calc(-50% - 3px));pointer-events:none;color:var(--muted);font-size:1.1rem}
+#otherFind::-webkit-search-cancel-button{display:none}
 .av{width:28px;height:28px;border-radius:50%;overflow:hidden;flex:none;display:inline-grid;place-items:center;border:1.5px solid var(--edge);background:var(--surface);vertical-align:middle}
 .av img{width:100%;height:100%;object-fit:cover}
 .av.sm{width:24px;height:24px}.av.xl{width:72px;height:72px;font-size:1.8rem}
@@ -565,7 +567,7 @@ textarea{min-height:120px;resize:vertical}
 .lq{display:flex;gap:8px;align-items:center;font-weight:700;font-size:17px}
 .ln{flex:none;width:24px;height:24px;border-radius:50%;background:var(--nose);color:#fff;font-size:13px;display:grid;place-items:center}
 .lopt{font-weight:500;color:var(--muted);font-size:15px}
-.hlist{border:2px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto;max-height:46vh}
+.hlist{border:2px solid var(--line);border-radius:12px;background:var(--surface);overflow:auto;max-height:55vh;overscroll-behavior:contain}
 .hrow{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:12px;font:inherit;font-size:16px;color:var(--ink);cursor:pointer}
 .hrow+.hrow{border-top:1px solid var(--line)}
 .hrow b{min-width:36px}.hrow:active{background:var(--nose-soft)}
@@ -802,8 +804,8 @@ textarea{min-height:120px;resize:vertical}
       <div class="field" id="actingWrap" hidden><span>Logging for</span><select id="acting"></select><small>Organizer only: log on behalf of any family.</small></div>
       <div class="lq"><span class="ln">1</span><span id="otherLbl">Whose house did you take him from?</span></div>
       <div id="pickList" class="stack" style="gap:8px">
-        <input type="search" id="otherFind" placeholder="🔍 House number or family name" autocomplete="off" enterkeyhint="search" aria-label="Search houses">
-        <p class="small muted" id="findHint" style="margin:-2px 0 0">Don’t know the number? Type the family’s name, or see every house.</p>
+        <div class="findwrap"><input type="search" id="otherFind" placeholder="Pick a home, or type a name or number" autocomplete="off" enterkeyhint="search" aria-label="Pick a home or search" aria-controls="houseList"><span class="findarrow" aria-hidden="true">▾</span></div>
+        <p class="small muted" id="findHint" style="margin:-2px 0 0">Tap to pick a home, or type a family name or house number.</p>
         <div class="hlist" id="houseList"></div>
       </div>
       <div class="picked" id="picked" hidden><span id="pickedTxt"></span><button type="button" class="linkbtn" id="pickChange">Change</button></div>
@@ -1528,13 +1530,16 @@ function rLog(){
    $('#pickedTxt').textContent=un?'🤷 Not sure whose house it was':(ph?ph[1]:'');
    $('#logStep2').classList.toggle('loff',!chosen);$('#logSubmit').disabled=!chosen;
    if(!chosen){const q=$('#otherFind').value.trim().toLowerCase().replace(/^no\.?\s*/,'');
-     // Search first: houses appear once you type (or tap Show all houses).
-     const list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):(S.logAll?others:[]);
-     $('#houseList').innerHTML=`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
+     // Tapping the field opens every house (sorted by number); typing narrows it.
+     const open=!!q||!!S.logAll,list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):others;
+     $('#houseList').hidden=!open;$('.findarrow').textContent=open?'▴':'▾';
+     $('#houseList').innerHTML=!open?'':`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
        +list.map(([id,label])=>{const k=label.indexOf(' · ');return `<button type="button" class="hrow" data-pick="${esc(id)}"><b>${esc(label.slice(0,k))}</b><span>${esc(label.slice(k+3))}</span></button>`}).join('')
        +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')
-       +(!q&&!S.logAll?`<button type="button" class="hrow hall" data-pick-all><span>📋 Show all ${others.length} houses</span></button>`:'')}
-   $('#findHint').hidden=!!$('#otherFind').value.trim()||!!S.logAll}
+}
+   const hint=$('#findHint'),typed=!!$('#otherFind').value.trim();
+   hint.hidden=typed||(!!S.logAll&&others.length<=10);
+   hint.textContent=S.logAll?'Tip: type a name or number to jump to it.':'Tap to pick a home, or type a family name or house number.'}
   if(!$('#when').value)$('#when').value=localInput(new Date());
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
@@ -2260,8 +2265,12 @@ $('#files').addEventListener('change',()=>{const fs=[...$('#files').files];$('#f
 
 /* ---------- log form ---------- */
 $('#otherFind').addEventListener('input',()=>rLog());
-$('#houseList').addEventListener('click',e=>{if(e.target.closest('[data-pick-all]')){S.logAll=true;rLog();return}const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
-  if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else{$('#unsure').checked=false;$('#other').value=v}rLog();scrollTo({top:0,behavior:'smooth'})});
+$('#otherFind').addEventListener('focus',()=>{if(!S.logAll){S.logAll=true;rLog()}});
+$('#otherFind').addEventListener('click',()=>{if(!S.logAll){S.logAll=true;rLog()}});
+// Scrolling the list lowers the keyboard so more homes fit on screen.
+$('#houseList').addEventListener('touchmove',()=>{if(document.activeElement===$('#otherFind'))$('#otherFind').blur()},{passive:true});
+$('#houseList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
+  if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else{$('#unsure').checked=false;$('#other').value=v}S.logAll=false;$('#otherFind').blur();rLog();scrollTo({top:0,behavior:'smooth'})});
 $('#pickChange').addEventListener('click',()=>{S.logAll=false;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
 $('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
 $('#acting').addEventListener('change',rLog);

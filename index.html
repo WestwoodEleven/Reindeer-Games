@@ -465,7 +465,7 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .field{display:flex;flex-direction:column;gap:6px}
 .field > span{font-weight:700;font-size:.92rem}
 .field small{color:var(--muted);font-size:.82rem}
-input[type=text],input[type=search],input[type=number],input[type=datetime-local],input[type=date],select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;min-height:46px}
+input[type=text],input[type=search],input[type=number],input[type=datetime-local],input[type=date],input[type=time],select,textarea{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:11px 12px;min-height:46px}
 textarea{min-height:120px;resize:vertical}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:4px}
 .seg button{border:0;border-radius:9px;padding:10px 8px;background:transparent;font-weight:700;cursor:pointer;min-height:44px}
@@ -925,9 +925,15 @@ textarea{min-height:120px;resize:vertical}
       <form class="card stack" id="setForm">
         <h3 id="setTitle">Game settings</h3>
         <div class="row" style="align-items:start">
-          <label class="field" style="flex:1;min-width:9rem"><span>Starts</span><input type="date" id="setStart"></label>
-          <label class="field" style="flex:1;min-width:9rem"><span>Ends</span><input type="date" id="setEnd"></label>
+          <label class="field" style="flex:2;min-width:9rem"><span>Start date</span><input type="date" id="setStart"></label>
+          <label class="field" style="flex:1;min-width:7rem"><span>Start time</span><input type="time" id="setStartTime"></label>
         </div>
+        <div class="row" style="align-items:start">
+          <label class="field" style="flex:2;min-width:9rem"><span>End date</span><input type="date" id="setEnd"></label>
+          <label class="field" style="flex:1;min-width:7rem"><span>End time</span><input type="time" id="setEndTime"></label>
+        </div>
+        <p class="small muted" style="margin-top:-6px">Pacific time. Leave a time blank to start at 12:00 AM or end at 11:59 PM. Before the start, neighbors can read the rules but can’t log steals.</p>
+        <div class="field"><span>Rudolph’s starting house</span><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><span id="startHomeTxt" class="muted">Not set yet</span><button class="btn sm" id="setStartHome" type="button">Choose</button></div></div>
         <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Starts with the standard rules. Edit them however you like.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
       </form>
@@ -938,7 +944,7 @@ textarea{min-height:120px;resize:vertical}
       <div class="card stack">
         <h3>Rudolph’s record</h3>
         <p class="small muted">You see every entry, including the newest one that’s hidden from everyone else.</p>
-        <div class="row"><button class="btn sm" id="setStartHome" type="button">Set starting house</button><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
+        <div class="row"><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
         <ol class="cases" id="adminEvents"></ol>
       </div>
       <div class="card stack" style="border-color:var(--nose)">
@@ -1021,11 +1027,16 @@ const curSeason=()=>String(S.live.config.current||yearOf());
 const viewSeason=()=>S.demo?String(new Date().getFullYear()):String(S.season||curSeason());
 const isPast=()=>!S.demo&&viewSeason()!==curSeason();
 const evSeason=e=>String(e.season??yearOf(e.at));
-// The game ends at midnight (Pacific) at the end of the organizer's end date.
-function gameEnd(){const e=(seasonCfg()||{}).end;if(!e)return null;const t=Date.parse(e+'T23:59:59.999-08:00');return isNaN(t)?null:t}
+// Game start and end, in Pacific time. With no time set, the game starts at 12:00 AM on the start date
+// and ends at 11:59 PM on the end date.
+const pt=(d,tm,sec)=>{if(!d)return null;const t=Date.parse(`${d}T${/^\d\d:\d\d$/.test(tm||'')?tm:(sec?'23:59':'00:00')}:${sec?'59.999':'00'}-08:00`);return isNaN(t)?null:t};
+function gameStart(){const c=seasonCfg()||{};return pt(c.start,c.startTime,false)}
+function gameEnd(){const c=seasonCfg()||{};return pt(c.end,c.endTime,true)}
+const notStarted=()=>!S.demo&&!isPast()&&!!gameStart()&&Date.now()<gameStart();
+const whenTxt=ms=>{const d=new Date(ms);return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 function seasonCfg(y=viewSeason()){const c=D().config;if(S.demo)return c;const m=c.seasons||{};
-  if(m[y])return m[y];if(y===curSeason()&&(c.start||c.rules))return{start:c.start,end:c.end,rules:c.rules};return{}}
+  if(m[y])return m[y];if(y===curSeason()&&(c.start||c.rules))return{start:c.start,end:c.end,startTime:c.startTime,endTime:c.endTime,rules:c.rules};return{}}
 function allSeasons(){const set=new Set([curSeason(),...Object.keys(S.live.config.seasons||{}),...S.live.events.map(evSeason)]);return[...set].sort((a,b)=>b-a)}
 // One numbering everywhere: Steal 1, 2, 3… and ★ for the game start.
 const evTitle=(e,n)=>e&&e.kind==='start'?'Game start':`Steal ${n}`;
@@ -1542,7 +1553,8 @@ function rLog(){
   let g='';
   if(S.demo)g=`<div class="empty"><h3>Logging is off in the example</h3><p>Exit the example to log real steals.</p></div>`;
   else if(!S.me)g=`<div class="empty"><h3>Sign in to log a steal</h3></div>`;
-  else if(gameOver()&&!org)g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the end date don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
+  else if(gameOver()&&!org)g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the game ended don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
+  else if(notStarted()&&!org)g=`<div class="empty"><h3>The game hasn’t started yet 🦌</h3><p>Logging opens ${esc(whenTxt(gameStart()))}. Read the rules while you wait.</p><a class="btn red" href="#rules">Read the rules</a></div>`;
   else if(isPast()&&!org)g=`<div class="empty"><h3>The ${esc(viewSeason())} game is over</h3><p>New steals go in the ${esc(curSeason())} game.</p><button class="btn red" data-season="${esc(curSeason())}">Go to ${esc(curSeason())}</button></div>`;
   else if(!mh&&!org)g=`<div class="empty"><h3>Join the game first</h3><p>Add your family so the steal counts for you.</p><button class="btn red" data-join>Join the game</button></div>`;
   gate.innerHTML=g;form.hidden=!!g;if(g)return;
@@ -1857,8 +1869,8 @@ function fmtRules(text){
 }
 function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
   $('#draftTag').hidden=true;
-  const nice=d=>{const t=new Date(d+'T12:00:00');return isNaN(t)?d:t.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})};
-  const dates=c.start?`<p class="label">Game dates · ${esc(nice(c.start))}${c.end?' – '+esc(nice(c.end)):''}</p>`:'';
+  const gs=gameStart(),ge=gameEnd();
+  const dates=gs?`<p class="label">Game starts ${esc(whenTxt(gs))}${ge?`<br>Game ends ${esc(whenTxt(ge))}`:''}</p>`:'';
   $('#rulesBody').innerHTML=`${dates}<div class="rules">${fmtRules(t||DRAFT)}</div>${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
 }
 // The rules box grows to fit everything, so it never scrolls on its own and tapping a line keeps your place.
@@ -1867,8 +1879,10 @@ function rAdmin(C){
   {const t=$('#revealToggle');if(t)t.checked=orgReveal()}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
-  const f=$('#setForm');if(f.dataset.season!==vs){f.dataset.season=vs;['#setStart','#setEnd','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
-  for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setRules','rules']]){const el=$(id),v=c[k]||(k==='rules'?DRAFT:'');if(!el.dataset.dirty&&document.activeElement!==el&&el.value!==v)el.value=v}
+  const f=$('#setForm');if(f.dataset.season!==vs){f.dataset.season=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
+  {const st=D().events.filter(e=>e.kind==='start'&&(S.demo||evSeason(e)===vs)).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+   $('#startHomeTxt').innerHTML=st?`<b>${esc(fam(st.to))}</b>${homeById(st.to)?.number?' · '+esc(homeById(st.to).number):''}`:'Not set yet';$('#setStartHome').textContent=st?'Change':'Choose'}
+  for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setStartTime','startTime'],['#setEndTime','endTime'],['#setRules','rules']]){const el=$(id),v=c[k]||(k==='rules'?DRAFT:'');if(!el.dataset.dirty&&document.activeElement!==el&&el.value!==v)el.value=v}
   if(document.activeElement!==$('#setRules'))fitRules(true);
   $('#setTitle').textContent=`${vs} game settings`;
   $('#curSeasonLbl').textContent=`Current: ${cur}`;
@@ -2582,14 +2596,16 @@ function openReset(){const P=resetPlan(),n=(c,w)=>`${c} ${w}${c===1?'':'s'}`;
       closeSheet();toast('The game is reset. Set Rudolph’s starting house when you’re ready.');renderNow()}
     catch(e){console.error(e);go.textContent='Try again';go.disabled=false;inp.disabled=false;toast(errMsg(e))}})}
 $('#resetGame').addEventListener('click',openReset);
-$('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Add a family first.');return}openEventForm(null,{kind:'start'})});
+$('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Add a family first.');return}
+  const vs=viewSeason(),st=D().events.filter(e=>e.kind==='start'&&evSeason(e)===vs).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
+  openEventForm(st||null,{kind:'start',at:gameStart()||Date.now()})});
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
-['#setStart','#setEnd','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
+['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 $('#setRules').addEventListener('input',()=>fitRules(false));
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();
   const cfg=S.live.config,vs=viewSeason();
-  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{start:$('#setStart').value||null,end:$('#setEnd').value||null,rules:$('#setRules').value}}};
-  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
+  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{start:$('#setStart').value||null,end:$('#setEnd').value||null,startTime:$('#setStartTime').value||null,endTime:$('#setEndTime').value||null,rules:$('#setRules').value}}};
+  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
 
 /* ---------- example game (in memory only) ---------- */
 function makeDemo(){

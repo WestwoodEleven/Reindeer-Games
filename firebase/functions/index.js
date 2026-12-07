@@ -196,11 +196,11 @@ exports.gameOverAlert = onSchedule({ schedule: '0 9 * * *', timeZone: 'America/L
   if (!cfgDoc.exists) return;
   const cfg = cfgDoc.data() || {};
   const season = String(cfg.current || new Date().getFullYear());
-  const sc = (cfg.seasons || {})[season] || (cfg.start || cfg.end ? { start: cfg.start, end: cfg.end } : {});
+  const sc = (cfg.seasons || {})[season] || (cfg.start || cfg.end ? { start: cfg.start, end: cfg.end, endTime: cfg.endTime } : {});
   if (!sc.end) return;
   const sent = await db.doc('config/finale').get();
   if (sent.exists && sent.data()[season]) return;
-  const endAt = Date.parse(sc.end + 'T23:59:59.999-08:00');
+  const endAt = Date.parse(sc.end + 'T' + (/^\d\d:\d\d$/.test(sc.endTime || '') ? sc.endTime : '23:59') + ':59.999-08:00');
   if (isNaN(endAt) || Date.now() <= endAt) return;
   const yearOf = iso => { const d = new Date(iso || Date.now()); return String(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear()); };
   const snap = await db.collection('steals').get();

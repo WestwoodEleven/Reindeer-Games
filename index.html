@@ -687,6 +687,11 @@ textarea{min-height:120px;resize:vertical}
 .adel{align-self:center;color:var(--nose)!important;margin-top:14px}
 
 .lmore{list-style:none;padding:6px 0 0!important;border:0!important;background:none!important;display:block!important}
+/* Date and time boxes: iPhone Safari draws them oversized unless told otherwise */
+.dtrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.dtrow .field{min-width:0}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;height:46px;min-height:46px;line-height:22px;text-align:left;font:inherit;color:var(--ink)}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:22px;margin:0}
 /* ---------- small screens and Safari text zoom ---------- */
 .brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brand b{overflow:hidden;text-overflow:ellipsis}
@@ -924,13 +929,13 @@ textarea{min-height:120px;resize:vertical}
       </form>
       <form class="card stack" id="setForm">
         <h3 id="setTitle">Game settings</h3>
-        <div class="row" style="align-items:start">
-          <label class="field" style="flex:2;min-width:9rem"><span>Start date</span><input type="date" id="setStart"></label>
-          <label class="field" style="flex:1;min-width:7rem"><span>Start time</span><input type="time" id="setStartTime"></label>
+        <div class="dtrow">
+          <label class="field"><span>Start date</span><input type="date" id="setStart"></label>
+          <label class="field"><span>Start time</span><input type="time" id="setStartTime"></label>
         </div>
-        <div class="row" style="align-items:start">
-          <label class="field" style="flex:2;min-width:9rem"><span>End date</span><input type="date" id="setEnd"></label>
-          <label class="field" style="flex:1;min-width:7rem"><span>End time</span><input type="time" id="setEndTime"></label>
+        <div class="dtrow">
+          <label class="field"><span>End date</span><input type="date" id="setEnd"></label>
+          <label class="field"><span>End time</span><input type="time" id="setEndTime"></label>
         </div>
         <p class="small muted" style="margin-top:-6px">Pacific time. Leave a time blank to start at 12:00 AM or end at 11:59 PM. Before the start, neighbors can read the rules but can’t log steals.</p>
         <div class="field"><span>Rudolph’s starting house</span><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><span id="startHomeTxt" class="muted">Not set yet</span><button class="btn sm" id="setStartHome" type="button">Choose</button></div></div>

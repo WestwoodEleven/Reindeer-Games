@@ -780,6 +780,7 @@ textarea{min-height:120px;resize:vertical}
 <main class="wrap">
   <!-- HOMES: status, trail map with every home, home list, case file -->
   <section class="view" id="v-homes" data-view="homes" hidden>
+    <div class="row feedhead"><h2>Map</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
     <div class="card map-card">
       <div class="map-head"><h3>Emerald Bay</h3><span class="label" id="trailCount"></span></div>
       <div class="map-box"><svg id="trailMap" role="img" aria-label="Map of participating houses and Rudolph’s moves around Emerald Bay"></svg></div>
@@ -800,7 +801,8 @@ textarea{min-height:120px;resize:vertical}
 
   <!-- LEADERS -->
   <section class="view" id="v-leaders" data-view="leaders" hidden>
-    <div class="row" style="justify-content:space-between"><h2>Leaderboard</h2><span class="label" id="boardLabel">Steals</span></div>
+    <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
+    <span class="label" id="boardLabel">Steals</span>
     <div class="seg" role="group" aria-label="Leaderboard view"><button type="button" data-lbtab="standings" id="lbStand">Standings</button><button type="button" data-lbtab="sup" id="lbSup">Superlatives</button></div>
     <div class="sb" id="scoreboard"></div>
     <div id="superlatives" class="stack" hidden></div>
@@ -854,7 +856,7 @@ textarea{min-height:120px;resize:vertical}
 
   <!-- GALLERY -->
   <section class="view" id="v-gallery" data-view="gallery" hidden>
-    <h2>Gallery</h2>
+    <div class="row feedhead"><h2>Gallery</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
     <div id="feedPhotos">
       <div class="row" style="justify-content:space-between"><span class="small muted">Every photo and video from this year’s game.</span><span class="label" id="galCount"></span></div>
       <button class="btn primary block" id="galAdd" data-gal-add hidden>Add photos or videos</button>
@@ -867,7 +869,6 @@ textarea{min-height:120px;resize:vertical}
   <section class="view" id="v-rules" data-view="rules" hidden>
     <div class="row" style="justify-content:space-between;align-items:center"><div class="row" style="gap:10px;align-items:center"><h2>Rules</h2><span class="draft" id="draftTag">DRAFT · TBD</span></div><button type="button" class="btn sm" data-closerules>Close</button></div>
     <div class="card stack" id="rulesBody"></div>
-    <button class="btn" data-a2hs id="a2hsRules" style="align-self:start">Add to phone</button>
   </section>
 
   <!-- GATE (not yet an approved participant) -->
@@ -2083,7 +2084,7 @@ const isInstalled=()=>matchMedia('(display-mode: standalone)').matches||navigato
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 addEventListener('appinstalled',()=>{installPrompt=null;toast('Added to your phone');syncA2HS()});
 function syncA2HS(){const inst=isInstalled();let hide=false;try{hide=!!localStorage.getItem('rg-a2hs-hide')}catch{}
-  $('#a2hsCard').hidden=inst||hide;$('#a2hsRules').hidden=inst}
+  $('#a2hsCard').hidden=inst||hide}
 syncA2HS();
 // Phone alerts by web push. Works on Android and computers in the browser, and on
 // iPhone (iOS 16.4+) once the site is on the Home Screen.
@@ -2211,10 +2212,10 @@ function maybeWelcome(){if(S.demo||!S.ready||!isMember()||!$('#sheetWrap').hidde
 function fitOne(el,box,max,min,extra=0){if(!el||!box||!box.offsetParent)return;let px=max;el.style.fontSize=px+'px';
   while(el.scrollWidth+extra>box.clientWidth+1&&px>min){px-=.5;el.style.fontSize=px+'px'}}
 function fitTitles(){const bar=document.querySelector('.bar');if(bar)document.documentElement.style.setProperty('--barh',bar.offsetHeight+'px');const b=document.querySelector('.brand b');if(b)fitOne(b,b.parentElement,18.4,14);
-  const row=document.querySelector('.feedhead');if(row){const h=row.querySelector('h2'),btn=row.querySelector('.rulesbtn');fitOne(h,row,24,15,(btn?btn.offsetWidth:0)+10)}}
+  for(const row of document.querySelectorAll('.feedhead')){if(!row.offsetParent)continue;const h=row.querySelector('h2'),btn=row.querySelector('.rulesbtn');fitOne(h,row,24,15,(btn?btn.offsetWidth:0)+10)}}
 addEventListener('resize',fitTitles);
 // The feed's title row (with Rules) pins under the header; add a soft shadow once it's pinned.
-addEventListener('scroll',()=>{const row=document.querySelector('.feedhead');if(!row||!row.offsetParent)return;const bar=document.querySelector('.bar');row.classList.toggle('stuck',window.scrollY>0&&row.getBoundingClientRect().top<=(bar?bar.getBoundingClientRect().bottom:0)+1)},{passive:true});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitles);
+addEventListener('scroll',()=>{const row=[...document.querySelectorAll('.feedhead')].find(r=>r.offsetParent);if(!row)return;const bar=document.querySelector('.bar');row.classList.toggle('stuck',window.scrollY>0&&row.getBoundingClientRect().top<=(bar?bar.getBoundingClientRect().bottom:0)+1)},{passive:true});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitles);
 // Inline replies: keep drafts, Enter sends, and catch up on feed updates after typing.
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('.irep');if(!f)return;S.repDraft[f.dataset.irep]=e.target.value;e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'});
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.irep');if(f&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
@@ -2500,7 +2501,7 @@ function openQuickPost(photo){if(S.demo){toast('The example game doesn’t save 
   const sh=openSheet(`${shTop('New post','Reindeer Feed')}
     <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="1000" placeholder="Say something to the neighborhood…"></textarea>
       <ul class="files" id="qpFiles"></ul>
-      <button type="button" class="linkbtn" id="qpPoll" style="text-align:left;width:fit-content">📊 Ask a poll instead</button>
+      <button type="button" class="linkbtn" id="qpPoll" style="text-align:left;width:fit-content">📊 Make a poll</button>
       ${isOrg()?`<label class="annc"><input type="checkbox" id="qpAnn"><span><b>📣 Announcement</b><small>Pin it to the top of the feed and send an alert to everyone. Only you see this option.</small></span></label>`:''}
       <div class="row" style="justify-content:space-between">${S.assets?`<label class="btn primary sm cpphoto"><input type="file" id="qpPhoto" accept="image/*,video/*" multiple hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo or video</label>`:'<span></span>'}<button class="btn red sm" type="submit" id="qpSend">Post</button></div></form>`);
   const ph=sh.querySelector('#qpPhoto');if(ph)ph.addEventListener('change',()=>{sh.querySelector('#qpFiles').innerHTML=[...ph.files].map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});

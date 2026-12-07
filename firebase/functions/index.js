@@ -83,7 +83,7 @@ exports.postAlert = onDocumentCreated('posts/{id}', async (event) => {
   await sendAll({
     // Organizer announcements reach everyone with alerts on, even if they turned off post alerts.
     title: p.announce ? '📣 Reindeer Games announcement' : fam,
-    body: text.length > 140 ? text.slice(0, 137) + '…' : text,
+    body: (p.poll ? '📊 Poll: ' : '') + (text.length > 140 ? text.slice(0, 137) + '…' : text),
     exceptUid: p.by,
     link: '#feed',
     kind: p.announce ? undefined : 'posts',

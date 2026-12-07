@@ -255,6 +255,16 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .fpost.tr .freplies{border-top-color:var(--post-r-line)}.fpost.tg .freplies{border-top-color:var(--post-g-line)}
 .fmore{background:none;border:0;color:var(--muted);font-size:1.6rem;line-height:1;min-width:44px;min-height:40px;padding:4px 8px;margin:-8px -8px -8px 0;cursor:pointer}
 .ftext{white-space:pre-wrap;overflow-wrap:anywhere}
+.pbadge{width:fit-content;display:inline-flex;gap:4px;align-items:center;font:700 .78rem var(--f-body);color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:3px 9px;border-radius:999px;margin-top:6px}
+.pq{font:700 1.08rem/1.3 var(--f-body);margin:6px 0 2px;overflow-wrap:anywhere}
+.poll{display:grid;gap:8px;margin:10px 0 4px}
+.popt{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:46px;padding:10px 14px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);font:600 1rem var(--f-body);color:var(--ink);text-align:left;overflow:hidden;cursor:pointer}
+.popt .fill{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 18%,transparent);transition:width .4s}
+.popt.me{border-color:var(--accent)}.popt.me .fill{background:color-mix(in srgb,var(--accent) 32%,transparent)}
+.popt>span{position:relative;overflow-wrap:anywhere}.popt .pct{font-weight:800;flex:none}
+.pmeta{font-size:.9rem;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:4px}
+.pchoice{display:flex;gap:8px;align-items:center}.pchoice input{flex:1;min-width:0}
+.pchoice .x{border:0;background:none;font-size:1.4rem;color:var(--muted);min-width:40px;min-height:40px}
 .fthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin-top:6px}
 .fthumbs button{position:relative;aspect-ratio:1;max-width:100%;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer}
 .fthumbs img,.fthumbs video{width:100%;height:100%;object-fit:cover;display:block}
@@ -1632,6 +1642,42 @@ async function toggleReact(id,em){if(S.demo){toast('The example game doesn’t s
   // Also save which family reacted, so everyone can see who. Falls back if the database rules aren't updated yet.
   try{await ref.update(new FP('reactions',key),val,new FP('reactBy',S.me),hid)}
   catch(e){if(e&&e.code==='permission-denied')await W(()=>ref.update(new FP('reactions',key),val));else toast(errMsg(e))}}
+// Polls: anyone can ask; one vote per person; results show once you've voted.
+function pollHtml(p){const opts=(p.poll&&p.poll.opts)||[],votes=p.votes||{},n=Object.keys(votes).length,mine=votes[S.me];
+  const voted=mine!==undefined&&mine!==null,cnt=opts.map((_,i)=>Object.values(votes).filter(v=>v===i).length);
+  const rows=opts.map((t,i)=>{const pct=n?Math.round(cnt[i]/n*100):0;
+    return voted?`<button class="popt${mine===i?' me':''}" data-vote="${esc(p.id)}|${i}" aria-pressed="${mine===i}"><span class="fill" style="width:${pct}%"></span><span>${mine===i?'✓ ':''}${esc(t)}</span><span class="pct">${pct}%</span></button>`
+      :`<button class="popt" data-vote="${esc(p.id)}|${i}"><span>${esc(t)}</span></button>`}).join('');
+  const nv=`${n} ${n===1?'vote':'votes'}`;
+  return `<span class="pbadge">📊 Poll</span><p class="pq">${esc(p.text)}</p><div class="poll">${rows}</div>
+    <div class="pmeta">${voted?`${nv}${n?` · <button class="linkbtn" data-votewho="${esc(p.id)}">Who voted?</button>`:''}`:`${nv} · Tap one to vote`}</div>`}
+async function castVote(id,i){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
+  const p=(D().posts||[]).find(x=>x.id===id);if(!p||!p.poll)return;if((p.votes||{})[S.me]===i)return;
+  const FP=firebase.firestore.FieldPath;
+  try{await S.db.doc('posts/'+id).update(new FP('votes',S.me),i,new FP('reactBy',S.me),myHome()?.id||null)}
+  catch(e){toast(e&&e.code==='permission-denied'?'Voting isn’t switched on yet. The organizer needs to finish setting up polls.':errMsg(e))}}
+function openVoteWho(id){const p=(D().posts||[]).find(x=>x.id===id);if(!p||!p.poll)return;const by=p.reactBy||{},votes=p.votes||{};
+  const rows=p.poll.opts.map((t,i)=>{const names=[];let unknown=0;
+    for(const [u,v] of Object.entries(votes)){if(v!==i)continue;const h=homeById(by[u])||(u===S.me?myHome():null);if(h)names.push(esc(h.family)+(u===S.me?' <span class="you">You</span>':''));else unknown++}
+    if(unknown)names.push(`${unknown} ${unknown===1?'neighbor':'neighbors'}`);
+    return `<div class="rwho" style="display:block"><b>${esc(t)}</b><div class="muted" style="margin-top:2px">${names.join(', ')||'No votes yet'}</div></div>`}).join('');
+  openSheet(`${shTop('Who voted',esc(p.text))}${rows}`)}
+function openPollMaker(){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
+  const choice=(n,v='')=>`<div class="pchoice"><label class="sr" for="pc${n}">Choice ${n}</label><input id="pc${n}" maxlength="80" value="${esc(v)}" placeholder="Choice ${n}${n>2?' (optional)':''}">${n>2?`<button type="button" class="x" data-pcx aria-label="Remove choice">×</button>`:''}</div>`;
+  const sh=openSheet(`${shTop('New poll','Ask the neighborhood')}
+    <form class="stack" id="pollForm" novalidate><label class="field"><span>Question</span><input id="pollQ" maxlength="200" placeholder="e.g. Where is Rudolph hiding?"></label>
+      <div class="label">Choices</div><div class="stack" id="pollChoices" style="gap:8px">${choice(1)}${choice(2)}</div>
+      <button type="button" class="linkbtn" id="pollAdd" style="text-align:left">＋ Add another choice</button>
+      <button class="btn red block" type="submit" id="pollSend">Post poll</button></form>`);
+  const box=sh.querySelector('#pollChoices'),add=sh.querySelector('#pollAdd');
+  const renum=()=>{[...box.children].forEach((d,i)=>{const inp=d.querySelector('input');inp.id='pc'+(i+1);inp.placeholder=`Choice ${i+1}${i>1?' (optional)':''}`});add.hidden=box.children.length>=4};
+  add.addEventListener('click',()=>{if(box.children.length>=4)return;box.insertAdjacentHTML('beforeend',choice(box.children.length+1));renum();box.lastElementChild.querySelector('input').focus()});
+  box.addEventListener('click',e=>{const x=e.target.closest('[data-pcx]');if(x){x.parentElement.remove();renum()}});
+  setTimeout(()=>sh.querySelector('#pollQ').focus(),60);
+  sh.querySelector('#pollForm').addEventListener('submit',async e=>{e.preventDefault();
+    const q=sh.querySelector('#pollQ').value.trim(),opts=[...box.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
+    if(!q){toast('Type a question.');return}if(opts.length<2){toast('Add at least two choices.');return}
+    if(await sendPost(q,[],sh.querySelector('#pollSend'),null,false,{poll:{opts:opts.slice(0,4)},votes:{}})){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}
 function openReactWho(id){const p=(D().posts||[]).find(x=>x.id===id)||D().events.find(x=>x.id===id);if(!p)return;
   const by=p.reactBy||{},groups={};
   for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who))continue;for(const u of who){(groups[em]=groups[em]||[]).push(u)}}
@@ -1730,7 +1776,7 @@ function rFeed(C){
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?'Let the games begin! Rudolph is on the loose!':caseLine(e)}</b><small>${e.kind==='start'&&e.to?`Started at ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
-    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
+    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
   const finale=finaleHtml(C);
   $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
@@ -2351,6 +2397,8 @@ document.addEventListener('click',async e=>{
     if(k==='slides'){S.galMedia=galleryList(compute());openSlideshow();return}
     if(k==='sup'){S.lbTab='sup';location.hash='#leaders';return}}
   if(el=t.closest('[data-reactwho]')){openReactWho(el.dataset.reactwho);return}
+  if(el=t.closest('[data-votewho]')){openVoteWho(el.dataset.votewho);return}
+  if(el=t.closest('[data-vote]')){const [id,i]=el.dataset.vote.split('|');await castVote(id,+i);return}
   if(el=t.closest('[data-react]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
     const i=el.dataset.react.indexOf('|');await toggleReact(el.dataset.react.slice(0,i),el.dataset.react.slice(i+1));return}
   if(el=t.closest('[data-thread]')){const id=el.dataset.thread;S.repOpen.add(id);renderNow();return}
@@ -2438,11 +2486,11 @@ document.addEventListener('click',async e=>{
 });
 $('#addFam').addEventListener('click',()=>openHomeForm('admin'));
 $('#cpPhoto').addEventListener('change',()=>{const fs=[...$('#cpPhoto').files];$('#cpFiles').innerHTML=fs.map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
-async function sendPost(text,files,btn,list,announce){
+async function sendPost(text,files,btn,list,announce,extra){
   if(!text&&!files.length){toast('Write something or add a photo.');return false}
   if(announce&&!text){toast('Add a message for the announcement.');return false}
   btn.disabled=true;let postId=null;
-  const ok=await W(async()=>{const r=await col('posts').add({season:viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now(),reactions:{},...(announce?{announce:true,pinned:true,pinnedAt:Date.now()}:{})});postId=r.id});
+  const ok=await W(async()=>{const r=await col('posts').add({season:viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now(),reactions:{},...(extra||{}),...(announce?{announce:true,pinned:true,pinnedAt:Date.now()}:{})});postId=r.id});
   if(ok&&files.length)await uploadAll(files,null,list,{postId});
   btn.disabled=false;return ok}
 $('#composer').addEventListener('submit',async e=>{e.preventDefault();
@@ -2452,9 +2500,11 @@ function openQuickPost(photo){if(S.demo){toast('The example game doesn’t save 
   const sh=openSheet(`${shTop('New post','Reindeer Feed')}
     <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="1000" placeholder="Say something to the neighborhood…"></textarea>
       <ul class="files" id="qpFiles"></ul>
+      <button type="button" class="linkbtn" id="qpPoll" style="text-align:left;width:fit-content">📊 Ask a poll instead</button>
       ${isOrg()?`<label class="annc"><input type="checkbox" id="qpAnn"><span><b>📣 Announcement</b><small>Pin it to the top of the feed and send an alert to everyone. Only you see this option.</small></span></label>`:''}
       <div class="row" style="justify-content:space-between">${S.assets?`<label class="btn primary sm cpphoto"><input type="file" id="qpPhoto" accept="image/*,video/*" multiple hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo or video</label>`:'<span></span>'}<button class="btn red sm" type="submit" id="qpSend">Post</button></div></form>`);
   const ph=sh.querySelector('#qpPhoto');if(ph)ph.addEventListener('change',()=>{sh.querySelector('#qpFiles').innerHTML=[...ph.files].map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
+  sh.querySelector('#qpPoll').addEventListener('click',()=>openPollMaker());
   if(photo&&ph)ph.click();else setTimeout(()=>sh.querySelector('#qpText').focus(),60);
   sh.querySelector('#qpForm').addEventListener('submit',async e=>{e.preventDefault();
     if(await sendPost(sh.querySelector('#qpText').value.trim(),ph?[...ph.files]:[],sh.querySelector('#qpSend'),sh.querySelector('#qpFiles'),!!sh.querySelector('#qpAnn')?.checked)){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}

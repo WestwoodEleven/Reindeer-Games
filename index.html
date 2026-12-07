@@ -1784,7 +1784,7 @@ function fmtRules(text){
     const letters=t.replace(EMO,'').replace(/[^A-Za-z]/g,'');
     const next=(lines.slice(i+1).find(x=>x.trim())||'').trim();
     const isHead=t.startsWith('#')||(letters.length>=3&&letters===letters.toUpperCase()&&t.length<=60)
-      ||(t.length<=60&&/:$/.test(t))||(t.length<=40&&!/[.!?,;)]$/.test(t)&&!!next);
+      ||(t.length<=60&&/:$/.test(t));
     if(isHead){newSec();let h=t.replace(/^#+\s*/,'').replace(/:$/,'');const m=h.match(EMO);let em='';if(m){em=m[1];h=h.slice(m[0].length)}
       sec.push(`<h3 class="rh">${em?`<span class="re" aria-hidden="true">${em}</span>`:''}<span>${inl(h)}</span></h3>`);continue}
     closeList();sec.push(`<p class="rp">${inl(t)}</p>`)}

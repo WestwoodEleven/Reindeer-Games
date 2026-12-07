@@ -802,7 +802,6 @@ textarea{min-height:120px;resize:vertical}
   <!-- LEADERS -->
   <section class="view" id="v-leaders" data-view="leaders" hidden>
     <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
-    <span class="label" id="boardLabel">Steals</span>
     <div class="seg" role="group" aria-label="Leaderboard view"><button type="button" data-lbtab="standings" id="lbStand">Standings</button><button type="button" data-lbtab="sup" id="lbSup">Superlatives</button></div>
     <div class="sb" id="scoreboard"></div>
     <div id="superlatives" class="stack" hidden></div>
@@ -1242,7 +1241,7 @@ function rTimeline(C){
   {const nh=D().homes.length,ns=C.vis.filter(e=>e.kind==='steal').length;$('#trailCount').textContent=nh?`${nh} ${nh===1?'house':'houses'}${ns?` · ${ns} ${ns===1?'steal':'steals'}`:''}`:''}
 }
 S.lbTab=S.lbTab||'standings';
-function rLeaders(C){const sup=S.lbTab==='sup';$('#boardLabel').textContent=`${viewSeason()} · ${sup?'Superlatives':'Standings'}`;$('#lbStand').setAttribute('aria-pressed',!sup);$('#lbSup').setAttribute('aria-pressed',sup);
+function rLeaders(C){const sup=S.lbTab==='sup';$('#lbStand').setAttribute('aria-pressed',!sup);$('#lbSup').setAttribute('aria-pressed',sup);
   $('#scoreboard').hidden=sup;$('#lbNote').hidden=sup;$('#superlatives').hidden=!sup;if(sup)rSuper(C);else rBoard(C)}
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});

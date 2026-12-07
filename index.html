@@ -492,7 +492,7 @@ textarea{min-height:120px;resize:vertical}
 
 /* tab bar */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:2px solid var(--edge);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs .wrap{display:grid;grid-template-columns:repeat(5,1fr);align-items:end;padding-block:6px}
+.tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding-block:6px}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:700;padding:5px 0;margin:0 3px;border-radius:12px}
 .tabs a svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .tabs a[aria-current="page"]{color:var(--accent);background:color-mix(in srgb,var(--accent) 13%,transparent)}
@@ -511,7 +511,7 @@ textarea{min-height:120px;resize:vertical}
 
 .rules-chip .rc-i{display:none}
 @media (max-width:359px){.rules-chip .rc-i{display:inline}.rules-chip .rc-t{display:none}}
-@media (min-width:360px){.brand small{white-space:nowrap}}
+
 /* Easier reading: darker gray text and slightly larger small print. */
 :root{--muted:#4E3C31}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#D6C6B2}}
@@ -687,6 +687,25 @@ textarea{min-height:120px;resize:vertical}
 .adel{align-self:center;color:var(--nose)!important;margin-top:14px}
 
 .lmore{list-style:none;padding:6px 0 0!important;border:0!important;background:none!important;display:block!important}
+/* ---------- small screens and Safari text zoom ---------- */
+.brand small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand b{overflow:hidden;text-overflow:ellipsis}
+.tabs a{white-space:nowrap}.tabs a.log{white-space:normal;text-align:center;line-height:1.1}
+@media (max-width:300px){
+  #hdrYear{display:none}
+  .rulesbtn .rbt{display:none}.rulesbtn{min-width:44px;justify-content:center;padding-inline:10px}
+  .tabs a{font-size:.72rem!important;margin:0;letter-spacing:-.01em}
+  .seg button{font-size:.88rem;padding:8px 4px}
+  .sb li{grid-template-columns:20px 1fr auto;gap:8px;padding:10px 10px}.sb .nm small{padding-left:0}
+  .map-head{flex-wrap:wrap;row-gap:2px}
+  .map-bar{flex-wrap:wrap;row-gap:6px}.map-bar .sp{display:none}
+}
+@media (max-width:250px){
+  .tabs a{font-size:0!important;gap:0}.tabs a svg{width:26px;height:26px}
+  .feedhead{position:static!important;box-shadow:none!important}
+  .feedhead h2{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .tabs a.log span.b{width:46px;height:46px;margin-top:-20px}
+}
 </style>
 </head>
 <body>
@@ -780,7 +799,7 @@ textarea{min-height:120px;resize:vertical}
 <main class="wrap">
   <!-- HOMES: status, trail map with every home, home list, case file -->
   <section class="view" id="v-homes" data-view="homes" hidden>
-    <div class="row feedhead"><h2>Map</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
+    <div class="row feedhead"><h2>Map</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div class="card map-card">
       <div class="map-head"><h3>Emerald Bay</h3><span class="label" id="trailCount"></span></div>
       <div class="map-box"><svg id="trailMap" role="img" aria-label="Map of participating houses and Rudolph’s moves around Emerald Bay"></svg></div>
@@ -801,7 +820,7 @@ textarea{min-height:120px;resize:vertical}
 
   <!-- LEADERS -->
   <section class="view" id="v-leaders" data-view="leaders" hidden>
-    <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
+    <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div class="seg" role="group" aria-label="Leaderboard view"><button type="button" data-lbtab="standings" id="lbStand">Standings</button><button type="button" data-lbtab="sup" id="lbSup">Superlatives</button></div>
     <div class="sb" id="scoreboard"></div>
     <div id="superlatives" class="stack" hidden></div>
@@ -816,7 +835,7 @@ textarea{min-height:120px;resize:vertical}
       <div class="field" id="actingWrap" hidden><span>Logging for</span><select id="acting"></select><small>Organizer only: log on behalf of any family.</small></div>
       <div class="lq"><span class="ln">1</span><span id="otherLbl">Whose house did you take him from?</span></div>
       <div id="pickList" class="stack" style="gap:8px">
-        <div class="findwrap"><input type="search" id="otherFind" placeholder="Pick a home, or type a name or number" autocomplete="off" enterkeyhint="search" aria-label="Pick a home or search" aria-controls="houseList"><span class="findarrow" aria-hidden="true">▾</span></div>
+        <div class="findwrap"><input type="search" id="otherFind" placeholder="Pick or type a home" autocomplete="off" enterkeyhint="search" aria-label="Pick a home or search" aria-controls="houseList"><span class="findarrow" aria-hidden="true">▾</span></div>
         <p class="small muted" id="findHint" style="margin:-2px 0 0">Tap to pick a home, or type a family name or house number.</p>
         <div class="hlist" id="houseList"></div>
       </div>
@@ -839,7 +858,7 @@ textarea{min-height:120px;resize:vertical}
   <!-- GALLERY -->
   <section class="view" id="v-feed" data-view="feed">
     <div class="status" id="status"></div>
-    <div class="row feedhead"><h2>Reindeer Feed</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a>
+    <div class="row feedhead"><h2>Reindeer Feed</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a>
 </div>
     <div class="aban" id="pushCard" hidden></div>
     <div id="feedAll">
@@ -855,7 +874,7 @@ textarea{min-height:120px;resize:vertical}
 
   <!-- GALLERY -->
   <section class="view" id="v-gallery" data-view="gallery" hidden>
-    <div class="row feedhead"><h2>Gallery</h2><a class="btn sm rulesbtn" href="#rules">📜 Rules</a></div>
+    <div class="row feedhead"><h2>Gallery</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div id="feedPhotos">
       <div class="row" style="justify-content:space-between"><span class="small muted">Every photo and video from this year’s game.</span><span class="label" id="galCount"></span></div>
       <button class="btn primary block" id="galAdd" data-gal-add hidden>Add photos or videos</button>

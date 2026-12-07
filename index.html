@@ -147,8 +147,9 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .prof-stats div{text-align:center;padding:8px 2px;border-left:1px solid rgba(247,240,225,.15)}.prof-stats div:first-child{border-left:0}
 .prof-stats b{display:block;font:400 1.2rem var(--f-display);color:#fff}.prof-stats i{font:600 .66rem var(--f-mono);font-style:normal;letter-spacing:.05em;text-transform:uppercase;color:#CFE3D6}
 .prof-won{display:flex;flex-wrap:wrap;gap:6px}.prof-won span{font:600 .72rem var(--f-mono);letter-spacing:.04em;text-transform:uppercase;background:var(--post-g);border:1.5px solid var(--post-g-line);border-radius:999px;padding:4px 9px}
-.chip.acct{position:relative}.dotn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#F2C14E;color:#2B1A12;font:700 .75rem var(--f-body);margin-left:2px}
-.feedhead{justify-content:space-between;flex-wrap:nowrap;gap:10px;align-items:center}
+.chip.acct{position:relative}.acn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dotn{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#F2C14E;color:#2B1A12;font:700 .75rem var(--f-body);margin-left:2px}
+.feedhead{justify-content:space-between;flex-wrap:nowrap;gap:10px;align-items:center;position:sticky;top:calc(env(safe-area-inset-top,0px) + var(--barh,62px));z-index:15;background:var(--bg);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding:8px max(16px,env(safe-area-inset-left,0px));transition:box-shadow .2s}
+.feedhead.stuck{box-shadow:0 6px 10px -8px rgba(0,0,0,.35)}
 .feedhead h2{white-space:nowrap;flex:none}.rulesbtn{flex:none;border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge);background:var(--surface)}
 .brand b{white-space:nowrap}
 .cbar{position:fixed;left:0;right:0;bottom:calc(104px + env(safe-area-inset-bottom,0px));z-index:25;display:flex;align-items:center;background:var(--bg);padding:10px 12px;border-top:1px solid var(--line);box-shadow:0 -6px 12px -8px rgba(0,0,0,.25)}
@@ -1177,8 +1178,9 @@ function rWho(){
   // Organizer tools live in the account menu; the family button shows a count when something needs review.
   const orgN=isOrg()&&!S.demo?orgPending():0;
   if(isOrg()&&!S.demo&&!mh)h+=`<a class="chip${orgN?' solid':''}" href="#admin">Organizer${orgN?` · ${orgN}`:''}</a>`;
-  if(mh&&S.demo)h+=`<span class="chip">${esc(mh.family)}</span>`;
-  else if(S.me&&isMember())h+=`<button class="chip acct" data-account aria-label="Account${orgN?`, ${orgN} organizer items to review`:''}">${esc(mh?mh.family:"Account")}${orgN?`<span class="dotn">${orgN}</span>`:' ▾'}</button>`;
+  const short=f=>String(f||'').replace(/^the\s+/i,'')||f;
+  if(mh&&S.demo)h+=`<span class="chip"><span class="acn">${esc(short(mh.family))}</span></span>`;
+  else if(S.me&&isMember())h+=`<button class="chip acct" data-account aria-label="Account${orgN?`, ${orgN} organizer items to review`:''}"><span class="acn">${esc(mh?short(mh.family):"Account")}</span>${orgN?`<span class="dotn">${orgN}</span>`:' ▾'}</button>`;
   else if(!S.demo&&isOrg()&&!mh)h+=`<button class="chip solid" data-join>Join</button>`;
   w.innerHTML=h;
 }
@@ -2162,9 +2164,11 @@ function maybeWelcome(){if(S.demo||!S.ready||!isMember()||!$('#sheetWrap').hidde
 // Keep one-line titles on one line: shrink a little if the space is tight.
 function fitOne(el,box,max,min,extra=0){if(!el||!box||!box.offsetParent)return;let px=max;el.style.fontSize=px+'px';
   while(el.scrollWidth+extra>box.clientWidth+1&&px>min){px-=.5;el.style.fontSize=px+'px'}}
-function fitTitles(){const b=document.querySelector('.brand b');if(b)fitOne(b,b.parentElement,18.4,14);
+function fitTitles(){const bar=document.querySelector('.bar');if(bar)document.documentElement.style.setProperty('--barh',bar.offsetHeight+'px');const b=document.querySelector('.brand b');if(b)fitOne(b,b.parentElement,18.4,14);
   const row=document.querySelector('.feedhead');if(row){const h=row.querySelector('h2'),btn=row.querySelector('.rulesbtn');fitOne(h,row,24,15,(btn?btn.offsetWidth:0)+10)}}
-addEventListener('resize',fitTitles);if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitles);
+addEventListener('resize',fitTitles);
+// The feed's title row (with Rules) pins under the header; add a soft shadow once it's pinned.
+addEventListener('scroll',()=>{const row=document.querySelector('.feedhead');if(!row||!row.offsetParent)return;const bar=document.querySelector('.bar');row.classList.toggle('stuck',window.scrollY>0&&row.getBoundingClientRect().top<=(bar?bar.getBoundingClientRect().bottom:0)+1)},{passive:true});if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitTitles);
 // Inline replies: keep drafts, Enter sends, and catch up on feed updates after typing.
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('.irep');if(!f)return;S.repDraft[f.dataset.irep]=e.target.value;e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'});
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.irep');if(f&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});

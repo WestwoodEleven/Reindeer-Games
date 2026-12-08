@@ -647,6 +647,8 @@ textarea{min-height:120px;resize:vertical}
 .kbusy{display:grid;justify-items:center;gap:12px;padding:28px 6px;text-align:center}.kbusy p{margin:0}
 .kspin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--nose);animation:kspin 1s linear infinite}@keyframes kspin{to{transform:rotate(360deg)}}
 .kprog{width:100%;height:10px;border-radius:9px;background:var(--nose-soft);border:1.5px solid var(--edge);overflow:hidden}.kprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.galbtns{display:flex;gap:8px;margin:10px 0}.galbtns .btn{flex:1;min-width:0}
+.ktap{display:grid;gap:8px;width:100%;text-align:center}.ktap p{margin:0}
 .kbtns{display:flex;gap:8px;margin-top:10px}.kbtns .btn{flex:1}.kinfo{margin:6px 0}.kmenu{display:grid;gap:8px;margin-top:6px}
 @media (prefers-reduced-motion:reduce){.kspin{animation:none}}
 .finmini .tro{font-size:30px;flex:none}.finmini b{display:block}.finmini small{opacity:.85}.finmini u{margin-left:auto;font-weight:700;flex:none}
@@ -900,7 +902,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div id="feedPhotos">
       <div class="row" style="justify-content:space-between"><span class="small muted">Every photo and video from this year’s game.</span><span class="label" id="galCount"></span></div>
       <button class="btn primary block" id="galAdd" data-gal-add hidden>Add photos or videos</button>
-      <button class="btn red block" id="galPlay" style="margin:10px 0" hidden>▶ Play slideshow</button>
+      <div class="galbtns"><button class="btn red" id="galPlay" hidden>▶ Play slideshow</button><button class="btn" id="galDl" type="button" data-keep="gallery" hidden>⬇️ Download all</button></div>
       <div id="gallery"></div>
     </div>
   </section>
@@ -1068,7 +1070,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=1';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=2';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1659,7 +1661,8 @@ function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg());
-  S.galMedia=ms;$('#galPlay').hidden=ms.length<2;
+  S.galMedia=ms;$('#galPlay').hidden=ms.length<2;$('#galDl').hidden=S.demo||!ms.length;
+  if(ms.length&&!S.demo)loadKeeps().catch(()=>{}); // ready for "Download all" (picking a folder has to happen right on the tap)
   $('#galCount').textContent=ms.length?`${ms.length} ${ms.length>1?'files':'file'}`:'';
   S.galLimit=S.galLimit||60;const shown=ms.slice(0,S.galLimit);
   $('#gallery').innerHTML=ms.length?`<div class="gallery">${shown.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>${ms.length>shown.length?`<button class="btn block" data-galmore style="margin-top:12px">Show more (${ms.length-shown.length} left)</button>`:''}`
@@ -2488,9 +2491,10 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-listall]')){const k=el.dataset.listall;if(k.startsWith('homes'))S.homesAll=k==='homes';else S.tlAll=k==='steals';renderNow();return}
   if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
   if(el=t.closest('[data-keep]')){const k=el.dataset.keep;
-    if(!isOrg()&&(!keepsOpen()||(k==='book'&&!seasonCfg().bookShared)||k==='all'||k==='log')){toast('Keepsakes unlock when the game ends.');return}
-    if(k==='all'){let dir=null;if(window.showDirectoryPicker&&window.RGK){try{dir=await showDirectoryPicker({id:'rg-keeps',mode:'readwrite',startIn:'downloads'})}catch(err){if(err&&err.name==='AbortError')return}}
-      if(window.RGK)RGK.open('all',dir);else openKeep('all');return}
+    if(S.demo){toast('The example game doesn’t have downloads.');return}
+    if(!isOrg()&&k!=='gallery'&&(!keepsOpen()||(k==='book'&&!seasonCfg().bookShared)||k==='all'||k==='log')){toast('Keepsakes unlock when the game ends.');return}
+    if(k==='all'||k==='gallery'){let dir=null;if(window.showDirectoryPicker&&window.RGK){try{dir=await showDirectoryPicker({id:'rg-keeps',mode:'readwrite',startIn:'downloads'})}catch(err){if(err&&err.name==='AbortError')return}}
+      if(window.RGK)RGK.open(k,dir);else openKeep(k);return}
     openKeep(k);return}
   if(el=t.closest('[data-final]')){const k=el.dataset.final;
     if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}

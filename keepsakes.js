@@ -589,59 +589,75 @@ class Zip {
     return new Blob([...this.parts, ...cd, e.buffer], { type: 'application/zip' });
   }
 }
-// Every photo and video, named in steal order, plus the poster and the steal log.
-function fileList(S_) {
+// Photos and videos, named in steal order: Steals/…, Feed/…, Gallery/… (and Family photos for the organizer).
+function fileList(S_, { family = false } = {}) {
   const out = [], used = new Set();
   const uniq = (dir, base, ext) => { let n = 1, nm = `${base}.${ext}`; while (used.has(dir + '/' + nm)) nm = `${base} (${++n}).${ext}`; used.add(dir + '/' + nm); return nm; };
-  const vis = new Set(S_.C.vis.map(e => e.id));
-  const sm = D().media.filter(m => m.stealId && vis.has(m.stealId)).map(m => ({ m, e: stealOf(m) })).filter(x => x.e)
-    .sort((a, b) => String(a.e.at).localeCompare(String(b.e.at)) || String(a.m.at).localeCompare(String(b.m.at)));
-  sm.forEach(({ m, e }) => {
-    const n = S_.C.num.get(e.id), base = clean(e.kind === 'start' ? `00 ${stealWho(e)} – ${md(e.at)}` : `Steal ${pad2(n)} – ${stealWho(e)} – ${md(e.at)}`);
-    out.push({ dir: 'Steals', name: uniq('Steals', base, extOf(m.assetId)), path: m.assetId, at: m.at });
-  });
-  const postIds = new Set(S_.posts.map(p => p.id));
-  D().media.filter(m => m.postId && postIds.has(m.postId)).sort((a, b) => String(a.at).localeCompare(String(b.at))).forEach(m => {
-    const p = postOf(m), base = clean(`${mdPad(m.at)} – ${short(p?.byHome || m.byHome)}${p?.text ? ' – ' + snip(p.text, 40) : ''}`);
-    out.push({ dir: 'Feed', name: uniq('Feed', base, extOf(m.assetId)), path: m.assetId, at: m.at });
-  });
-  D().homes.filter(h => h.photo).forEach(h => out.push({ dir: 'Family photos', name: uniq('Family photos', clean(h.family), extOf(h.photoPath)), url: h.photo, at: null }));
+  const list = S_.media.map(m => ({ m, e: stealOf(m), p: postOf(m) }))
+    .sort((a, b) => String((a.e || a.m).at).localeCompare(String((b.e || b.m).at)) || String(a.m.at).localeCompare(String(b.m.at)));
+  for (const { m, e, p } of list) {
+    if (e) {
+      const n = S_.C.num.get(e.id), base = clean(e.kind === 'start' ? `00 ${stealWho(e)} – ${md(e.at)}` : `Steal ${pad2(n)} – ${stealWho(e)} – ${md(e.at)}`);
+      out.push({ dir: 'Steals', name: uniq('Steals', base, extOf(m.assetId)), path: m.assetId, at: m.at });
+    } else if (p) {
+      const base = clean(`${mdPad(m.at)} – ${short(p.byHome || m.byHome)}${p.text ? ' – ' + snip(p.text, 40) : ''}`);
+      out.push({ dir: 'Feed', name: uniq('Feed', base, extOf(m.assetId)), path: m.assetId, at: m.at });
+    } else {
+      const base = clean(`${mdPad(m.at)} – ${short(m.byHome)}`);
+      out.push({ dir: 'Gallery', name: uniq('Gallery', base, extOf(m.assetId)), path: m.assetId, at: m.at });
+    }
+  }
+  if (family) D().homes.filter(h => h.photo).forEach(h => out.push({ dir: 'Family photos', name: uniq('Family photos', clean(h.family), extOf(h.photoPath)), url: h.photo, at: null }));
   return out;
 }
-async function saveAll(dirHandle, ui) {
-  const S_ = season(), root = `Reindeer Games ${S_.vs}`, files = fileList(S_);
-  const extras = [];
-  try { extras.push(stealLog()); } catch { /* skip */ }
-  ui.msg('Making the poster…');
-  try { extras.push(await poster()); } catch { /* skip */ }
-  const total = files.length + extras.length; let done = 0, failed = 0, firstTries = 0, firstFails = 0;
+const TYPES = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', heic: 'image/heic', heif: 'image/heif', mov: 'video/quicktime', mp4: 'video/mp4', m4v: 'video/x-m4v', webm: 'video/webm' };
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// Saves files into a folder you pick (Chrome or Edge on a computer), to Photos (iPhone), or as zip files.
+async function saveFiles({ root, files, extras = [], dirHandle, ui }) {
+  const total = files.length + extras.length; let done = 0, failed = 0, tries = 0, fails = 0, stop = false;
+  const getBlob = async f => {
+    const b = f.url ? await fetchBlob(f.url) : await pathBlob(f.path);
+    if (!f.url) { tries++; if (!b) fails++; }
+    if (tries >= 4 && fails === tries) { stop = true; throw new Error('cors'); }
+    return b;
+  };
   ui.prog(0, total);
-  const getBlob = f => f.url ? fetchBlob(f.url) : pathBlob(f.path);
   if (dirHandle) {
     const top = await dirHandle.getDirectoryHandle(root, { create: true }), subs = {};
     const write = async (dir, name, blob) => { const d = dir ? (subs[dir] || (subs[dir] = await top.getDirectoryHandle(dir, { create: true }))) : top; const fh = await d.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(blob); await w.close(); };
     for (const x of extras) { await write('', x.name, x.blob); ui.prog(++done, total); }
-    let i = 0, stop = false;
-    const worker = async () => {
-      while (i < files.length && !stop) {
-        const f = files[i++]; const b = await getBlob(f);
-        if (!f.url) { firstTries++; if (!b) firstFails++; }
-        if (firstTries >= 4 && firstFails === firstTries) { stop = true; throw new Error('cors'); }
-        if (b) await write(f.dir, f.name, b); else failed++;
-        ui.prog(++done, total);
-      }
-    };
+    let i = 0;
+    const worker = async () => { while (i < files.length && !stop) { const f = files[i++], b = await getBlob(f); if (b) await write(f.dir, f.name, b); else failed++; ui.prog(++done, total); } };
     await Promise.all([worker(), worker(), worker()]);
     return { done: done - failed, failed, where: `the “${root}” folder` };
   }
-  // No folder access (Safari, phones): zip files, split into parts so no single download is huge.
+  if (isIOS && canShareFiles()) {
+    // iPhone: hand them to the share sheet in batches, where "Save" puts them in Photos.
+    // Each batch needs its own tap, because a share can only start from a tap.
+    let i = 0, saved = 0;
+    while (i < files.length) {
+      const batch = []; let size = 0; const from = i + 1;
+      while (i < files.length && batch.length < 40 && size < 250 * 1048576) {
+        const f = files[i++], b = await getBlob(f); ui.prog(++done, total);
+        if (!b) { failed++; continue; }
+        batch.push(new File([b], f.name, { type: b.type || TYPES[extOf(f.name)] || 'application/octet-stream' })); size += b.size;
+      }
+      if (!batch.length) continue;
+      for (;;) {
+        const how = await ui.tap(`Save ${batch.length} to Photos`, `${from === 1 && i >= files.length ? 'All ready.' : `Ready: ${from}–${i} of ${files.length}.`} In the menu that opens, tap <b>Save</b> (Save Images or Save Items).`, () => navigator.share({ files: batch }));
+        if (how === 'ok') { saved += batch.length; break; }
+        if (how === 'stop') return { done: saved, failed, where: 'your Photos', stopped: true };
+        if (how === 'fail') { failed += batch.length; break; }
+      }
+    }
+    return { done: saved, failed, where: 'your Photos', photos: true };
+  }
+  // Anywhere else: zip files, split into parts so no single download is huge.
   const LIMIT = (isPhone ? 200 : 450) * 1024 * 1024; let zip = new Zip(), part = 1, parts = 0;
   const flush = async (last) => { if (!zip.dir.length) return; const nm = last && part === 1 ? `${root}.zip` : `${root} (part ${part}).zip`; await deliver(zip.blob(), nm, true); parts++; part++; zip = new Zip(); };
   for (const x of extras) { await zip.add(`${root}/${x.name}`, x.blob); ui.prog(++done, total); }
   for (const f of files) {
     const b = await getBlob(f);
-    if (!f.url) { firstTries++; if (!b) firstFails++; }
-    if (firstTries >= 4 && firstFails === firstTries) throw new Error('cors');
     if (!b) { failed++; ui.prog(++done, total); continue; }
     if (zip.off + b.size > LIMIT && zip.dir.length) await flush(false);
     await zip.add(`${root}/${f.dir}/${f.name}`, b, f.at ? new Date(f.at) : new Date());
@@ -649,6 +665,19 @@ async function saveAll(dirHandle, ui) {
   }
   await flush(true);
   return { done: done - failed, failed, where: parts > 1 ? `${parts} zip files in your Downloads` : 'a zip file in your Downloads' };
+}
+// Organizer: everything, plus the poster and the steal log.
+async function saveAll(dirHandle, ui) {
+  const S_ = season(), extras = [];
+  try { extras.push(stealLog()); } catch { /* skip */ }
+  ui.msg('Making the poster…');
+  try { extras.push(await poster()); } catch { /* skip */ }
+  return saveFiles({ root: `Reindeer Games ${S_.vs}`, files: fileList(S_, { family: true }), extras, dirHandle, ui });
+}
+// Gallery: every photo and video this person can see (the newest steal stays sealed until it's stolen again).
+async function saveGallery(dirHandle, ui) {
+  const S_ = season();
+  return saveFiles({ root: `Reindeer Games ${S_.vs} photos and videos`, files: fileList(S_), dirHandle, ui });
 }
 
 /* ---------- saving and sharing ---------- */
@@ -671,6 +700,18 @@ function busy(title, sub, msg) {
     msg: t => { const el = document.getElementById('kMsg'); if (el) el.textContent = t; },
     prog: (n, total) => { const w = document.getElementById('kProg'); if (!w) return; w.hidden = false; w.firstChild.style.width = Math.round(n / Math.max(1, total) * 100) + '%'; const el = document.getElementById('kMsg'); if (el) el.textContent = `${n} of ${total}…`; },
     open: () => !!document.getElementById('kMsg'),
+    // Shows a button and waits for a tap; act() runs inside the tap (needed for the share sheet).
+    tap: (label, note, act) => new Promise(res => {
+      const box = document.querySelector('#sheet .kbusy'); if (!box) return res('stop');
+      const w = document.createElement('div'); w.className = 'ktap';
+      w.innerHTML = `<p class="small">${note}</p><button class="btn red block" type="button">${esc(label)}</button><button class="linkbtn" type="button">Stop</button>`;
+      box.appendChild(w);
+      const [go, stop] = w.querySelectorAll('button'), spin = box.querySelector('.kspin');
+      if (spin) spin.hidden = true; // waiting on you, not working
+      const done = v => { w.remove(); if (spin) spin.hidden = false; res(v); };
+      go.addEventListener('click', () => { let pr; try { pr = act(); } catch (e) { pr = Promise.reject(e); } Promise.resolve(pr).then(() => done('ok'), e => done(e && e.name === 'AbortError' ? 'again' : 'fail')); go.disabled = true; });
+      stop.addEventListener('click', () => done('stop'));
+    }),
   };
 }
 const photoNote = () => photoFail && isOrg() ? `<p class="small muted">Photos couldn’t be added yet: photo storage downloads (CORS) aren’t turned on.</p>` : '';
@@ -708,17 +749,23 @@ K.open = async (kind, arg) => {
   if (kind === 'book') return run('Photo book', keepTitle(), 'Making the cover…', ui => photoBook((n, t) => ui.msg(`Making page ${n} of ${t}…`)),
     r => ready('Photo book', keepTitle(), r, { btn: 'Save the photo book (PDF)', info: `${r.pages} pages, 8 × 8 in., ${mb(r.blob)}. Print-on-demand sites like Blurb or Lulu take PDF uploads, or print it at home.` }));
   if (kind === 'log') { const r = stealLog(); const how = await deliver(r.blob, r.name, true); if (how === 'downloaded') toast('Saved the steal log to your Downloads'); return; }
-  if (kind === 'all') {
-    const ui = busy('Download everything', keepTitle(), 'Getting the list ready…');
+  if (kind === 'all' || kind === 'gallery') {
+    const t = kind === 'all' ? 'Download everything' : 'Download all', sub = kind === 'all' ? keepTitle() : `${viewSeason()} photos and videos`;
+    const ui = busy(t, sub, 'Getting the list ready…');
     try {
-      const r = await saveAll(arg || null, ui);
-      if (ui.open()) openSheet(`${shTop('Download everything', keepTitle())}<p class="kinfo"><b>Done!</b> Saved ${plural(r.done, 'file')} to ${esc(r.where)}.${r.failed ? ` ${plural(r.failed, 'file')} couldn’t be downloaded.` : ''}</p><button class="btn block" data-close>Close</button>`);
+      const r = await (kind === 'all' ? saveAll : saveGallery)(arg || null, ui);
+      if (!ui.open()) return;
+      const fail = r.failed ? ` ${plural(r.failed, 'file')} couldn’t be downloaded.` : '';
+      const body = r.photos ? `<b>All done!</b> If you tapped Save, they’re in your Photos app.${fail}`
+        : r.stopped ? `Stopped after ${plural(r.done, 'file')}.${fail}`
+        : `<b>Done!</b> Saved ${plural(r.done, 'file')} to ${esc(r.where)}.${fail}`;
+      openSheet(`${shTop(t, sub)}<p class="kinfo">${body}</p><button class="btn block" data-close>Close</button>`);
     } catch (e) {
       console.error(e);
-      if (ui.open()) ui.msg(e && e.message === 'cors' ? 'The photos couldn’t be downloaded. Photo storage downloads (a one-time Google Cloud setting called CORS) need to be turned on first.' : e && e.name === 'AbortError' ? 'Stopped.' : 'Something went wrong. Try again on a computer.');
+      if (ui.open()) ui.msg(e && e.message === 'cors' ? (isOrg() ? 'The photos couldn’t be downloaded. Photo storage downloads (a one-time Google Cloud setting called CORS) need to be turned on first.' : 'The photos couldn’t be downloaded right now. Let the organizer know.') : e && e.name === 'AbortError' ? 'Stopped.' : 'Something went wrong. Try again in a minute.');
     }
   }
 };
 // Exposed for testing.
-K._ = { season, cardStats, fileList, stealLog, poster, seasonCard, photoBook, pdf, Zip, crc32 };
+K._ = { season, cardStats, fileList, stealLog, poster, seasonCard, photoBook, pdf, Zip, crc32, saveFiles };
 })();

@@ -1,13 +1,8 @@
 [
   {
-    "origin": [
-      "https://findrudolph.com",
-      "https://www.findrudolph.com",
-      "https://westwoodeleven.github.io"
-    ],
-    "method": [
-      "GET"
-    ],
+    "origin": ["https://findrudolph.com", "https://www.findrudolph.com", "https://westwoodeleven.github.io"],
+    "method": ["GET", "HEAD"],
+    "responseHeader": ["Content-Type", "Content-Length"],
     "maxAgeSeconds": 3600
   }
 ]

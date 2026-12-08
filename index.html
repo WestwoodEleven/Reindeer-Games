@@ -634,6 +634,21 @@ textarea{min-height:120px;resize:vertical}
 .fsup{display:flex;flex-direction:column;gap:6px;margin-top:10px}.fsup span{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;font-size:0.875rem;text-align:left}
 .fbtns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fbtns .btn:not(.red){background:#fff;color:#2B1A12}.fbtns .linkbtn{color:#fff;opacity:.85}
 .finmini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer}
+.keeps{background:rgba(0,0,0,.22);border-radius:14px;padding:12px;margin-top:12px;text-align:left}
+.keeps .kh{font:600 .75rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-bottom:8px}
+.keeps .kg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.keeps .kg button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:#fff;color:#2B1A12;border:2px solid var(--edge);border-radius:12px;padding:10px;font:inherit;text-align:left;box-shadow:2px 2px 0 var(--edge);cursor:pointer;min-width:0}
+.keeps .kg .e{font-size:24px;line-height:1}.keeps .kg b{font-size:.95rem;line-height:1.15}.keeps .kg small{font-size:.78rem;color:#4E3C31}
+.keeps .kb{display:block;margin-top:8px;font-size:.82rem;opacity:.9}.keeps .linkbtn{color:#fff;margin-top:8px;text-align:left}
+.keeprow{display:flex;gap:8px;margin-top:8px}.keeprow .btn{flex:1}
+.keepbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:6px 0 4px}
+.keepbar .e{font-size:28px;flex:none}.keepbar b{display:block}.keepbar small{opacity:.9}.keepbar u{margin-left:auto;font-weight:700;flex:none;text-decoration:none;background:#fff;color:#2B1A12;border-radius:999px;padding:6px 14px}
+.kprev{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin:6px 0 4px;background:var(--line)}
+.kbusy{display:grid;justify-items:center;gap:12px;padding:28px 6px;text-align:center}.kbusy p{margin:0}
+.kspin{width:42px;height:42px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--nose);animation:kspin 1s linear infinite}@keyframes kspin{to{transform:rotate(360deg)}}
+.kprog{width:100%;height:10px;border-radius:9px;background:var(--nose-soft);border:1.5px solid var(--edge);overflow:hidden}.kprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.kbtns{display:flex;gap:8px;margin-top:10px}.kbtns .btn{flex:1}.kinfo{margin:6px 0}.kmenu{display:grid;gap:8px;margin-top:6px}
+@media (prefers-reduced-motion:reduce){.kspin{animation:none}}
 .finmini .tro{font-size:30px;flex:none}.finmini b{display:block}.finmini small{opacity:.85}.finmini u{margin-left:auto;font-weight:700;flex:none}
 
 #jhStep2 .field small{color:rgba(255,255,255,.85)}
@@ -827,6 +842,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <!-- LEADERS -->
   <section class="view" id="v-leaders" data-view="leaders" hidden>
     <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
+    <div id="keepBar"></div>
     <div class="seg" role="group" aria-label="Leaderboard view"><button type="button" data-lbtab="standings" id="lbStand">Standings</button><button type="button" data-lbtab="sup" id="lbSup">Superlatives</button></div>
     <div class="sb" id="scoreboard"></div>
     <div id="superlatives" class="stack" hidden></div>
@@ -953,6 +969,14 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="row"><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
         <ol class="cases" id="adminEvents"></ol>
       </div>
+      <div class="card stack" id="keepCard">
+        <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
+        <p class="small muted">Families get the poster and their own season card when the game ends. You can preview everything here anytime. Best on a computer.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm" type="button" data-keep="poster">🗺️ Poster</button><button class="btn sm" type="button" data-keep="book">📖 Photo book (PDF)</button><button class="btn sm" type="button" data-keep="log">📒 Steal log</button></div>
+        <div class="row" style="gap:8px;align-items:flex-end"><label class="field" style="flex:1;margin:0;min-width:0"><span>Preview a family’s season card</span><select id="keepFam"></select></label><button class="btn sm" type="button" id="keepCardBtn">✨ Preview</button></div>
+        <div><button class="btn sm primary" type="button" data-keep="all">📦 Download everything</button><p class="small muted" style="margin:6px 0 0" id="keepAllNote"></p></div>
+        <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="keepBook" style="width:22px;height:22px;flex:none"><span>Let every family download the photo book</span></label>
+      </div>
       <div class="card stack" style="border-color:var(--nose)">
         <h3>Reset the game</h3>
         <p class="small muted">Clears this year’s steals, posts, replies, photos and videos, for a fresh start after testing. Families, sign-ins, rules and the join password stay.</p>
@@ -1041,6 +1065,15 @@ function gameEnd(){const c=seasonCfg()||{};return pt(c.end,c.endTime,true)}
 const notStarted=()=>!S.demo&&!isPast()&&!!gameStart()&&Date.now()<gameStart();
 const whenTxt=ms=>{const d=new Date(ms);return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
+// Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
+const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
+let keepsP=null;
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=1';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
+// The first time a family opens the site after the game ends, their season card pops up once.
+function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
+  try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch{return}
+  setTimeout(()=>{if($('#sheetWrap').hidden&&route()==='feed')openKeep('card')},1800)}
 function seasonCfg(y=viewSeason()){const c=D().config;if(S.demo)return c;const m=c.seasons||{};
   if(m[y])return m[y];if(y===curSeason()&&(c.start||c.rules))return{start:c.start,end:c.end,startTime:c.startTime,endTime:c.endTime,rules:c.rules};return{}}
 function allSeasons(){const set=new Set([curSeason(),...Object.keys(S.live.config.seasons||{}),...S.live.events.map(evSeason)]);return[...set].sort((a,b)=>b-a)}
@@ -1245,7 +1278,7 @@ function rStatus(C){
     const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
     const top=Object.entries(took).sort((a,b)=>b[1]-a[1])[0];
     h=`<div class="label">The ${esc(viewSeason())} game · Final</div><b>${fin?`Rudolph finished at ${esc(mid(fam(fin)))}`:'No steals were logged'}</b><p>${C.vis.filter(e=>e.kind==='steal').length} steals logged.${top?` Most steals: ${esc(fam(top[0]))} with ${top[1]}.`:''}</p>`;
-  }else if(C.evs.length&&!C.hidden&&C.last){
+  }else if(!gameOver()&&C.evs.length&&!C.hidden&&C.last){
     const l=C.last,mh=myHome()?.id;
     if(!l.to&&l.kind==='steal')h=`<div class="label">Thief unknown</div><b>Taken from ${esc(mid(fam(l.from)))} ${esc(ago(l.at))}</b><p>Nobody has logged the steal yet. If it was your family, <a href="#log">claim it</a> so it counts.</p>`;
     else if(l.to&&isOrg()&&orgReveal())h=`<div class="label">Organizer view · spoilers on</div><b>Rudolph is at ${esc(mid(fam(l.to)))}</b><p>${hno(homeById(l.to))} · since ${esc(ago(l.at))}. <a href="#admin">Turn off</a></p>`;
@@ -1262,7 +1295,7 @@ const pad=n=>'#'+String(n).padStart(2,'0');
 function mediaFor(id){return D().media.filter(m=>m.stealId===id&&!blocked(m.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}
 function thumbs(id){const ms=mediaFor(id);if(!ms.length)return'';
   return `<div class="thumbs">${ms.slice(0,4).map(m=>m.type==='image'?`<span style="background-image:url('${esc(turl(m)||murl(m))}')"></span>`:`<span>VIDEO</span>`).join('')}${ms.length>4?`<span>+${ms.length-4}</span>`:''}</div>`}
-function claimBtn(e){const mh=myHome();return (!e.to&&e.kind!=='start'&&mh&&mh.id!==e.from&&canWrite()&&!isPast())?`<button class="btn sm red" data-claim="${esc(e.id)}">It was us. Claim it</button>`:''}
+function claimBtn(e){const mh=myHome();return (!e.to&&e.kind!=='start'&&mh&&mh.id!==e.from&&canWrite()&&!isPast()&&!gameOver())?`<button class="btn sm red" data-claim="${esc(e.id)}">It was us. Claim it</button>`:''}
 function rTimeline(C){
   const t=$('#timeline');let h='';
   if(C.hidden)h+=`<li class="case sealed"><div class="case-n">${C.num.get(C.hidden.id)}</div><div><p><b>Sealed.</b> A new steal was logged ${esc(ago(C.hidden.at))}.</p><p class="case-meta">Details unlock when Rudolph is stolen again.</p></div></li>`;
@@ -1278,7 +1311,9 @@ function rTimeline(C){
   {const nh=D().homes.length,ns=C.vis.filter(e=>e.kind==='steal').length;$('#trailCount').textContent=nh?`${nh} ${nh===1?'house':'houses'}${ns?` · ${ns} ${ns===1?'steal':'steals'}`:''}`:''}
 }
 S.lbTab=S.lbTab||'standings';
-function rLeaders(C){const sup=S.lbTab==='sup';$('#lbStand').setAttribute('aria-pressed',!sup);$('#lbSup').setAttribute('aria-pressed',sup);
+function rLeaders(C){
+  $('#keepBar').innerHTML=keepsOpen()?`<button type="button" class="keepbar" data-keep="menu"><span class="e">🎁</span><span><b>${esc(viewSeason())} keepsakes</b><small>Poster${myHome()?' and your season card':''}${seasonCfg().bookShared?', photo book':''}</small></span><u>Open</u></button>`:'';
+  const sup=S.lbTab==='sup';$('#lbStand').setAttribute('aria-pressed',!sup);$('#lbSup').setAttribute('aria-pressed',sup);
   $('#scoreboard').hidden=sup;$('#lbNote').hidden=sup;$('#superlatives').hidden=!sup;if(sup)rSuper(C);else rBoard(C)}
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
@@ -1606,7 +1641,10 @@ function finaleHtml(C){if(!gameOver())return'';
   const wname=!winners.length?'':winners.length===1?fam(winners[0]):winners.length===2?`${fam(winners[0])} & ${mid(fam(winners[1]))}`:`${winners.length} families`;
   const head=!winners.length?'That’s a wrap!':winners.length>2?`It’s a ${winners.length}-way tie!`:`${esc(wname)} win${winners.length===1?'':' together'}!`;
   const finTxt=fin?`Rudolph finished at ${esc(mid(fam(fin)))}’`:'';
-  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>${!winners.length?`The ${esc(viewSeason())} game is over`:winners.length>2?`${winners.length}-way tie for ${esc(viewSeason())}!`:`${esc(wname)} win ${esc(viewSeason())}!`}</b><small>${topN?`${topN} steal${topN===1?'':'s'}`:''}${topN&&finTxt?' · ':''}${finTxt}</small></span><u>Open</u></button>`;
+  const kc=myHome()?`<button type="button" data-keep="card"><span class="e">✨</span><b>Your season card</b><small>See it &amp; share</small></button>`:`<button type="button" data-keep="menu"><span class="e">🎁</span><b>All keepsakes</b><small>Poster and more</small></button>`;
+  const keeps=`<div class="keeps"><div class="kh">🎁 Your ${esc(viewSeason())} keepsakes</div><div class="kg"><button type="button" data-keep="poster"><span class="e">🗺️</span><b>Rudolph’s Journey poster</b><small>Download to print</small></button>${kc}</div>${seasonCfg().bookShared?`<button type="button" class="linkbtn" data-keep="book">📖 Download the photo book (PDF)</button>`:''}<span class="kb">Also on the Leaderboard page, all year.</span></div>`;
+  const keepRow=`<div class="keeprow"><button type="button" class="btn sm" data-keep="poster">🗺️ Poster</button>${myHome()?`<button type="button" class="btn sm" data-keep="card">✨ Season card</button>`:''}</div>`;
+  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>${!winners.length?`The ${esc(viewSeason())} game is over`:winners.length>2?`${winners.length}-way tie for ${esc(viewSeason())}!`:`${esc(wname)} win ${esc(viewSeason())}!`}</b><small>${topN?`${topN} steal${topN===1?'':'s'}`:''}${topN&&finTxt?' · ':''}${finTxt}</small></span><u>Open</u></button>${keepRow}`;
   const medal=['🥇','🥈','🥉'],podium=rank.slice(0,3);
   const order=podium.length===3?[podium[1],podium[0],podium[2]]:podium;
   const place=n=>rank.findIndex(r=>r[1]===n);
@@ -1616,7 +1654,7 @@ function finaleHtml(C){if(!gameOver())return'';
     <div class="fs">${topN?`${topN} steal${topN===1?'':'s'} · `:''}${total} steal${total===1?'':'s'} in all</div>${pod}
     ${fin?`<div class="frf">🦌 ${finTxt}</div>`:''}
     ${sup.length?`<div class="fsup">${sup.map(x=>`<span>${x.em} ${esc((x.title||'').replace(/^Most likely to /,'').replace(/^./,c=>c.toUpperCase()))}: ${esc(x.label||x.ids.map(i=>fam(i)).join(' & '))}</span>`).join('')}</div>`:''}
-    <div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See all superlatives</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
+    ${keeps}<div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See all superlatives</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
 function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -1888,6 +1926,14 @@ function fitRules(){const el=$('#setRules');if(!el||!el.offsetParent)return;cons
   el.style.height='auto';el.style.height=Math.min(el.scrollHeight+4,cap)+'px';if(scrollY!==y)scrollTo(0,y)}
 function rAdmin(C){
   {const t=$('#revealToggle');if(t)t.checked=orgReveal()}
+  if(isOrg()&&!S.demo){loadKeeps().catch(()=>{});
+    const sel=$('#keepFam'),cur=sel.value,hs=sortHomes(D().homes),sig=hs.map(h=>h.id+h.family).join('|');
+    if(sel.dataset.sig!==sig){sel.dataset.sig=sig;sel.innerHTML=hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:(myHome()?.id||hs[0]?.id||'')}
+    $('#keepCardBtn').disabled=!hs.length;
+    $('#keepState').textContent=keepsOpen()?'Unlocked for everyone':'Unlocks at game over';
+    const vsK=viewSeason(),nMedia=D().media.filter(m=>String(m.season||yearOf(m.at))===vsK).length;
+    $('#keepAllNote').textContent=`${nMedia} photos & videos, named in steal order, plus the poster and steal log. ${window.showDirectoryPicker?'Saves into a folder you pick.':'Downloads as zip files.'}`;
+    $('#keepBook').checked=!!seasonCfg().bookShared}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
   const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
@@ -1928,7 +1974,7 @@ function renderNow(){
   if(v==='homes'){rTimeline(C);rHomes();drawTrail()}
   if(v==='leaders')rLeaders(C);
   if(v==='log')rLog();
-  if(v==='feed'){rStatus(C);rFeed(C)}
+  if(v==='feed'){rStatus(C);rFeed(C);maybeKeepCard()}
   if(v==='gallery')rGallery(C);
   if(v==='rules')rRules();
   if(v==='admin')rAdmin(C);
@@ -2441,6 +2487,11 @@ document.addEventListener('click',async e=>{
     return}
   if(el=t.closest('[data-listall]')){const k=el.dataset.listall;if(k.startsWith('homes'))S.homesAll=k==='homes';else S.tlAll=k==='steals';renderNow();return}
   if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
+  if(el=t.closest('[data-keep]')){const k=el.dataset.keep;
+    if(!isOrg()&&(!keepsOpen()||(k==='book'&&!seasonCfg().bookShared)||k==='all'||k==='log')){toast('Keepsakes unlock when the game ends.');return}
+    if(k==='all'){let dir=null;if(window.showDirectoryPicker&&window.RGK){try{dir=await showDirectoryPicker({id:'rg-keeps',mode:'readwrite',startIn:'downloads'})}catch(err){if(err&&err.name==='AbortError')return}}
+      if(window.RGK)RGK.open('all',dir);else openKeep('all');return}
+    openKeep(k);return}
   if(el=t.closest('[data-final]')){const k=el.dataset.final;
     if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}
     if(k==='slides'){S.galMedia=galleryList(compute());openSlideshow();return}
@@ -2612,9 +2663,12 @@ $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Ad
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
 ['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 
+$('#keepCardBtn').addEventListener('click',()=>{const id=$('#keepFam').value;if(id)openKeep('card',id)});
+$('#keepBook').addEventListener('change',async e=>{const on=e.target.checked,vs=viewSeason();
+  if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{bookShared:on}}},{merge:true}),on?'Families can download the photo book':'The photo book is organizer-only again'))e.target.checked=!on});
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();
   const cfg=S.live.config,vs=viewSeason();
-  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{start:$('#setStart').value||null,end:$('#setEnd').value||null,startTime:$('#setStartTime').value||null,endTime:$('#setEndTime').value||null,rules:$('#setRules').value}}};
+  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{...((cfg.seasons||{})[vs]||{}),start:$('#setStart').value||null,end:$('#setEnd').value||null,startTime:$('#setStartTime').value||null,endTime:$('#setEndTime').value||null,rules:$('#setRules').value}}};
   if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
 
 /* ---------- example game (in memory only) ---------- */

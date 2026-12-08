@@ -938,7 +938,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
           <label class="field"><span>End date</span><input type="date" id="setEnd"></label>
           <label class="field"><span>End time</span><input type="time" id="setEndTime"></label>
         </div>
-        <p class="small muted" style="margin-top:-6px">Pacific time. Leave a time blank to start at 12:00 AM or end at 11:59 PM. Before the start, neighbors can read the rules but can’t log steals.</p>
+        <p class="small muted" style="margin-top:-6px">Pacific time. Leave a time blank to start at 12:00 AM or end at 11:59 PM. Before the start, neighbors can read the rules but can’t log steals. Everyone gets a “Let the games begin” alert at the start time and a “Game over” alert at the end time.</p>
         <div class="field"><span>Rudolph’s starting house</span><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><span id="startHomeTxt" class="muted">Not set yet</span><button class="btn sm" id="setStartHome" type="button">Choose</button></div></div>
         <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Scroll inside the box to see all the rules. Edit them however you like.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
@@ -1802,7 +1802,9 @@ function rFeed(C){
   const fam=h=>h?esc(h.family):'The organizer';
   S.feedLimit=S.feedLimit||25;const more=items.length-S.feedLimit;
   const rItem=it=>{
-    if(it.k==='sealed'&&it.e.kind==='start'){const e=it.e;return `<div class="falert knit"><span class="fic">★</span><div><b>Let the games begin! Rudolph is on the loose!</b><small>${esc(ago(e.at))} · Find him and steal him.</small></div></div>`}
+    if(it.k==='sealed'&&it.e.kind==='start'){const e=it.e,go=Math.max(Date.parse(e.at)||0,gameStart()||0);
+      if(Date.now()<go)return `<div class="falert knit"><span class="fic">★</span><div><b>Get ready! The game starts ${esc(whenTxt(go))}</b><small>Rudolph is waiting at his starting house. Everyone gets an alert when the game begins.</small></div></div>`;
+      return `<div class="falert knit"><span class="fic">★</span><div><b>Let the games begin! Rudolph is on the loose!</b><small>${esc(ago(e.at))} · Find him and steal him.</small></div></div>`}
     if(it.k==='sealed'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><span class="fwho-n"><span class="sbadge">${sn.get(e.id)||'!'}</span><b>Steal ${sn.get(e.id)||''}</b></span><span>${esc(ago(e.at))}</span></div>
       <p class="sl">${e.from?`Rudolph was taken from ${mid(fam(homeById(e.from)))}`:'Rudolph was stolen'}</p><p class="sn">Who has him now? Go look.</p>
       ${e.from&&e.from===myHome()?.id&&S.assets&&canWrite()?`<button class="linkbtn" data-ev="${esc(e.id)}" style="color:#fff;padding:0;align-self:flex-start">Add your photos or videos</button>`:''}

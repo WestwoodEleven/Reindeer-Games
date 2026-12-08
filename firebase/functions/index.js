@@ -52,11 +52,59 @@ async function sendAll({ title, body, exceptUid, link, onlyUids, kind }) {
   }
 }
 
+/* ---------- game clock ---------- */
+// Game times are Pacific. With no time set, the game starts at 12:00 AM on the start date and ends at 11:59 PM on the end date.
+const ptTime = (date, time, end) => {
+  if (!date) return null;
+  const hm = /^\d\d:\d\d$/.test(time || '') ? time : (end ? '23:59' : '00:00');
+  const t = Date.parse(`${date}T${hm}:${end ? '59.999' : '00'}-08:00`);
+  return isNaN(t) ? null : t;
+};
+// The game year: January still counts as the previous December's game.
+const yearOf = iso => { const d = new Date(iso || Date.now()); return String(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear()); };
+const seasonOf = e => String(e.season ?? yearOf(e.at));
+// Only announce a start or end that just happened, so an old date (or a date typed in the past) never sends a stale alert.
+const FRESH = 12 * 60 * 60 * 1000;
+
+async function gameConfig() {
+  const d = await db.doc('config/game').get();
+  if (!d.exists) return null;
+  const c = d.data() || {};
+  const season = String(c.current || new Date().getFullYear());
+  const sc = (c.seasons || {})[season] || (c.start || c.end ? { start: c.start, end: c.end, startTime: c.startTime, endTime: c.endTime } : {});
+  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: ptTime(sc.end, sc.endTime, true) };
+}
+
+// The game kicks off at the organizer's start time, or when Rudolph's starting house is set, whichever is later.
+const kickoffAt = (cfg, start) => Math.max(cfg && cfg.season === seasonOf(start) ? cfg.startAt || 0 : 0, Date.parse(start.at || '') || 0);
+
+async function latestStart(season) {
+  const snap = await db.collection('steals').where('kind', '==', 'start').get();
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+    .filter(e => seasonOf(e) === season)
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)))[0] || null;
+}
+
+// "Let the games begin!" goes out once per starting house. Changing the house later doesn't resend it;
+// resetting the game and choosing a new starting house does.
+async function sendKickoff(season, startId) {
+  const ref = db.doc('config/kickoff');
+  const claimed = await db.runTransaction(async t => {
+    const m = ((await t.get(ref)).data() || {})[season];
+    if (m && m.startId === startId) return false;
+    t.set(ref, { [season]: { startId, sentAt: Date.now() } }, { merge: true });
+    return true;
+  });
+  if (claimed) await sendAll({ title: '🦌 Let the games begin!', body: 'Rudolph is on the loose! Find him and steal him.', link: '#feed', kind: 'steals' });
+}
+
 exports.stealAlert = onDocumentCreated('steals/{id}', async (event) => {
   const s = event.data && event.data.data();
   if (!s) return;
   if (s.kind === 'start') {
-    await sendAll({ title: '🦌 Let the games begin!', body: 'Rudolph is on the loose! Find him and steal him.', link: '#feed', kind: 'steals' });
+    // Chosen ahead of time: the game clock sends the alert at the start time instead.
+    if (Date.now() < kickoffAt(await gameConfig(), s)) return;
+    await sendKickoff(seasonOf(s), event.params.id);
     return;
   }
   if (s.kind !== 'steal') return;
@@ -189,23 +237,39 @@ exports.reportAlert = onDocumentCreated('reports/{id}', async (event) => {
   });
 });
 
-// Game over: the morning after the organizer's end date (9 a.m. Pacific), tell everyone who won
-// and finally reveal where Rudolph finished. Sent once per game.
-exports.gameOverAlert = onSchedule({ schedule: '0 9 * * *', timeZone: 'America/Los_Angeles' }, async () => {
-  const cfgDoc = await db.doc('config/game').get();
-  if (!cfgDoc.exists) return;
-  const cfg = cfgDoc.data() || {};
-  const season = String(cfg.current || new Date().getFullYear());
-  const sc = (cfg.seasons || {})[season] || (cfg.start || cfg.end ? { start: cfg.start, end: cfg.end, endTime: cfg.endTime } : {});
-  if (!sc.end) return;
-  const sent = await db.doc('config/finale').get();
-  if (sent.exists && sent.data()[season]) return;
-  const endAt = Date.parse(sc.end + 'T' + (/^\d\d:\d\d$/.test(sc.endTime || '') ? sc.endTime : '23:59') + ':59.999-08:00');
-  if (isNaN(endAt) || Date.now() <= endAt) return;
-  const yearOf = iso => { const d = new Date(iso || Date.now()); return String(d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear()); };
+// The game clock: every minute, check whether the game just started or just ended.
+// At the start time it sends "Let the games begin!". At the end time it tells everyone who won
+// and finally reveals where Rudolph finished. Each is sent once.
+// (Still named gameOverAlert so redeploying updates it instead of asking to delete a function.)
+exports.gameOverAlert = onSchedule({ schedule: '* * * * *', timeZone: 'America/Los_Angeles' }, async () => {
+  const cfg = await gameConfig();
+  if (!cfg) return;
+  await kickoffCheck(cfg);
+  await finaleCheck(cfg);
+});
+
+async function kickoffCheck(cfg) {
+  if (cfg.startAt && Date.now() < cfg.startAt) return; // not time yet
+  const st = await latestStart(cfg.season);
+  if (!st) return;
+  const at = kickoffAt(cfg, st);
+  if (Date.now() >= at && Date.now() - at <= FRESH) await sendKickoff(cfg.season, st.id);
+}
+
+async function finaleCheck({ season, endAt }) {
+  if (!endAt || Date.now() <= endAt || Date.now() - endAt > FRESH) return;
+  // Sent once per end time: moving the end time later re-arms it. (Older records are just a send time.)
+  const ref = db.doc('config/finale');
+  const claimed = await db.runTransaction(async t => {
+    const m = ((await t.get(ref)).data() || {})[season];
+    if (m && (typeof m === 'object' ? m.endAt === endAt : m >= endAt)) return false;
+    t.set(ref, { [season]: { endAt, sentAt: Date.now() } }, { merge: true });
+    return true;
+  });
+  if (!claimed) return;
   const snap = await db.collection('steals').get();
   const evs = snap.docs.map(d => d.data())
-    .filter(e => String(e.season ?? yearOf(e.at)) === season && (e.kind === 'start' || Date.parse(e.at) <= endAt))
+    .filter(e => seasonOf(e) === season && (e.kind === 'start' || Date.parse(e.at) <= endAt))
     .sort((a, b) => (b.kind === 'start') - (a.kind === 'start') || String(a.at).localeCompare(String(b.at)));
   // Same as the leaderboard: most steals wins, and equal steals tie.
   const took = {};
@@ -218,12 +282,13 @@ exports.gameOverAlert = onSchedule({ schedule: '0 9 * * *', timeZone: 'America/L
     const top = rank[0][1], ids = rank.filter(r => r[1] === top).map(r => r[0]);
     const names = (await Promise.all(ids.map(familyOf))).map(n => n || 'A family');
     const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1].replace(/^The /, 'the ')}` : `${names.length} families`;
-    body = `${who} win${names.length === 1 ? '' : ' together'} the ${season} Reindeer Games with ${top} steal${top === 1 ? '' : 's'}!`;
+    body = names.length === 1
+      ? `${who} win the ${season} Reindeer Games with ${top} steal${top === 1 ? '' : 's'}!`
+      : `${who} tie for the ${season} Reindeer Games win with ${top} steal${top === 1 ? '' : 's'} each!`;
   } else {
     body = `The ${season} Reindeer Games are over!`;
   }
   const fin = await familyOf(finHome);
   if (fin) body += ` Rudolph finished at ${fin.replace(/^The /, 'the ')}\u2019. Merry Christmas! \ud83c\udf84`;
   await sendAll({ title: '\ud83c\udfc6 Game over!', body, link: '#feed', kind: 'steals' });
-  await db.doc('config/finale').set({ [season]: Date.now() }, { merge: true });
-});
+}

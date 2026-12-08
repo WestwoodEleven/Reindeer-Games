@@ -815,7 +815,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="rbar"><span id="replayProg"></span></div>
         <div class="rctl"><button data-rp="back" aria-label="Previous steal">⏮</button><button data-rp="toggle" id="rpToggle" aria-label="Pause">⏸</button><button data-rp="fwd" aria-label="Next steal">⏭</button><button data-rp="speed" id="rpSpeed" class="wide" aria-label="Playback speed">1×</button><span class="sp"></span><button data-rp="stop" class="wide">Done</button></div>
       </div>
-      <div class="legend"><span><i></i>Logged steal</span><span><i class="dash"></i>Unlogged move</span><span><i class="dot"></i>Last confirmed sighting</span><span><i class="tagkey">153</i>Playing</span></div>
+      <div class="legend"><span><i></i>Logged steal</span><span><i class="dash"></i>Unlogged move</span><span><i class="dot"></i>Last confirmed sighting</span><span><i class="tagkey">#</i>A home that’s playing</span></div>
     </div>
     <div id="joinCta"></div>
     <div class="stack"><div class="row" style="justify-content:space-between"><h2>Who’s Playing?</h2><span class="label" id="homeCount"></span></div>
@@ -1543,7 +1543,7 @@ function mountJoinStep(root){
 function rHomes(){
   const hs=sortHomes(D().homes);$('#homeCount').textContent=hs.length?`${hs.length} ${hs.length>1?'families':'family'}`:'';
   const mh=myHome();
-  $('#joinCta').innerHTML=mh&&!S.demo?`<p class="small muted">Need to change your family name, house number or pin? Ask the organizer.</p>`:(!mh&&!S.demo&&!S.offline&&isOrg())?`<div class="card row" style="justify-content:space-between"><p style="flex:1;min-width:12rem"><b>Playing this year?</b> Add your family and drop a pin on your house.</p><button class="btn red" data-join>Join the game</button></div>`:'';
+  $('#joinCta').innerHTML=mh&&!S.demo?`<p class="small muted">Need to change your family name or house number? Ask the organizer.</p>`:(!mh&&!S.demo&&!S.offline&&isOrg())?`<div class="card row" style="justify-content:space-between"><p style="flex:1;min-width:12rem"><b>Playing this year?</b> Add your family and house number.</p><button class="btn red" data-join>Join the game</button></div>`:'';
   const LIM=8,keep=new Set([mh?.id,selHome].filter(Boolean));
   const vis=S.homesAll||hs.length<=LIM+2?hs:hs.filter((h,k)=>k<LIM||keep.has(h.id));
   const more=hs.length>vis.length?`<li class="lmore"><button class="btn block" data-listall="homes">Show all ${hs.length} families</button></li>`

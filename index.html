@@ -1070,7 +1070,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=2';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=3';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();

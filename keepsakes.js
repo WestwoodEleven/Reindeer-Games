@@ -26,7 +26,7 @@ const mdPad = t => { const d = new Date(t); return d.toLocaleDateString('en-US',
 const longWhen = t => { const d = new Date(t); return d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ' · ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); };
 const listAnd = a => a.length <= 1 ? (a[0] || '') : a.length === 2 ? `${a[0]} and ${a[1]}` : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
 const plural = (n, w, ws = w + 's') => `${n} ${n === 1 ? w : ws}`;
-const hold = ms => { const m = Math.round(ms / 6e4); if (m < 60) return `${m}m`; const h = Math.floor(m / 60); if (h < 24) return `${h}h ${m % 60}m`; return `${Math.floor(h / 24)}d ${h % 24}h`; };
+const hold = ms => { const m = Math.round(ms / 6e4); if (m < 60) return `${m} min`; const h = Math.floor(m / 60); if (h < 24) return m % 60 ? `${h} hr ${m % 60} min` : `${h} hr`; const d = Math.floor(h / 24); return `${d} day${d > 1 ? 's' : ''}${h % 24 ? ` ${h % 24} hr` : ''}`; };
 const clean = s => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim();
 const snip = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s; };
 const extOf = p => { const m = /\.([a-z0-9]{2,5})$/i.exec(p || ''); return m ? m[1].toLowerCase() : 'jpg'; };
@@ -149,9 +149,20 @@ function cover(ctx, img, x, y, w, h) {
   const r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r;
   ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, x, y, w, h);
 }
+// The whole photo, never cropped. Any leftover space gets a soft, blurred copy of the photo behind it.
+function contain(ctx, img, x, y, w, h) {
+  const k = Math.min(w / img.width, h / img.height), dw = img.width * k, dh = img.height * k;
+  if (w - dw < w * 0.04 && h - dh < h * 0.04) { cover(ctx, img, x, y, w, h); return; } // almost the same shape: just fill
+  const t = document.createElement('canvas'), tw = 28, th = Math.max(1, Math.round(28 * h / w)); t.width = tw; t.height = th;
+  const tc = t.getContext('2d'), r2 = Math.max(tw / img.width, th / img.height), sw = tw / r2, sh = th / r2;
+  tc.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, 0, 0, tw, th);
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(t, x, y, w, h);
+  ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(x, y, w, h); ctx.restore();
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
 function photoBox(ctx, img, x, y, w, h, r, border = INK, lw = 8) {
   ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip();
-  if (img) cover(ctx, img, x, y, w, h); else art(ctx, x, y, w, h);
+  if (img) contain(ctx, img, x, y, w, h); else art(ctx, x, y, w, h);
   ctx.restore();
   if (border) { rr(ctx, x, y, w, h, r); ctx.lineWidth = lw; ctx.strokeStyle = border; ctx.stroke(); }
 }
@@ -299,7 +310,7 @@ async function poster() {
   for (let i = 0; i < 4; i++) {
     const x = gx + (i % 2) * (cell.w + 20), y = cy + Math.floor(i / 2) * (cell.h + 20), sh = shots[i];
     if (sh) {
-      ctx.save(); rr(ctx, x, y, cell.w, cell.h, 26); ctx.clip(); ctx.fillStyle = '#fff'; ctx.fillRect(x, y, cell.w, cell.h); cover(ctx, sh.img, x, y, cell.w, cell.h - 64); ctx.restore();
+      ctx.save(); rr(ctx, x, y, cell.w, cell.h, 26); ctx.clip(); ctx.fillStyle = '#fff'; ctx.fillRect(x, y, cell.w, cell.h); contain(ctx, sh.img, x, y, cell.w, cell.h - 64); ctx.restore();
       rr(ctx, x, y, cell.w, cell.h, 26); ctx.lineWidth = 8; ctx.strokeStyle = INK; ctx.stroke();
       fitText(ctx, caption(S_, sh.m), x + 22, y + cell.h - 20, cell.w - 44, 32, s => F.b(s, 700), INK);
     } else {

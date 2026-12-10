@@ -42,15 +42,15 @@ function season() {
   const took = new Map(), lost = new Map();
   steals.forEach(e => { if (e.to) took.set(e.to, (took.get(e.to) || 0) + 1); if (e.from) lost.set(e.from, (lost.get(e.from) || 0) + 1); });
   const rank = [...took].sort((a, b) => b[1] - a[1]);
-  const top = rank.length ? rank[0][1] : 0, winners = rank.filter(r => r[1] === top).map(r => r[0]);
-  const l = C.vis[C.vis.length - 1], fin = l ? (l.to || l.from) : null;
+  // The two big wins: most steals (winners) and final capture (fin), same as the Trophy Room.
+  const W = wins(C), top = W.top, winners = W.most, fin = W.final, finalSet = W.finalSet;
   const media = galleryList(C).slice().reverse(); // oldest first
   const sup = ((supCompute(C) || {}).out) || [];
   const times = C.vis.map(e => +new Date(e.at)).filter(Boolean);
   const gs = gameStart() || (times.length ? Math.min(...times) : Date.now());
   const ge = gameEnd() || (times.length ? Math.max(...times) : Date.now());
   const posts = D().posts.filter(p => !postGone(p.id) && String(p.season || yearOf(p.at)) === vs);
-  return { C, vs, steals, start, took, lost, rank, top, winners, fin, media, sup, gs, ge, posts, homes: D().homes };
+  return { C, vs, steals, start, took, lost, rank, top, winners, fin, finalSet, media, sup, gs, ge, posts, homes: D().homes };
 }
 function datesTxt(S_) {
   const a = new Date(S_.gs), b = new Date(S_.ge), mon = d => d.toLocaleDateString('en-US', { month: 'short' });
@@ -289,20 +289,18 @@ async function poster() {
   box(ctx, mb.x, mb.y, mb.w, mb.h, 44, '#fff', null, 0, 16);
   await drawMap(ctx, mb, { C: S_.C, start: S_.start?.to, fin: S_.fin, r: 44 });
   rr(ctx, mb.x, mb.y, mb.w, mb.h, 44); ctx.lineWidth = 12; ctx.strokeStyle = INK; ctx.stroke();
-  // champions
+  // the two big wins
   const cy = 2760, cw = 1140, chh = 640;
   box(ctx, 108, cy, cw, chh, 40, GRN, INK, 10, 12);
-  text(ctx, '🏆 CHAMPIONS', 160, cy + 92, F.m(44), 'rgba(255,255,255,.92)');
-  const champ = champsTxt(S_) || 'Nobody yet';
-  fitText(ctx, champ.toUpperCase(), 160, cy + 210, cw - 104, 96, F.d, '#fff');
-  const distinct = S_.winners.length === 1 ? new Set(S_.steals.filter(e => e.to === S_.winners[0] && e.from).map(e => e.from)).size : 0;
-  const sub = S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : distinct > 1 ? `, from ${word(distinct)} different families` : ''}` : 'No steals were logged';
-  fitText(ctx, sub, 160, cy + 290, cw - 104, 50, s => F.b(s, 700), '#fff');
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(160, cy + 335, cw - 104, 4);
-  let ly = cy + 412;
-  for (const s of standLines(S_, 2)) { text(ctx, s.txt, 160, ly, F.b(46, 500), '#fff'); text(ctx, String(s.c), 108 + cw - 52, ly, F.d(46), '#fff', 'right'); ly += 66; }
-  const sf = [S_.start?.to ? `★ Started: ${short(S_.start.to)}` : '', S_.fin ? `🦌 Finished: ${short(S_.fin)}` : ''].filter(Boolean).join('   ·   ');
-  if (sf) fitText(ctx, sf, 160, cy + chh - 52, cw - 104, 42, s => F.b(s, 700), '#CFE7D6');
+  text(ctx, `🏆 ${S_.vs} WINNERS`, 160, cy + 84, F.m(44), 'rgba(255,255,255,.92)');
+  text(ctx, 'MOST STEALS', 160, cy + 158, F.m(34), '#CFE7D6');
+  fitText(ctx, (champsTxt(S_) || 'Nobody').toUpperCase(), 160, cy + 246, cw - 104, 84, F.d, '#fff');
+  fitText(ctx, S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged', 160, cy + 304, cw - 104, 42, s => F.b(s, 700), '#fff');
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(160, cy + 340, cw - 104, 4);
+  text(ctx, 'FINAL CAPTURE', 160, cy + 412, F.m(34), '#CFE7D6');
+  fitText(ctx, (S_.fin ? famN(S_.fin) : 'Nobody').toUpperCase(), 160, cy + 500, cw - 104, 84, F.d, '#fff');
+  fitText(ctx, S_.fin ? (S_.finalSet ? 'Had Rudolph at the end' : 'Rudolph finished here') : 'Rudolph never moved', 160, cy + 558, cw - 104, 42, s => F.b(s, 700), '#fff');
+  if (S_.start?.to) fitText(ctx, `★ Rudolph started at ${theN(S_.start.to)}’`, 160, cy + chh - 28, cw - 104, 32, s => F.b(s, 700), '#CFE7D6');
   // four highlight photos (or the numbers, when there aren't enough)
   const gx = 1300, gw = 992, cell = { w: (gw - 20) / 2, h: (chh - 20) / 2 };
   const shots = await loadSome(bestMedia(S_), 4);
@@ -341,7 +339,8 @@ function cardStats(S_, id) {
   const place = 1 + S_.rank.filter(r => r[1] > n).length, tied = S_.rank.filter(r => r[1] === n && r[0] !== id).length;
   return {
     n, nums, fromFams, byFams, robbed: robbed.length, best, place, tied,
-    champ: S_.top > 0 && S_.winners.includes(id),
+    most: S_.top > 0 && S_.winners.includes(id), final: !!S_.fin && S_.fin === id,
+    get champ() { return this.most || this.final; },
     started: S_.start?.to === id, finished: S_.fin === id,
     sup: S_.sup.find(x => (x.ids || []).includes(id)) || null,
     shared: S_.media.filter(m => m.byHome === id).length,
@@ -361,10 +360,10 @@ async function seasonCard(id) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); dots(ctx, W, H, 44, 2.6, 'rgba(255,255,255,.07)');
   await logo(ctx, 64, 64, 76);
   text(ctx, `YOUR ${S_.vs} REINDEER GAMES`, 164, 114, F.m(30), 'rgba(255,255,255,.95)');
-  const kick = st.champ ? `🏆 ${S_.vs} ${S_.winners.length > 1 ? 'Co-champions' : 'Champions'}` : 'Your season, by the numbers';
+  const kick = st.most && st.final ? `🏆🏁 ${S_.vs} double winner!` : st.most ? `🏆 ${S_.vs} winner: Most steals` : st.final ? `🏁 ${S_.vs} winner: Final capture` : 'Your season, by the numbers';
   text(ctx, kick, 64, 238, F.b(40, 700), 'rgba(255,255,255,.92)');
   fitText(ctx, famN(id).toUpperCase(), 64, 372, W - 128, 124, F.d, '#fff');
-  const pill = st.champ ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
+  const pill = st.final ? 'Rudolph was at your house at the end' : st.most ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
     : st.started ? '★ Rudolph started at your house' : st.finished ? '🦌 Rudolph finished at your house' : '';
   let y0 = 440;
   if (pill) { ctx.font = F.b(34, 700); const pw = Math.min(W - 128, ctx.measureText(pill).width + 56); box(ctx, 64, 410, pw, 70, 35, CREAM); fitText(ctx, pill, 92, 457, pw - 56, 34, s => F.b(s, 700), INK); y0 = 520; }
@@ -418,9 +417,15 @@ function bookSeason(ctx, S_) {
   text(ctx, `THE ${S_.vs} SEASON`, PG / 2, 300, F.d(120), RED, 'center');
   text(ctx, `EMERALD BAY · ${datesTxt(S_).toUpperCase()}`, PG / 2, 390, F.m(50, 500), MUTED, 'center');
   box(ctx, M, 470, PG - 2 * M, 400, 50, GRN, INK, 10, 12);
-  text(ctx, '🏆 CHAMPIONS', PG / 2, 570, F.m(50), 'rgba(255,255,255,.92)', 'center');
-  fitText(ctx, (champsTxt(S_) || 'Nobody yet').toUpperCase(), PG / 2, 720, PG - 2 * M - 120, 130, F.d, '#fff', 'center');
-  text(ctx, S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged', PG / 2, 810, F.b(60, 700), '#fff', 'center');
+  const half = (PG - 2 * M) / 2;
+  [[`🏆 MOST STEALS`, champsTxt(S_) || 'Nobody', S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged'],
+   [`🏁 FINAL CAPTURE`, S_.fin ? famN(S_.fin) : 'Nobody', S_.fin ? (S_.finalSet ? 'Had Rudolph at the end' : 'Rudolph finished here') : '']].forEach(([k, name, sub], i) => {
+    const cx = M + half * i + half / 2;
+    text(ctx, k, cx, 570, F.m(44), 'rgba(255,255,255,.92)', 'center');
+    fitText(ctx, name.toUpperCase(), cx, 710, half - 100, 96, F.d, '#fff', 'center');
+    if (sub) fitText(ctx, sub, cx, 800, half - 100, 50, s => F.b(s, 700), '#fff', 'center');
+  });
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(PG / 2 - 2, 520, 4, 300);
   // standings (left) and superlatives (right)
   text(ctx, 'STANDINGS', M, 1020, F.d(70), INK);
   let y = 1120; let place = 1;
@@ -440,7 +445,7 @@ function bookSeason(ctx, S_) {
     if (y > 1980) break;
   }
   if (!S_.sup.length) text(ctx, 'Superlatives need at least two steals.', 1290, 1120, F.b(44), MUTED);
-  if (S_.fin) text(ctx, `🦌 Rudolph finished at ${theN(S_.fin)}’`, PG / 2, 2170, F.b(66, 700), INK, 'center');
+  if (S_.start?.to) text(ctx, `★ Rudolph started at ${theN(S_.start.to)}’`, PG / 2, 2170, F.b(60, 700), INK, 'center');
   text(ctx, statsLine(S_), PG / 2, 2270, F.b(48, 500), MUTED, 'center');
 }
 async function bookSteal(ctx, S_, e, gapBefore, pageNo) {
@@ -563,7 +568,7 @@ function stealLog() {
 .sub{color:#4E3C31;margin:4px 0 18px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #DCCCAF;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#4E3C31}
 tr.gap td{color:#4E3C31;font-style:italic}.champ{background:#1D5C3A;color:#fff;border-radius:12px;padding:14px 18px}@media print{body{margin:0}}</style></head><body>
 <h1>Reindeer Games ${e8(S_.vs)}</h1><p class="sub">Emerald Bay · ${e8(datesTxt(S_))} · ${e8(statsLine(S_))}</p>
-<div class="champ"><b>🏆 Champions: ${e8(champsTxt(S_) || 'Nobody yet')}</b>${S_.top ? ` · ${e8(plural(S_.top, 'steal'))}${S_.winners.length > 1 ? ' each' : ''}` : ''}${S_.fin ? `<br>🦌 Rudolph finished at ${e8(theN(S_.fin))}’` : ''}</div>
+<div class="champ"><b>🏆 Most steals: ${e8(champsTxt(S_) || 'Nobody')}</b>${S_.top ? ` · ${e8(plural(S_.top, 'steal'))}${S_.winners.length > 1 ? ' each' : ''}` : ''}<br><b>🏁 Final capture: ${e8(S_.fin ? famN(S_.fin) : 'Nobody')}</b>${S_.fin ? (S_.finalSet ? ' · had Rudolph at the end' : ' · where Rudolph finished') : ''}</div>
 <h2>Standings</h2><table><tr><th>Family</th><th>House</th><th>Steals</th><th>Times robbed</th></tr>${stand}</table>
 ${sup ? `<h2>Superlatives</h2><ul>${sup}</ul>` : ''}
 <h2>Every steal</h2><table><tr><th>#</th><th>When</th><th>What happened</th><th>Note</th></tr>${rows}</table>
@@ -755,7 +760,7 @@ K.open = async (kind, arg) => {
     const id = arg || myHome()?.id;
     if (!id) { toast('Join a family to get a season card.'); return; }
     return run('Your season card', `${famN(id)} · ${viewSeason()}`, 'Adding up your season…', () => seasonCard(id),
-      r => ready('Your season card', `${famN(id)} · ${viewSeason()}`, r, { img: true, btn: canShareFiles() ? 'Share ↗' : 'Download the card', info: 'Every family gets their own card. Find it again on the Leaderboard.' }));
+      r => ready('Your season card', `${famN(id)} · ${viewSeason()}`, r, { img: true, btn: canShareFiles() ? 'Share ↗' : 'Download the card', info: 'Every family gets their own card. Find it again in the Trophy Room.' }));
   }
   if (kind === 'book') return run('Photo book', keepTitle(), 'Making the cover…', ui => photoBook((n, t) => ui.msg(`Making page ${n} of ${t}…`)),
     r => ready('Photo book', keepTitle(), r, { btn: 'Save the photo book (PDF)', info: `${r.pages} pages, 8 × 8 in., ${mb(r.blob)}. Print-on-demand sites like Blurb or Lulu take PDF uploads, or print it at home.` }));

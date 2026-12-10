@@ -72,7 +72,7 @@ async function gameConfig() {
   const c = d.data() || {};
   const season = String(c.current || new Date().getFullYear());
   const sc = (c.seasons || {})[season] || (c.start || c.end ? { start: c.start, end: c.end, startTime: c.startTime, endTime: c.endTime } : {});
-  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: ptTime(sc.end, sc.endTime, true) };
+  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: ptTime(sc.end, sc.endTime, true), finalCapture: sc.finalCapture || null };
 }
 
 // The game kicks off at the organizer's start time, or when Rudolph's starting house is set, whichever is later.
@@ -256,7 +256,7 @@ async function kickoffCheck(cfg) {
   if (Date.now() >= at && Date.now() - at <= FRESH) await sendKickoff(cfg.season, st.id);
 }
 
-async function finaleCheck({ season, endAt }) {
+async function finaleCheck({ season, endAt, finalCapture }) {
   if (!endAt || Date.now() <= endAt || Date.now() - endAt > FRESH) return;
   // Sent once per end time: moving the end time later re-arms it. (Older records are just a send time.)
   const ref = db.doc('config/finale');
@@ -277,18 +277,17 @@ async function finaleCheck({ season, endAt }) {
   const rank = Object.entries(took).sort((a, b) => b[1] - a[1]);
   const last = evs[evs.length - 1];
   const finHome = last ? (last.to || last.from) : null;
-  let body;
+  // The two big wins: most steals (equal steals share it) and final capture (the organizer's pick,
+  // or wherever the last logged steal ended).
+  const parts = [];
   if (rank.length) {
     const top = rank[0][1], ids = rank.filter(r => r[1] === top).map(r => r[0]);
     const names = (await Promise.all(ids.map(familyOf))).map(n => n || 'A family');
     const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1].replace(/^The /, 'the ')}` : `${names.length} families`;
-    body = names.length === 1
-      ? `${who} win the ${season} Reindeer Games with ${top} steal${top === 1 ? '' : 's'}!`
-      : `${who} tie for the ${season} Reindeer Games win with ${top} steal${top === 1 ? '' : 's'} each!`;
-  } else {
-    body = `The ${season} Reindeer Games are over!`;
+    parts.push(`\ud83c\udfc6 Most steals: ${who} (${top})`);
   }
-  const fin = await familyOf(finHome);
-  if (fin) body += ` Rudolph finished at ${fin.replace(/^The /, 'the ')}\u2019. Merry Christmas! \ud83c\udf84`;
+  const fin = await familyOf(finalCapture || finHome);
+  if (fin) parts.push(`\ud83c\udfc1 Final capture: ${fin}`);
+  const body = parts.length ? `${parts.join('. ')}. Merry Christmas! \ud83c\udf84` : `The ${season} Reindeer Games are over! Merry Christmas! \ud83c\udf84`;
   await sendAll({ title: '\ud83c\udfc6 Game over!', body, link: '#feed', kind: 'steals' });
 }

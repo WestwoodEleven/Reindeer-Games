@@ -634,6 +634,18 @@ textarea{min-height:120px;resize:vertical}
 .fsup{display:flex;flex-direction:column;gap:6px;margin-top:10px}.fsup span{background:rgba(255,255,255,.14);border-radius:10px;padding:7px 10px;font-size:0.875rem;text-align:left}
 .fbtns{display:flex;flex-direction:column;gap:8px;margin-top:14px}.fbtns .btn:not(.red){background:#fff;color:#2B1A12}.fbtns .linkbtn{color:#fff;opacity:.85}
 .finmini{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer}
+.trh{display:flex;justify-content:space-between;align-items:baseline;font:600 .78rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:18px 2px 8px}
+.bw{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bwc{background:var(--surface);color:var(--ink);border:2.5px solid var(--edge);border-radius:16px;padding:12px 10px;box-shadow:3px 3px 0 var(--edge);text-align:center;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.bwc .e{font-size:30px;line-height:1}.bwc small{font:600 .68rem var(--f-mono);letter-spacing:.12em;color:var(--muted);margin-top:3px}
+.bwc b{font:400 1.05rem/1.1 var(--f-display);text-transform:uppercase;overflow-wrap:anywhere}.bwc i{font-style:normal;font-size:.8rem;font-weight:700;color:var(--muted)}
+.bwc.tbd{background:repeating-linear-gradient(135deg,var(--surface) 0 10px,var(--bg) 10px 20px);border-style:dashed}.bwc.tbd b{color:var(--nose)}
+.bwc.gold{background:linear-gradient(160deg,#F7D774,#E7B53C);color:#2B1A12}.bwc.gold small,.bwc.gold i{color:#4E3C31}
+.bwc .lead{background:#1D5C3A;color:#fff;border-radius:99px;padding:2px 9px;font-size:.66rem;font-weight:700;letter-spacing:.06em;margin-top:2px}
+.bwc.me{outline:3px solid var(--nose);outline-offset:2px}
+.finale .bw{margin:10px 0 4px}.finale .bwc{box-shadow:2px 2px 0 var(--edge)}
+.bdgs{margin-left:6px;font-size:.95rem;letter-spacing:1px;white-space:nowrap}
+.supc .ru{display:inline-block;margin-top:4px;font-size:.7rem;font-weight:700;background:var(--bg);color:var(--muted);border-radius:99px;padding:1px 8px;width:fit-content}
 .keeps{background:rgba(0,0,0,.22);border-radius:14px;padding:12px;margin-top:12px;text-align:left}
 .keeps .kh{font:600 .75rem var(--f-mono);letter-spacing:.14em;text-transform:uppercase;opacity:.9;margin-bottom:8px}
 .keeps .kg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -843,11 +855,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 
   <!-- LEADERS -->
   <section class="view" id="v-leaders" data-view="leaders" hidden>
-    <div class="row feedhead"><h2>Leaderboard</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
+    <div class="row feedhead"><h2>Trophy Room</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div id="keepBar"></div>
-    <div class="seg" role="group" aria-label="Leaderboard view"><button type="button" data-lbtab="standings" id="lbStand">Standings</button><button type="button" data-lbtab="sup" id="lbSup">Superlatives</button></div>
+    <div id="bigWins"></div>
+    <div class="trh"><span>✨ Superlatives</span><span>one per family</span></div>
+    <div id="superlatives" class="stack"></div>
     <div class="sb" id="scoreboard"></div>
-    <div id="superlatives" class="stack" hidden></div>
     <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once it unseals, so the board never gives away who has Rudolph.</p>
   </section>
 
@@ -971,6 +984,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="row"><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
         <ol class="cases" id="adminEvents"></ol>
       </div>
+      <div class="card stack" id="fcCard">
+        <h3>🏁 Final capture</h3>
+        <p class="small muted">Who has Rudolph when the game ends. Everyone sees “TBD” until the end time, then your pick is revealed as one of the two big wins. Leave it empty to use wherever the last logged steal ended.</p>
+        <label class="field" style="margin:0"><span>Family</span><select id="fcFam"></select></label>
+        <p class="small muted" id="fcNote" style="margin:0"></p>
+      </div>
       <div class="card stack" id="keepCard">
         <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
         <p class="small muted">Families get the poster and their own season card when the game ends. You can preview everything here anytime. Best on a computer.</p>
@@ -994,7 +1013,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <a href="#feed" data-tab="feed"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>Home</a>
     <a href="#homes" data-tab="homes"><svg viewBox="0 0 24 24"><path d="M3 6.5 9 4l6 2.5 6-2.5v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg>Map</a>
     <a href="#log" data-tab="log" class="log"><span class="b"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>Log a steal</a>
-    <a href="#leaders" data-tab="leaders"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M9 20h6"/></svg>Leaders</a>
+    <a href="#leaders" data-tab="leaders"><svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M9 20h6"/></svg>Trophies</a>
     <a href="#gallery" data-tab="gallery"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5.5-5 4 3.5L16 14l4 3.5"/></svg>Gallery</a>
   </div>
 </nav>
@@ -1070,7 +1089,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=4';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=5';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1312,11 +1331,14 @@ function rTimeline(C){
   t.innerHTML=h||`<li class="empty"><h3>No steals yet</h3><p>Every capture shows up here as a numbered case.</p></li>`;
   {const nh=D().homes.length,ns=C.vis.filter(e=>e.kind==='steal').length;$('#trailCount').textContent=nh?`${nh} ${nh===1?'house':'houses'}${ns?` · ${ns} ${ns===1?'steal':'steals'}`:''}`:''}
 }
-S.lbTab=S.lbTab||'standings';
 function rLeaders(C){
   $('#keepBar').innerHTML=keepsOpen()?`<button type="button" class="keepbar" data-keep="menu"><span class="e">🎁</span><span><b>${esc(viewSeason())} keepsakes</b><small>Poster${myHome()?' and your season card':''}${seasonCfg().bookShared?', photo book':''}</small></span><u>Open</u></button>`:'';
-  const sup=S.lbTab==='sup';$('#lbStand').setAttribute('aria-pressed',!sup);$('#lbSup').setAttribute('aria-pressed',sup);
-  $('#scoreboard').hidden=sup;$('#lbNote').hidden=sup;$('#superlatives').hidden=!sup;if(sup)rSuper(C);else rBoard(C)}
+  $('#bigWins').innerHTML=bigWinsHtml(C);
+  // Award badges next to each family in the steals list.
+  const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
+  if(done){W.most.forEach(id=>give(id,'🏆'));give(W.final,'🏁')}
+  ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
+  S.badges=bd;rSuper(C);rBoard(C)}
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
   const mine=myHome()?.id;
@@ -1349,7 +1371,30 @@ function rBoard(C){
   const meta=[total?plural(total,'steal'):'',day?`day ${day}`:''].filter(Boolean).join(' · ');
   $('#scoreboard').innerHTML=`<div class="sb-top"><span>Steals</span><b>${meta||(isPast()?'Final':'Ready to go')}</b></div><div class="sb-lead">${lead}</div>
     ${hs.length?`<ol>${hs.map((x,k)=>{const you=x.h.id===mine;const rc=!x.t?'n':x.r===1?'g':x.r===2?'s':x.r===3?'b':'';
-      return `<li class="${k%2?'r':'gr'}${you?' me':''}"><span class="rk ${rc}">${x.t?x.r:'–'}</span><div class="nm" data-profile="${esc(x.h.id)}" role="button" tabindex="0">${avatar(x.h,'sm')}<b>${esc(x.h.family)}</b>${you?'<span class="you">You</span>':''}<small>${esc(x.h.number)}${x.l?` · stolen from ${x.l}×`:''}</small></div><span class="ct">${x.t}</span></li>`}).join('')}</ol>`:''}`;
+      return `<li class="${k%2?'r':'gr'}${you?' me':''}"><span class="rk ${rc}">${x.t?x.r:'–'}</span><div class="nm" data-profile="${esc(x.h.id)}" role="button" tabindex="0">${avatar(x.h,'sm')}<b>${esc(x.h.family)}</b>${(S.badges||{})[x.h.id]?`<span class="bdgs" aria-label="Awards">${S.badges[x.h.id].join('')}</span>`:''}${you?'<span class="you">You</span>':''}<small>${esc(x.h.number)}${x.l?` · stolen from ${x.l}×`:''}</small></div><span class="ct">${x.t}</span></li>`}).join('')}</ol>`:''}`;
+}
+/* ---------- the two big wins ---------- */
+// Most steals (equal steals share it) and Final capture: the family the organizer enters,
+// or, if nobody was entered, wherever Rudolph's last logged steal ended. Both are revealed at game over.
+function wins(C){
+  const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
+  const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
+  const most=top?rank.filter(r=>r[1]===top).map(r=>r[0]):[];
+  const fc=seasonCfg().finalCapture,set=!!(fc&&homeById(fc));
+  const l=C.vis[C.vis.length-1],last=l?(l.to||l.from):null;
+  return {took,rank,top,most,final:set?fc:last,finalSet:set};
+}
+const shortFam=id=>fam(id).replace(/^The\s+/,'');
+function bigWinsHtml(C,inFinale){
+  const W=wins(C),done=keepsOpen(),end=gameEnd(),mine=myHome()?.id;
+  const names=W.most.length>2?`${W.most.length}-way tie`:W.most.map(shortFam).join(' & ');
+  const ms=W.top?`<b>${esc(names)}</b><i>${W.top} steal${W.top===1?'':'s'}${W.most.length>1?' each':''}</i>${done?'':'<span class="lead">LEADING</span>'}`:`<b>${done?'Nobody':'Nobody yet'}</b><i>${done?'No steals were logged':'The first steal takes the lead'}</i>`;
+  const when=end?new Date(end).toLocaleDateString([],{month:'short',day:'numeric'})+', '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
+  const fc=done?(W.final?`<b>${esc(shortFam(W.final))}</b><i>${W.finalSet?'Had Rudolph at the end':'Rudolph finished here'}</i>`:`<b>Nobody</b><i>Rudolph never moved</i>`)
+    :`<b>TBD</b><i>Whoever has Rudolph at the end${when?' · '+esc(when):''}</i>`;
+  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big wins'}</span><span></span></div>`}
+    <div class="bw"><div class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}</div>
+    <div class="bwc ${done?'gold':'tbd'}${done&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
 }
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
@@ -1368,37 +1413,48 @@ function supCompute(C){
   const famOf=id=>homeById(id)?.family||'Unknown';
   const best=(map,min=1)=>{let top=-Infinity,ids=[];for(const [k,v] of map){if(v>top){top=v;ids=[k]}else if(v===top)ids.push(k)}return top>=min?{ids,v:top}:null};
   const names=ids=>ids.length===1?famOf(ids[0]):ids.length===2?`${famOf(ids[0])} & ${famOf(ids[1])}`:`${famOf(ids[0])} +${ids.length-1} more`;
-  const out=[];const add=(title,em,ids,val,sub)=>out.push({title,em,ids,val,sub});
+  // Each superlative lists its candidates, best first. Families win at most one superlative:
+  // they're handed out in this order, and a family that already has one passes it to the next best.
+  const cands=[];const sup=(title,em,list)=>{if(list.length)cands.push({title,em,list})};
+  const ranked=(map,min=1)=>{const g=new Map();for(const [k,v] of map){if(v<min)continue;if(!g.has(v))g.set(v,[]);g.get(v).push(k)}return [...g].sort((a,b)=>b[0]-a[0]).map(([v,ids])=>({ids,v}))};
   // Strike again: longest run of consecutive days with a steal.
   {const days=new Map();steals.forEach(e=>{if(!e.to)return;if(!days.has(e.to))days.set(e.to,new Set());days.get(e.to).add(dayKey(e.at))});
     const run=new Map();for(const [h,set] of days){const ds=[...set].map(k=>{const [y,m,d]=k.split('-').map(Number);return +new Date(y,m-1,d)}).sort((a,b)=>a-b);
       let b=1,c=1;for(let i=1;i<ds.length;i++){c=Math.round((ds[i]-ds[i-1])/864e5)===1?c+1:1;b=Math.max(b,c)}run.set(h,b)}
-    const r=best(run,2);if(r)add('Most likely to strike again','🔥',r.ids,`${r.v} days`,`Stole Rudolph ${r.v} days in a row`)}
+    sup('Most likely to strike again','🔥',ranked(run,2).map(r=>({ids:r.ids,val:`${r.v} days`,sub:`Stole Rudolph ${r.v} days in a row`})))}
   // Spree: most steals in one day.
   {const per=new Map(),when={};steals.forEach(e=>{if(!e.to)return;const k=e.to+'|'+dayKey(e.at);per.set(k,(per.get(k)||0)+1);when[k]=e.at});
     const fam=new Map(),day={};for(const [k,v] of per){const h=k.split('|')[0];if(v>(fam.get(h)||0)){fam.set(h,v);day[h]=when[k]}}
-    const r=best(fam,2);if(r)add('Most likely to go on a spree','⚡',r.ids,`${r.v} steals`,`All on ${new Date(day[r.ids[0]]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`)}
+    sup('Most likely to go on a spree','⚡',ranked(fam,2).map(r=>({ids:r.ids,val:`${r.v} steals`,sub:`All on ${new Date(day[r.ids[0]]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`})))}
   // Go the distance: longest single steal.
-  {let b=null;steals.forEach(e=>{if(!e.from||!e.to)return;const d=milesBetween(e.from,e.to);if(d!=null&&(!b||d>b.d))b={d,e}});
-    if(b)add('Most likely to go the distance','🗺️',[b.e.to],`${b.d<0.1?Math.round(b.d*5280)+' ft':b.d.toFixed(1)+' mi'}`,`From ${esc(homeById(b.e.from)?.number||'?')} to ${esc(homeById(b.e.to)?.number||'?')}`)}
+  sup('Most likely to go the distance','🗺️',steals.filter(e=>e.from&&e.to).map(e=>({e,d:milesBetween(e.from,e.to)})).filter(x=>x.d!=null).sort((a,b)=>b.d-a.d)
+    .map(({e,d})=>({ids:[e.to],val:d<0.1?Math.round(d*5280)+' ft':d.toFixed(1)+' mi',sub:`From ${esc(homeById(e.from)?.number||'?')} to ${esc(homeById(e.to)?.number||'?')}`})));
   // Feud: the pair with the most steals between them.
-  {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;const k=[e.from,e.to].sort().join('|');m.set(k,(m.get(k)||0)+1)});const r=best(m,2);
-    if(r){const [a,b]=r.ids[0].split('|');out.push({title:'Most likely to feud forever',em:'⚔️',ids:[a,b],label:`${famOf(a).replace(/^The /,'')} vs. ${famOf(b).replace(/^The /,'')}`,val:`${r.v} swaps`,sub:'Back and forth all season'})}}
+  {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;const k=[e.from,e.to].sort().join('|');m.set(k,(m.get(k)||0)+1)});
+    sup('Most likely to feud forever','⚔️',[...m].filter(([,v])=>v>=2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [a,b]=k.split('|');return {ids:[a,b],label:`${famOf(a).replace(/^The /,'')} vs. ${famOf(b).replace(/^The /,'')}`,val:`${v} swaps`,sub:'Back and forth all season'}}))}
   // Get even: took him straight back from the family that just took him.
   {const m=new Map();const st=all.filter(e=>e.kind==='steal');st.forEach((e,i)=>{const pv=st[i-1];if(vis.has(e.id)&&pv&&e.from&&e.to&&pv.from===e.to&&pv.to===e.from)m.set(e.to,(m.get(e.to)||0)+1)});
-    const r=best(m,1);if(r)add('Most likely to get even','😤',r.ids,r.v===1?'Once':`${r.v} times`,'Took him right back')}
+    sup('Most likely to get even','😤',ranked(m,1).map(r=>({ids:r.ids,val:r.v===1?'Once':`${r.v} times`,sub:'Took him right back'})))}
   // Night owl / early bird.
   {const mins=e=>{const d=new Date(e.at);return d.getHours()*60+d.getMinutes()};
-    const owl=steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-720+1440)%1440})).filter(x=>x.k<960).sort((a,b)=>b.k-a.k)[0];
-    if(owl&&owl.k>=540)add('Most likely to be up at 2 AM','🦉',[owl.e.to],tod(owl.e.at),'Latest steal of the game');
-    const bird=steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-240+1440)%1440})).filter(x=>x.k<480).sort((a,b)=>a.k-b.k)[0];
-    if(bird)add('Most likely to beat the sunrise','🐓',[bird.e.to],tod(bird.e.at),'Earliest steal of the game')}
-  // Go viral: most photos and videos shared.
-  {const hid=C.hidden?.id;const m=new Map();(D().media||[]).filter(x=>(!x.stealId||x.stealId!==hid)&&x.byHome&&(x.season?String(x.season)===viewSeason():true)).forEach(x=>m.set(x.byHome,(m.get(x.byHome)||0)+1));
-    const r=best(m,3);if(r)add('Most likely to go viral','📸',r.ids,`${r.v} shots`,'Most photos & videos')}
+    sup('Most likely to be up at 2 AM','🦉',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-720+1440)%1440})).filter(x=>x.k<960&&x.k>=540).sort((a,b)=>b.k-a.k)
+      .map(({e})=>({ids:[e.to],val:tod(e.at),sub:'Latest steal of the game'})));
+    sup('Most likely to beat the sunrise','🐓',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-240+1440)%1440})).filter(x=>x.k<480).sort((a,b)=>a.k-b.k)
+      .map(({e})=>({ids:[e.to],val:tod(e.at),sub:'Earliest steal of the game'})))}
   // Know every neighbor: stole from the most different houses.
   {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;if(!m.has(e.to))m.set(e.to,new Set());m.get(e.to).add(e.from)});
-    const r=best(new Map([...m].map(([k,v])=>[k,v.size])),3);if(r)add('Most likely to know every neighbor','🌍',r.ids,`${r.v} houses`,'Stole from the most homes')}
+    sup('Most likely to know every neighbor','🌍',ranked(new Map([...m].map(([k,v])=>[k,v.size])),3).map(r=>({ids:r.ids,val:`${r.v} houses`,sub:'Stole from the most homes'})))}
+  // Go viral: most photos and videos shared.
+  {const hid=C.hidden?.id;const m=new Map();(D().media||[]).filter(x=>(!x.stealId||x.stealId!==hid)&&x.byHome&&(x.season?String(x.season)===viewSeason():true)).forEach(x=>m.set(x.byHome,(m.get(x.byHome)||0)+1));
+    sup('Most likely to go viral','📸',ranked(m,3).map(r=>({ids:r.ids,val:`${r.v} shots`,sub:'Most photos & videos'})))}
+  const taken=new Set(),out=[];
+  for(const c of cands){
+    for(let i=0;i<c.list.length;i++){const x=c.list[i];
+      // A tie shares the award; anyone in the tie who already has one passes.
+      const ids=x.label?(x.ids.some(id=>taken.has(id))?[]:x.ids):x.ids.filter(id=>!taken.has(id));
+      if(!ids.length)continue;ids.forEach(id=>taken.add(id));
+      out.push({title:c.title,em:c.em,ids,label:x.label,val:x.val,sub:x.sub,next:i>0});break}
+  }
   // Totals.
   const houses=new Set(all.filter(e=>vis.has(e.id)&&e.to).map(e=>e.to)).size;
   const miles=steals.reduce((t,e)=>t+(e.from&&e.to?(milesBetween(e.from,e.to)||0):0),0);
@@ -1410,8 +1466,8 @@ function rSuper(C){
   if(!R){el.innerHTML=`<div class="card emptyc"><h3>Superlatives are coming</h3><p>Once a few steals are logged, the neighborhood’s yearbook awards show up here.</p></div>`;return}
   const {steals,out,houses,miles,avg,names}=R;
   el.innerHTML=`<div class="totals"><div><b>${steals.length}</b><i>steals</i></div><div><b>${houses}</b><i>houses</i></div><div><b>${miles.toFixed(1)}</b><i>miles</i></div><div><b>${avg?durTxt(avg).split(' ')[0]:'–'}</b><i>avg stay</i></div></div>
-    <div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small></div>`}).join('')}</div>
-    <p class="small muted" style="text-align:center;margin:0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`;
+    <div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a superlative">Next best</span>':''}</div>`}).join('')}</div>
+    <p class="small muted" style="text-align:center;margin:0">One superlative per family: if a family already has one, it goes to the next best (marked “Next best”). The newest steal joins once he moves again.</p>`;
 }
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.
@@ -1627,30 +1683,22 @@ function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
-  // Same as the leaderboard: most steals wins, and equal steals tie.
-  const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
-  const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]);const total=C.vis.filter(e=>e.kind==='steal').length;
-  const topN=rank.length?rank[0][1]:0,winners=rank.filter(r=>r[1]===topN).map(r=>r[0]);
-  const l=C.vis[C.vis.length-1],fin=l?(l.to||l.from):null;
+  // The two big wins: most steals and final capture (same as the Trophy Room).
+  const W=wins(C),total=C.vis.filter(e=>e.kind==='steal').length,fin=W.final;
   const key='rg-final-'+viewSeason();
   if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}
-  const wname=!winners.length?'':winners.length===1?fam(winners[0]):winners.length===2?`${fam(winners[0])} & ${mid(fam(winners[1]))}`:`${winners.length} families`;
-  const head=!winners.length?'That’s a wrap!':winners.length>2?`It’s a ${winners.length}-way tie!`:`${esc(wname)} win${winners.length===1?'':' together'}!`;
+  const mostTxt=!W.most.length?'':W.most.length>2?`${W.most.length}-way tie`:W.most.map(shortFam).join(' & ');
   const finTxt=fin?`Rudolph finished at ${esc(mid(fam(fin)))}’`:'';
   const kc=myHome()?`<button type="button" data-keep="card"><span class="e">✨</span><b>Your season card</b><small>See it &amp; share</small></button>`:`<button type="button" data-keep="menu"><span class="e">🎁</span><b>All keepsakes</b><small>Poster and more</small></button>`;
-  const keeps=`<div class="keeps"><div class="kh">🎁 Your ${esc(viewSeason())} keepsakes</div><div class="kg"><button type="button" data-keep="poster"><span class="e">🗺️</span><b>Rudolph’s Journey poster</b><small>Download to print</small></button>${kc}</div>${seasonCfg().bookShared?`<button type="button" class="linkbtn" data-keep="book">📖 Download the photo book (PDF)</button>`:''}<span class="kb">Also on the Leaderboard page, all year.</span></div>`;
+  const keeps=`<div class="keeps"><div class="kh">🎁 Your ${esc(viewSeason())} keepsakes</div><div class="kg"><button type="button" data-keep="poster"><span class="e">🗺️</span><b>Rudolph’s Journey poster</b><small>Download to print</small></button>${kc}</div>${seasonCfg().bookShared?`<button type="button" class="linkbtn" data-keep="book">📖 Download the photo book (PDF)</button>`:''}<span class="kb">Also in the Trophy Room, all year.</span></div>`;
   const keepRow=`<div class="keeprow"><button type="button" class="btn sm" data-keep="poster">🗺️ Poster</button>${myHome()?`<button type="button" class="btn sm" data-keep="card">✨ Season card</button>`:''}</div>`;
-  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>${!winners.length?`The ${esc(viewSeason())} game is over`:winners.length>2?`${winners.length}-way tie for ${esc(viewSeason())}!`:`${esc(wname)} win ${esc(viewSeason())}!`}</b><small>${topN?`${topN} steal${topN===1?'':'s'}`:''}${topN&&finTxt?' · ':''}${finTxt}</small></span><u>Open</u></button>${keepRow}`;
-  const medal=['🥇','🥈','🥉'],podium=rank.slice(0,3);
-  const order=podium.length===3?[podium[1],podium[0],podium[2]]:podium;
-  const place=n=>rank.findIndex(r=>r[1]===n);
-  const pod=podium.length?`<div class="fpod">${order.map(([h,n])=>{const i=place(n);return `<div class="${i===0?'p1':''}">${medal[i]||''}<br>${esc(fam(h))}<b>${n}</b></div>`}).join('')}</div>`:'';
+  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>The ${esc(viewSeason())} game is over!</b><small>${[mostTxt?`🏆 ${esc(mostTxt)}`:'',fin?`🏁 ${esc(shortFam(fin))}`:''].filter(Boolean).join(' · ')||'That’s a wrap'}</small></span><u>Open</u></button>${keepRow}`;
   const sup=((supCompute(C)||{}).out||[]).slice(0,3);
-  return `<div class="finale knit"><div class="fl">The ${esc(viewSeason())} game · Final</div><div class="tro">🏆</div><h3>${head}</h3>
-    <div class="fs">${topN?`${topN} steal${topN===1?'':'s'} · `:''}${total} steal${total===1?'':'s'} in all</div>${pod}
+  return `<div class="finale knit"><div class="fl">The ${esc(viewSeason())} game · Final</div><div class="tro">🏆</div><h3>That’s a wrap!</h3>
+    <div class="fs">${total} steal${total===1?'':'s'} in all · the ${esc(viewSeason())} winners</div>${bigWinsHtml(C,true)}
     ${fin?`<div class="frf">🦌 ${finTxt}</div>`:''}
     ${sup.length?`<div class="fsup">${sup.map(x=>`<span>${x.em} ${esc((x.title||'').replace(/^Most likely to /,'').replace(/^./,c=>c.toUpperCase()))}: ${esc(x.label||x.ids.map(i=>fam(i)).join(' & '))}</span>`).join('')}</div>`:''}
-    ${keeps}<div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See all superlatives</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
+    ${keeps}<div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See the Trophy Room</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
 function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
@@ -1930,7 +1978,12 @@ function rAdmin(C){
     $('#keepState').textContent=keepsOpen()?'Unlocked for everyone':'Unlocks at game over';
     const vsK=viewSeason(),nMedia=D().media.filter(m=>String(m.season||yearOf(m.at))===vsK).length;
     $('#keepAllNote').textContent=`${nMedia} photos & videos, named in steal order, plus the poster and steal log. ${window.showDirectoryPicker?'Saves into a folder you pick.':'Downloads as zip files.'}`;
-    $('#keepBook').checked=!!seasonCfg().bookShared}
+    $('#keepBook').checked=!!seasonCfg().bookShared;
+    {const sel=$('#fcFam'),hs=sortHomes(D().homes),cur=seasonCfg().finalCapture||'',sig=hs.map(h=>h.id+h.family).join('|')+'#'+cur;
+     if(sel.dataset.sig!==sig&&document.activeElement!==sel){sel.dataset.sig=sig;sel.innerHTML=`<option value="">Not entered (last logged steal)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:''}
+     const W=wins(C),end=gameEnd();
+     $('#fcNote').textContent=cur&&homeById(cur)?(keepsOpen()?`Revealed: ${fam(cur)}.`:`Saved. Hidden from everyone until ${end?whenTxt(end):'the game ends'}.`)
+       :W.final?`Right now it would go to ${fam(W.final)}, where the last logged steal ended.`:'No steals logged yet.'}}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
   const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
@@ -2493,7 +2546,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-final]')){const k=el.dataset.final;
     if(k==='full'||k==='mini'){S.finalMode=k;renderNow();scrollTo({top:0,behavior:'smooth'});return}
     if(k==='slides'){S.galMedia=galleryList(compute());openSlideshow();return}
-    if(k==='sup'){S.lbTab='sup';location.hash='#leaders';return}}
+    if(k==='sup'){location.hash='#leaders';return}}
   if(el=t.closest('[data-reactwho]')){openReactWho(el.dataset.reactwho);return}
   if(el=t.closest('[data-votewho]')){openVoteWho(el.dataset.votewho);return}
   if(el=t.closest('[data-vote]')){const [id,i]=el.dataset.vote.split('|');await castVote(id,+i);return}
@@ -2511,7 +2564,6 @@ document.addEventListener('click',async e=>{
   if(t.closest('[data-quickpost]')){openQuickPost();return}
   if(t.closest('[data-totop]')){scrollTo({top:0,behavior:'smooth'});return}
   if(el=t.closest('[data-theme-set]')){setTheme(el.dataset.themeSet);el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
-  if(el=t.closest('[data-lbtab]')){S.lbTab=el.dataset.lbtab;renderNow();return}
   if(el=t.closest('[data-repmenu]')){openReplyMenu(el.dataset.repmenu);return}
   if(el=t.closest('[data-rdel]')){if(!el.dataset.armed){el.dataset.armed=1;el.textContent='Tap again to delete';return}
     await W(()=>col('replies').doc(el.dataset.rdel).delete(),'Reply deleted');return}
@@ -2661,6 +2713,8 @@ $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Ad
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
 ['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 
+$('#fcFam').addEventListener('change',async e=>{const v=e.target.value||null,vs=viewSeason();
+  if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:v}}},{merge:true}),v?`Final capture saved: ${fam(v)}`:'Final capture cleared'))renderNow()});
 $('#keepCardBtn').addEventListener('click',()=>{const id=$('#keepFam').value;if(id)openKeep('card',id)});
 $('#keepBook').addEventListener('change',async e=>{const on=e.target.checked,vs=viewSeason();
   if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{bookShared:on}}},{merge:true}),on?'Families can download the photo book':'The photo book is organizer-only again'))e.target.checked=!on});

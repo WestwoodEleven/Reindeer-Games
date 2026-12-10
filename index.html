@@ -1070,7 +1070,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=3';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=4';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1381,12 +1381,6 @@ function supCompute(C){
   // Go the distance: longest single steal.
   {let b=null;steals.forEach(e=>{if(!e.from||!e.to)return;const d=milesBetween(e.from,e.to);if(d!=null&&(!b||d>b.d))b={d,e}});
     if(b)add('Most likely to go the distance','🗺️',[b.e.to],`${b.d<0.1?Math.round(b.d*5280)+' ft':b.d.toFixed(1)+' mi'}`,`From ${esc(homeById(b.e.from)?.number||'?')} to ${esc(homeById(b.e.to)?.number||'?')}`)}
-  // Never let go / lose him by dinner: longest and shortest finished stays.
-  if(stays.length){const lo=[...stays].sort((a,b)=>b.ms-a.ms)[0],sh=[...stays].sort((a,b)=>a.ms-b.ms)[0];
-    add('Most likely to never let go','🏰',[lo.h],durTxt(lo.ms),'Longest anyone kept him');
-    if(stays.length>1)add('Most likely to lose him by dinner','🥔',[sh.h],durTxt(sh.ms),'Shortest stay of the game')}
-  // Robbed: stolen from the most.
-  {const m=new Map();steals.forEach(e=>{if(e.from)m.set(e.from,(m.get(e.from)||0)+1)});const r=best(m,2);if(r)add('Most likely to be robbed','🎯',r.ids,`Robbed ${r.v}×`,`Sorry, ${mid(names(r.ids))}`)}
   // Feud: the pair with the most steals between them.
   {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;const k=[e.from,e.to].sort().join('|');m.set(k,(m.get(k)||0)+1)});const r=best(m,2);
     if(r){const [a,b]=r.ids[0].split('|');out.push({title:'Most likely to feud forever',em:'⚔️',ids:[a,b],label:`${famOf(a).replace(/^The /,'')} vs. ${famOf(b).replace(/^The /,'')}`,val:`${r.v} swaps`,sub:'Back and forth all season'})}}

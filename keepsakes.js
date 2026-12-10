@@ -386,7 +386,7 @@ async function seasonCard(id) {
     ctx.font = F.b(30, 700); wrap(ctx, lab, bw - 52, 2).forEach((ln, j) => text(ctx, ln, x + 26, y + 144 + j * 36, F.b(30, 700), 'rgba(255,255,255,.93)'));
   });
   const sy = y0 + 2 * (bh + 22) + 6;
-  const supT = st.sup ? supTxt(st.sup) : st.robbed >= 2 ? '🎯 Everyone’s favorite target' : st.n === 0 && st.robbed === 0 ? '🎄 Full of holiday spirit' : '🦌 True Rudolph believer';
+  const supT = st.sup ? supTxt(st.sup) : st.n === 0 && st.robbed === 0 ? '🎄 Full of holiday spirit' : '🦌 True Rudolph believer';
   box(ctx, 64, sy, W - 128, 150, 28, GOLD, INK, 6, 7);
   text(ctx, 'YOUR SUPERLATIVE', W / 2, sy + 48, F.m(24, 700), INK, 'center');
   fitText(ctx, supT, W / 2, sy + 116, W - 200, 50, F.d, INK, 'center');

@@ -1452,7 +1452,7 @@ function supCompute(C){
     sup('Most likely to know every neighbor','🌍',ranked(new Map([...m].map(([k,v])=>[k,v.size])),3).map(r=>({ids:r.ids,val:`${r.v} houses`,sub:'Stole from the most homes'})))}
   // Go viral: most photos and videos shared.
   {const hid=C.hidden?.id;const m=new Map();(D().media||[]).filter(x=>(!x.stealId||x.stealId!==hid)&&x.byHome&&(x.season?String(x.season)===viewSeason():true)).forEach(x=>m.set(x.byHome,(m.get(x.byHome)||0)+1));
-    sup('Most likely to go viral','📸',ranked(m,3).map(r=>({ids:r.ids,val:`${r.v} shots`,sub:'Most photos & videos'})))}
+    sup('Paparazzi Award','📸',ranked(m,3).map(r=>({ids:r.ids,val:`${r.v} shots`,sub:'Most photos & videos'})))}
   const taken=new Set(),out=[];
   for(const c of cands){
     for(let i=0;i<c.list.length;i++){const x=c.list[i];

@@ -643,6 +643,8 @@ textarea{min-height:120px;resize:vertical}
 .bwc.gold{background:linear-gradient(160deg,#F7D774,#E7B53C);color:#2B1A12}.bwc.gold small,.bwc.gold i{color:#4E3C31}
 .bwc .lead{background:#1D5C3A;color:#fff;border-radius:99px;padding:2px 9px;font-size:.66rem;font-weight:700;letter-spacing:.06em;margin-top:2px}
 .bwc.me{outline:3px solid var(--nose);outline-offset:2px}
+button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;font-weight:700;color:var(--accent);margin-top:3px;text-decoration:underline;text-underline-offset:2px}.bwc.gold .bwgo{color:#2B1A12}
+#scoreboard{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--barh,62px) + 64px)}
 .finale .bw{margin:10px 0 4px}.finale .bwc{box-shadow:2px 2px 0 var(--edge)}
 .bdgs{margin-left:6px;font-size:.95rem;letter-spacing:1px;white-space:nowrap}
 .supc .ru{display:inline-block;margin-top:4px;font-size:.7rem;font-weight:700;background:var(--bg);color:var(--muted);border-radius:99px;padding:1px 8px;width:fit-content}
@@ -1338,7 +1340,8 @@ function rLeaders(C){
   const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
   if(done){W.most.forEach(id=>give(id,'🏆'));give(W.final,'🏁')}
   ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
-  S.badges=bd;rSuper(C);rBoard(C)}
+  S.badges=bd;rSuper(C);rBoard(C);
+  if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
   const mine=myHome()?.id;
@@ -1347,7 +1350,7 @@ function rBoard(C){
   let prev=null;hs.forEach((x,k)=>{x.r=(prev&&x.t===prev.t)?prev.r:k+1;prev=x});
   const total=C.vis.filter(e=>e.kind==='steal').length;
   const start=C.evs.find(e=>e.kind==='start');
-  const day=start&&!isPast()?Math.floor((Date.now()-new Date(start.at))/864e5)+1:0;
+  const day=start&&!isPast()&&!gameOver()?Math.floor((Date.now()-new Date(start.at))/864e5)+1:0;
   const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
   const ord=n=>n+(['th','st','nd','rd'][(n%100>10&&n%100<14)?0:n%10]||'th');
   // The one-line summary: who leads, and where you stand.
@@ -1369,7 +1372,7 @@ function rBoard(C){
     }
   }
   const meta=[total?plural(total,'steal'):'',day?`day ${day}`:''].filter(Boolean).join(' · ');
-  $('#scoreboard').innerHTML=`<div class="sb-top"><span>Steals</span><b>${meta||(isPast()?'Final':'Ready to go')}</b></div><div class="sb-lead">${lead}</div>
+  $('#scoreboard').innerHTML=`<div class="sb-top"><span>Steals leaderboard</span><b>${meta||(isPast()?'Final':'Ready to go')}</b></div><div class="sb-lead">${lead}</div>
     ${hs.length?`<ol>${hs.map((x,k)=>{const you=x.h.id===mine;const rc=!x.t?'n':x.r===1?'g':x.r===2?'s':x.r===3?'b':'';
       return `<li class="${k%2?'r':'gr'}${you?' me':''}"><span class="rk ${rc}">${x.t?x.r:'–'}</span><div class="nm" data-profile="${esc(x.h.id)}" role="button" tabindex="0">${avatar(x.h,'sm')}<b>${esc(x.h.family)}</b>${(S.badges||{})[x.h.id]?`<span class="bdgs" aria-label="Awards">${S.badges[x.h.id].join('')}</span>`:''}${you?'<span class="you">You</span>':''}<small>${esc(x.h.number)}${x.l?` · stolen from ${x.l}×`:''}</small></div><span class="ct">${x.t}</span></li>`}).join('')}</ol>`:''}`;
 }
@@ -1393,7 +1396,7 @@ function bigWinsHtml(C,inFinale){
   const fc=done?(W.final?`<b>${esc(shortFam(W.final))}</b><i>${W.finalSet?'Had Rudolph at the end':'Rudolph finished here'}</i>`:`<b>Nobody</b><i>Rudolph never moved</i>`)
     :`<b>TBD</b><i>Whoever has Rudolph at the end${when?' · '+esc(when):''}</i>`;
   return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big wins'}</span><span></span></div>`}
-    <div class="bw"><div class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}</div>
+    <div class="bw"><button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
     <div class="bwc ${done?'gold':'tbd'}${done&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
 }
 /* ---------- superlatives ---------- */
@@ -2537,6 +2540,7 @@ document.addEventListener('click',async e=>{
     return}
   if(el=t.closest('[data-listall]')){const k=el.dataset.listall;if(k.startsWith('homes'))S.homesAll=k==='homes';else S.tlAll=k==='steals';renderNow();return}
   if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
+  if(t.closest('[data-tosb]')){if(route()==='leaders')$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'});else{S.toSb=true;location.hash='#leaders'}return}
   if(el=t.closest('[data-keep]')){const k=el.dataset.keep;
     if(S.demo){toast('The example game doesn’t have downloads.');return}
     if(!isOrg()&&k!=='gallery'&&(!keepsOpen()||(k==='book'&&!seasonCfg().bookShared)||k==='all'||k==='log')){toast('Keepsakes unlock when the game ends.');return}

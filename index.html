@@ -1471,8 +1471,7 @@ function rSuper(C){
   const el=$('#superlatives'),mine=myHome()?.id;const R=supCompute(C);
   if(!R){el.innerHTML=`<div class="card emptyc"><h3>Superlatives are coming</h3><p>Once a few steals are logged, the neighborhood’s yearbook awards show up here.</p></div>`;return}
   const {steals,out,houses,miles,avg,names}=R;
-  el.innerHTML=`<div class="totals"><div><b>${steals.length}</b><i>steals</i></div><div><b>${houses}</b><i>houses</i></div><div><b>${miles.toFixed(1)}</b><i>miles</i></div><div><b>${avg?durTxt(avg).split(' ')[0]:'–'}</b><i>avg stay</i></div></div>
-    <div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a superlative">Next best</span>':''}</div>`}).join('')}</div>
+  el.innerHTML=`<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a superlative">Next best</span>':''}</div>`}).join('')}</div>
     <p class="small muted" style="text-align:center;margin:0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`;
 }
 /* ---------- family profiles ---------- */

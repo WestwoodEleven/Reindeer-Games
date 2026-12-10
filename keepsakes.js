@@ -73,7 +73,7 @@ function trophies(S_) {
   return [
     ['🏁', 'GRAND PRIZE', S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced'],
     ['🏆', 'MOST STEALS', champsTxt(S_) || 'Nobody', S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged'],
-    ['🍪', 'TASTIEST TREAT', ...v(S_.treat, 'Best dessert for a Rudolph thief')],
+    ['🍪', 'TASTIEST TREATS', ...v(S_.treat, 'Best desserts for a Rudolph thief')],
     ['🎬', 'CONTENT CREATOR', ...v(S_.creator, 'Best photo or video')],
   ];
 }
@@ -370,12 +370,12 @@ async function seasonCard(id) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); dots(ctx, W, H, 44, 2.6, 'rgba(255,255,255,.07)');
   await logo(ctx, 64, 64, 76);
   text(ctx, `YOUR ${S_.vs} REINDEER GAMES`, 164, 114, F.m(30), 'rgba(255,255,255,.95)');
-  const won = [st.final && ['🏁', 'Grand Prize'], st.most && ['🏆', 'Most steals'], st.treat && ['🍪', 'Tastiest Treat'], st.creator && ['🎬', 'Content Creator']].filter(Boolean);
+  const won = [st.final && ['🏁', 'Grand Prize'], st.most && ['🏆', 'Most steals'], st.treat && ['🍪', 'Tastiest Treats'], st.creator && ['🎬', 'Content Creator']].filter(Boolean);
   const kick = won.length > 1 ? `${won.map(w => w[0]).join('')} ${S_.vs} ${['', '', 'double', 'triple', 'quadruple'][won.length]} winner!` : won.length ? `${won[0][0]} ${S_.vs} winner: ${won[0][1]}` : 'Your season, by the numbers';
   text(ctx, kick, 64, 238, F.b(40, 700), 'rgba(255,255,255,.92)');
   fitText(ctx, famN(id).toUpperCase(), 64, 372, W - 128, 124, F.d, '#fff');
   const pill = st.final ? 'Rudolph was at your house when time was called' : st.most ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
-    : st.treat ? 'The tastiest treat in Emerald Bay 🍪' : st.creator ? 'The best photo or video of the season 🎬'
+    : st.treat ? 'The tastiest treats in Emerald Bay 🍪' : st.creator ? 'The best photo or video of the season 🎬'
     : st.started ? '★ Rudolph started at your house' : st.finished ? '🦌 Rudolph finished at your house' : '';
   let y0 = 440;
   if (pill) { ctx.font = F.b(34, 700); const pw = Math.min(W - 128, ctx.measureText(pill).width + 56); box(ctx, 64, 410, pw, 70, 35, CREAM); fitText(ctx, pill, 92, 457, pw - 56, 34, s => F.b(s, 700), INK); y0 = 520; }

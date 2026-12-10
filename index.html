@@ -998,8 +998,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <label class="field" style="margin:0"><span id="fcLab">Who has Rudolph right now?</span><select id="fcFam"></select></label>
         <button class="btn red block" type="button" id="ctGo">🏁 Call time</button>
         <p class="small muted" id="fcNote" style="margin:0"></p>
-        <h4 style="margin:10px 0 0">🍪 Tastiest Treat</h4>
-        <p class="small muted" style="margin:0">Best dessert left for a Rudolph thief.</p>
+        <h4 style="margin:10px 0 0">🍪 Tastiest Treats</h4>
+        <p class="small muted" style="margin:0">Best desserts left for a Rudolph thief.</p>
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="treat"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="treat"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
         <h4 style="margin:10px 0 0">🎬 Content Creator</h4>
         <p class="small muted" style="margin:0">Best photo or video. You can also open the winning photo in the Gallery and tap “Make this the Content Creator winner.”</p>
@@ -1107,7 +1107,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=10';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=11';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1437,7 +1437,7 @@ function bigWinsHtml(C,inFinale){
   return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The four big trophies'}</span><span></span></div>`}
     <div class="bw"><div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>GRAND PRIZE</small>${fc}</div>
     <button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
-    ${vt('treat','🍪','TASTIEST TREAT','Best dessert left for a Rudolph thief')}${vt('creator','🎬','CONTENT CREATOR','Best photo or video')}</div>`;
+    ${vt('treat','🍪','TASTIEST TREATS','Best desserts left for a Rudolph thief')}${vt('creator','🎬','CONTENT CREATOR','Best photo or video')}</div>`;
 }
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
@@ -2795,7 +2795,7 @@ $('#ctGo').addEventListener('click',async()=>{const go=$('#ctGo'),vs=viewSeason(
   if(!go.dataset.armed){go.dataset.armed=1;go.textContent='Tap again to reopen (the trophies go back to TBD)';return}
   delete go.dataset.armed;await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:null,calledAt:null}}},{merge:true}),'The game is open again');renderNow()});
 const trSave=(k,patch,msg)=>W(()=>S.db.doc('config/game').set({seasons:{[viewSeason()]:{trophies:{[k]:patch}}}},{merge:true}),msg);
-const TRN={treat:'Tastiest Treat',creator:'Content Creator'};
+const TRN={treat:'Tastiest Treats',creator:'Content Creator'};
 $('#hmShow').addEventListener('change',async e=>{const on=e.target.checked;
   if(!await W(()=>S.db.doc('config/game').set({seasons:{[viewSeason()]:{showHM:on}}},{merge:true}),on?'Honorable mentions are showing':'Honorable mentions are hidden'))e.target.checked=!on});
 document.querySelectorAll('.trFam').forEach(el=>el.addEventListener('change',async e=>{const k=el.dataset.tr,v=e.target.value||null,old=((seasonCfg().trophies||{})[k]||{});

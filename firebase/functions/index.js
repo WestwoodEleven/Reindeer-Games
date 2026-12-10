@@ -72,7 +72,8 @@ async function gameConfig() {
   const c = d.data() || {};
   const season = String(c.current || new Date().getFullYear());
   const sc = (c.seasons || {})[season] || (c.start || c.end ? { start: c.start, end: c.end, startTime: c.startTime, endTime: c.endTime } : {});
-  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: ptTime(sc.end, sc.endTime, true), finalCapture: sc.finalCapture || null };
+  // No end time: the game ends when the organizer calls time (calledAt).
+  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: sc.calledAt ? Number(sc.calledAt) : null, finalCapture: sc.finalCapture || null };
 }
 
 // The game kicks off at the organizer's start time, or when Rudolph's starting house is set, whichever is later.
@@ -258,7 +259,7 @@ async function kickoffCheck(cfg) {
 
 async function finaleCheck({ season, endAt, finalCapture }) {
   if (!endAt || Date.now() <= endAt || Date.now() - endAt > FRESH) return;
-  // Sent once per end time: moving the end time later re-arms it. (Older records are just a send time.)
+  // Sent once per call of time: reopening and calling time again re-arms it. (Older records are just a send time.)
   const ref = db.doc('config/finale');
   const claimed = await db.runTransaction(async t => {
     const m = ((await t.get(ref)).data() || {})[season];
@@ -287,5 +288,5 @@ async function finaleCheck({ season, endAt, finalCapture }) {
   const fin = finalCapture ? await familyOf(finalCapture) : null;
   parts.unshift(fin ? `\ud83c\udfc1 Grand Prize: ${fin}` : `\ud83c\udfc1 Grand Prize: whoever has Rudolph when time is called`);
   const body = parts.length ? `${parts.join('. ')}. Merry Christmas! \ud83c\udf84` : `The ${season} Reindeer Games are over! Merry Christmas! \ud83c\udf84`;
-  await sendAll({ title: '\ud83c\udfc6 Game over!', body, link: '#feed', kind: 'steals' });
+  await sendAll({ title: '\ud83c\udfc1 Time\u2019s up!', body, link: '#feed', kind: 'steals' });
 }

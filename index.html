@@ -975,11 +975,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
           <label class="field"><span>Start date</span><input type="date" id="setStart"></label>
           <label class="field"><span>Start time</span><input type="time" id="setStartTime"></label>
         </div>
-        <div class="dtrow">
-          <label class="field"><span>End date</span><input type="date" id="setEnd"></label>
-          <label class="field"><span>End time</span><input type="time" id="setEndTime"></label>
-        </div>
-        <p class="small muted" style="margin-top:-6px">Pacific time. Leave a time blank to start at 12:00 AM or end at 11:59 PM. Before the start, neighbors can read the rules but can’t log steals. Everyone gets a “Let the games begin” alert at the start time and a “Game over” alert at the end time.</p>
+        <p class="small muted" style="margin-top:-6px">Pacific time. Leave the time blank to start at 12:00 AM. Before the start, neighbors can read the rules but can’t log steals. Everyone gets a “Let the games begin” alert at the start time. There’s no end time: the game ends when you call time under Trophies.</p>
         <div class="field"><span>Rudolph’s starting house</span><div class="row" style="justify-content:space-between;align-items:center;gap:10px"><span id="startHomeTxt" class="muted">Not set yet</span><button class="btn sm" id="setStartHome" type="button">Choose</button></div></div>
         <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Scroll inside the box to see all the rules. Edit them however you like.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
@@ -996,10 +992,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
       </div>
       <div class="card stack" id="fcCard">
         <h3>🏆 Trophies</h3>
-        <p class="small muted">Most steals is automatic. The other three show “TBD” until you pick a winner here, then they show to everyone right away.</p>
-        <h4 style="margin:6px 0 0">🏁 Grand Prize</h4>
-        <p class="small muted" style="margin:0">Whoever has Rudolph when you call time. The end time only decides which steals count.</p>
-        <label class="field" style="margin:0"><span>Winner</span><select id="fcFam"></select></label>
+        <p class="small muted">Most steals is automatic and locks when you call time. The other three show “TBD” until you pick a winner here, then they show to everyone right away.</p>
+        <h4 style="margin:6px 0 0">🏁 Grand Prize · call time</h4>
+        <p class="small muted" style="margin:0">Whoever has Rudolph when you call time. Calling time ends the game: steals after that moment don’t count, the trophies are revealed and everyone gets a “Time’s up!” alert.</p>
+        <label class="field" style="margin:0"><span id="fcLab">Who has Rudolph right now?</span><select id="fcFam"></select></label>
+        <button class="btn red block" type="button" id="ctGo">🏁 Call time</button>
         <p class="small muted" id="fcNote" style="margin:0"></p>
         <h4 style="margin:10px 0 0">🍪 Tastiest Treat</h4>
         <p class="small muted" style="margin:0">Best dessert left for a Rudolph thief.</p>
@@ -1099,11 +1096,11 @@ const curSeason=()=>String(S.live.config.current||yearOf());
 const viewSeason=()=>S.demo?String(new Date().getFullYear()):String(S.season||curSeason());
 const isPast=()=>!S.demo&&viewSeason()!==curSeason();
 const evSeason=e=>String(e.season??yearOf(e.at));
-// Game start and end, in Pacific time. With no time set, the game starts at 12:00 AM on the start date
-// and ends at 11:59 PM on the end date.
+// Game start, in Pacific time (12:00 AM on the start date when no time is set).
+// There's no end time: the game ends the moment the organizer calls time (seasons[y].calledAt).
 const pt=(d,tm,sec)=>{if(!d)return null;const t=Date.parse(`${d}T${/^\d\d:\d\d$/.test(tm||'')?tm:(sec?'23:59':'00:00')}:${sec?'59.999':'00'}-08:00`);return isNaN(t)?null:t};
 function gameStart(){const c=seasonCfg()||{};return pt(c.start,c.startTime,false)}
-function gameEnd(){const c=seasonCfg()||{};return pt(c.end,c.endTime,true)}
+function gameEnd(){const c=seasonCfg()||{};return c.calledAt?+c.calledAt:null}
 const notStarted=()=>!S.demo&&!isPast()&&!!gameStart()&&Date.now()<gameStart();
 const whenTxt=ms=>{const d=new Date(ms);return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
@@ -1412,7 +1409,7 @@ function rBoard(C){
 /* ---------- the two big wins ---------- */
 // Grand Prize (the family the organizer enters when time is called) and Most steals (equal steals share it).
 // Grand Prize:
-// once they enter it after calling time (shown right away; TBD until then). Most steals locks at the end time.
+// when they call time. Calling time ends the game, so Most steals locks at that moment too.
 function wins(C){
   const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
@@ -1963,7 +1960,7 @@ function rFeed(C){
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
 }
 const DRAFT=`🦌 THE GOAL
-Steal Rudolph from your neighbors as many times as you can. Every logged steal is 1 point. The family with the most points when the game ends wins. Families with the same number of steals tie.
+Steal Rudolph from your neighbors as many times as you can. Every logged steal is 1 point. The family with the most points when time is called wins. Families with the same number of steals tie.
 
 🏠 HAVING RUDOLPH
 • Put him out within 1 hour of taking him.
@@ -2017,8 +2014,8 @@ function fmtRules(text){
 }
 function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
   $('#draftTag').hidden=true;
-  const gs=gameStart(),ge=gameEnd();
-  const dates=gs?`<p class="label">Game starts ${esc(whenTxt(gs))}${ge?`<br>Game ends ${esc(whenTxt(ge))}`:''}</p>`:'';
+  const gs=gameStart();
+  const dates=gs?`<p class="label">Game starts ${esc(whenTxt(gs))}</p>`:'';
   $('#rulesBody').innerHTML=`${dates}<div class="rules">${fmtRules(t||DRAFT)}</div>${isOrg()&&!S.demo?`<a class="btn sm" href="#admin" style="align-self:start">Edit rules</a>`:''}`;
 }
 // The rules box grows to fit everything, so it never scrolls on its own and tapping a line keeps your place.
@@ -2036,10 +2033,13 @@ function rAdmin(C){
     const vsK=viewSeason(),nMedia=D().media.filter(m=>String(m.season||yearOf(m.at))===vsK).length;
     $('#keepAllNote').textContent=`${nMedia} photos & videos, named in steal order, plus the poster and steal log. ${window.showDirectoryPicker?'Saves into a folder you pick.':'Downloads as zip files.'}`;
     $('#keepBook').checked=!!seasonCfg().bookShared;
-    {const sel=$('#fcFam'),hs=sortHomes(D().homes),cur=seasonCfg().finalCapture||'',sig=hs.map(h=>h.id+h.family).join('|')+'#'+cur;
-     if(sel.dataset.sig!==sig&&document.activeElement!==sel){sel.dataset.sig=sig;sel.innerHTML=`<option value="">Not entered yet (shows TBD)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:''}
+    {const sel=$('#fcFam'),hs=sortHomes(D().homes),called=gameEnd(),cur=seasonCfg().finalCapture||'',sig=hs.map(h=>h.id+h.family).join('|')+'#'+cur+'#'+called;
+     if(sel.dataset.sig!==sig&&document.activeElement!==sel){const keep=sel.value;sel.dataset.sig=sig;sel.innerHTML=`<option value="">Pick the family…</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');
+       sel.value=called?(hs.some(h=>h.id===cur)?cur:''):(hs.some(h=>h.id===keep)?keep:'')}
+     $('#fcLab').textContent=called?'Grand Prize winner':'Who has Rudolph right now?';
+     const go=$('#ctGo');if(!go.dataset.armed){go.className=called?'btn block':'btn red block';go.textContent=called?'Reopen the game':'🏁 Call time'}
      const W=wins(C);
-     $('#fcNote').textContent=cur&&homeById(cur)?`Showing to everyone: ${fam(cur)}.`
+     $('#fcNote').textContent=called?`⏱️ Time was called ${whenTxt(called)}.${cur&&homeById(cur)?` Grand Prize: ${fam(cur)}.`:''} If you picked the wrong family, change it above.`
        :W.last?`For reference, the last logged steal ended at ${fam(W.last)}.`:'No steals logged yet.';
      const T=seasonCfg().trophies||{};
      document.querySelectorAll('.trFam').forEach(el=>{const cu=(T[el.dataset.tr]||{}).home||'',sg=sig+'#'+cu;
@@ -2050,10 +2050,10 @@ function rAdmin(C){
      $('#crNote').innerHTML=cm?`Winning shot: a ${cm.type==='image'?'photo':'video'} from ${esc(fam(cm.byHome))}. <button type="button" class="linkbtn" data-media="${esc(cm.id)}">See it</button>`:''}}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
-  const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
+  const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setStartTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
   {const st=D().events.filter(e=>e.kind==='start'&&(S.demo||evSeason(e)===vs)).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
    $('#startHomeTxt').innerHTML=st?`<b>${esc(fam(st.to))}</b>${homeById(st.to)?.number?' · '+esc(homeById(st.to).number):''}`:'Not set yet';$('#setStartHome').textContent=st?'Change':'Choose'}
-  for(const [id,k] of [['#setStart','start'],['#setEnd','end'],['#setStartTime','startTime'],['#setEndTime','endTime'],['#setRules','rules']]){const el=$(id),v=c[k]||(k==='rules'?DRAFT:'');if(!el.dataset.dirty&&document.activeElement!==el&&el.value!==v)el.value=v}
+  for(const [id,k] of [['#setStart','start'],['#setStartTime','startTime'],['#setRules','rules']]){const el=$(id),v=c[k]||(k==='rules'?DRAFT:'');if(!el.dataset.dirty&&document.activeElement!==el&&el.value!==v)el.value=v}
   if(document.activeElement!==$('#setRules'))fitRules();
   $('#setTitle').textContent=`${vs} game settings`;
   $('#curSeasonLbl').textContent=`Current: ${cur}`;
@@ -2781,10 +2781,19 @@ $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Ad
   const vs=viewSeason(),st=D().events.filter(e=>e.kind==='start'&&evSeason(e)===vs).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
   openEventForm(st||null,{kind:'start',at:gameStart()||Date.now()})});
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
-['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
+['#setStart','#setStartTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 
-$('#fcFam').addEventListener('change',async e=>{const v=e.target.value||null,vs=viewSeason();
-  if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:v}}},{merge:true}),v?`Grand Prize saved: ${fam(v)}`:'Grand Prize cleared'))renderNow()});
+// Before time is called, picking a family only fills in the form. After, it fixes the winner.
+$('#fcFam').addEventListener('change',async e=>{const go=$('#ctGo');delete go.dataset.armed;
+  if(!gameEnd()){renderNow();return}
+  const v=e.target.value||null;
+  if(!await W(()=>S.db.doc('config/game').set({seasons:{[viewSeason()]:{finalCapture:v}}},{merge:true}),v?`Grand Prize changed to ${fam(v)}`:'Grand Prize cleared'))renderNow()});
+$('#ctGo').addEventListener('click',async()=>{const go=$('#ctGo'),vs=viewSeason(),called=gameEnd();
+  if(!called){const v=$('#fcFam').value;if(!v){toast('First pick the family that has Rudolph.');$('#fcFam').focus();return}
+    if(!go.dataset.armed){go.dataset.armed=1;go.textContent=`Tap again: Grand Prize to ${fam(v)} & end the game`;return}
+    delete go.dataset.armed;await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:v,calledAt:Date.now()}}},{merge:true}),`Time’s up! Grand Prize: ${fam(v)} 🏁`);renderNow();return}
+  if(!go.dataset.armed){go.dataset.armed=1;go.textContent='Tap again to reopen (the trophies go back to TBD)';return}
+  delete go.dataset.armed;await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:null,calledAt:null}}},{merge:true}),'The game is open again');renderNow()});
 const trSave=(k,patch,msg)=>W(()=>S.db.doc('config/game').set({seasons:{[viewSeason()]:{trophies:{[k]:patch}}}},{merge:true}),msg);
 const TRN={treat:'Tastiest Treat',creator:'Content Creator'};
 $('#hmShow').addEventListener('change',async e=>{const on=e.target.checked;
@@ -2799,8 +2808,8 @@ $('#keepBook').addEventListener('change',async e=>{const on=e.target.checked,vs=
   if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{bookShared:on}}},{merge:true}),on?'Families can download the photo book':'The photo book is organizer-only again'))e.target.checked=!on});
 $('#setForm').addEventListener('submit',async e=>{e.preventDefault();
   const cfg=S.live.config,vs=viewSeason();
-  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{...((cfg.seasons||{})[vs]||{}),start:$('#setStart').value||null,end:$('#setEnd').value||null,startTime:$('#setStartTime').value||null,endTime:$('#setEndTime').value||null,rules:$('#setRules').value}}};
-  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
+  const body={...cfg,contact:null,current:cfg.current||curSeason(),seasons:{...(cfg.seasons||{}),[vs]:{...((cfg.seasons||{})[vs]||{}),start:$('#setStart').value||null,end:null,startTime:$('#setStartTime').value||null,endTime:null,rules:$('#setRules').value}}};
+  if(await W(()=>S.db.doc('config/game').set(body),'Settings saved'))['#setStart','#setStartTime','#setRules'].forEach(s=>delete $(s).dataset.dirty)});
 
 /* ---------- example game (in memory only) ---------- */
 function makeDemo(){

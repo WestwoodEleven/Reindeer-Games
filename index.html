@@ -1422,34 +1422,34 @@ function supCompute(C){
   const ranked=(map,min=1)=>{const g=new Map();for(const [k,v] of map){if(v<min)continue;if(!g.has(v))g.set(v,[]);g.get(v).push(k)}return [...g].sort((a,b)=>b[0]-a[0]).map(([v,ids])=>({ids,v}))};
   // First steal: whoever logged the season's first steal.
   {const fmt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
-    sup('First steal of the season','🥇',steals.filter(e=>e.to).sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(e=>({ids:[e.to],val:`${fmt(e.at)} · ${tod(e.at)}`,sub:e.from?`Took Rudolph from ${esc(mid(famOf(e.from)))}`:'Kicked off the hunt'})))}
+    sup('First Steal','🥇',steals.filter(e=>e.to).sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(e=>({ids:[e.to],val:`${fmt(e.at)} · ${tod(e.at)}`,sub:e.from?`Took Rudolph from ${esc(mid(famOf(e.from)))}`:'Kicked off the hunt'})))}
   // Strike again: longest run of consecutive days with a steal.
   {const days=new Map();steals.forEach(e=>{if(!e.to)return;if(!days.has(e.to))days.set(e.to,new Set());days.get(e.to).add(dayKey(e.at))});
     const run=new Map();for(const [h,set] of days){const ds=[...set].map(k=>{const [y,m,d]=k.split('-').map(Number);return +new Date(y,m-1,d)}).sort((a,b)=>a-b);
       let b=1,c=1;for(let i=1;i<ds.length;i++){c=Math.round((ds[i]-ds[i-1])/864e5)===1?c+1:1;b=Math.max(b,c)}run.set(h,b)}
-    sup('Most likely to strike again','🔥',ranked(run,2).map(r=>({ids:r.ids,val:`${r.v} days`,sub:`Stole Rudolph ${r.v} days in a row`})))}
+    sup('Longest Streak','🔥',ranked(run,2).map(r=>({ids:r.ids,val:`${r.v} days`,sub:`Stole Rudolph ${r.v} days in a row`})))}
   // Spree: most steals in one day.
   {const per=new Map(),when={};steals.forEach(e=>{if(!e.to)return;const k=e.to+'|'+dayKey(e.at);per.set(k,(per.get(k)||0)+1);when[k]=e.at});
     const fam=new Map(),day={};for(const [k,v] of per){const h=k.split('|')[0];if(v>(fam.get(h)||0)){fam.set(h,v);day[h]=when[k]}}
-    sup('Most likely to go on a spree','⚡',ranked(fam,2).map(r=>({ids:r.ids,val:`${r.v} steals`,sub:`All on ${new Date(day[r.ids[0]]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`})))}
+    sup('Biggest Single Day','⚡',ranked(fam,2).map(r=>({ids:r.ids,val:`${r.v} steals`,sub:`All on ${new Date(day[r.ids[0]]).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}`})))}
   // Go the distance: longest single steal.
-  sup('Most likely to go the distance','🗺️',steals.filter(e=>e.from&&e.to).map(e=>({e,d:milesBetween(e.from,e.to)})).filter(x=>x.d!=null).sort((a,b)=>b.d-a.d)
+  sup('Longest Haul','🗺️',steals.filter(e=>e.from&&e.to).map(e=>({e,d:milesBetween(e.from,e.to)})).filter(x=>x.d!=null).sort((a,b)=>b.d-a.d)
     .map(({e,d})=>({ids:[e.to],val:d<0.1?Math.round(d*5280)+' ft':d.toFixed(1)+' mi',sub:`From ${esc(homeById(e.from)?.number||'?')} to ${esc(homeById(e.to)?.number||'?')}`})));
   // Feud: the pair with the most steals between them.
   {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;const k=[e.from,e.to].sort().join('|');m.set(k,(m.get(k)||0)+1)});
-    sup('Most likely to feud forever','⚔️',[...m].filter(([,v])=>v>=2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [a,b]=k.split('|');return {ids:[a,b],label:`${famOf(a).replace(/^The /,'')} vs. ${famOf(b).replace(/^The /,'')}`,val:`${v} swaps`,sub:'Back and forth all season'}}))}
+    sup('Biggest Rivalry','⚔️',[...m].filter(([,v])=>v>=2).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [a,b]=k.split('|');return {ids:[a,b],label:`${famOf(a).replace(/^The /,'')} vs. ${famOf(b).replace(/^The /,'')}`,val:`${v} swaps`,sub:'Back and forth all season'}}))}
   // Get even: took him straight back from the family that just took him.
   {const m=new Map();const st=all.filter(e=>e.kind==='steal');st.forEach((e,i)=>{const pv=st[i-1];if(vis.has(e.id)&&pv&&e.from&&e.to&&pv.from===e.to&&pv.to===e.from)m.set(e.to,(m.get(e.to)||0)+1)});
-    sup('Most likely to get even','😤',ranked(m,1).map(r=>({ids:r.ids,val:r.v===1?'Once':`${r.v} times`,sub:'Took him right back'})))}
+    sup('Quickest Revenge','😤',ranked(m,1).map(r=>({ids:r.ids,val:r.v===1?'Once':`${r.v} times`,sub:'Took him right back'})))}
   // Night owl / early bird.
   {const mins=e=>{const d=new Date(e.at);return d.getHours()*60+d.getMinutes()};
-    sup('Most likely to be up at 2 AM','🦉',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-720+1440)%1440})).filter(x=>x.k<960&&x.k>=540).sort((a,b)=>b.k-a.k)
+    sup('Latest Night Steal','🦉',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-720+1440)%1440})).filter(x=>x.k<960&&x.k>=540).sort((a,b)=>b.k-a.k)
       .map(({e})=>({ids:[e.to],val:tod(e.at),sub:'Latest steal of the game'})));
-    sup('Most likely to beat the sunrise','🐓',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-240+1440)%1440})).filter(x=>x.k<480).sort((a,b)=>a.k-b.k)
+    sup('Earliest Morning Steal','🐓',steals.filter(e=>e.to).map(e=>({e,k:(mins(e)-240+1440)%1440})).filter(x=>x.k<480).sort((a,b)=>a.k-b.k)
       .map(({e})=>({ids:[e.to],val:tod(e.at),sub:'Earliest steal of the game'})))}
   // Know every neighbor: stole from the most different houses.
   {const m=new Map();steals.forEach(e=>{if(!e.from||!e.to)return;if(!m.has(e.to))m.set(e.to,new Set());m.get(e.to).add(e.from)});
-    sup('Most likely to know every neighbor','🌍',ranked(new Map([...m].map(([k,v])=>[k,v.size])),3).map(r=>({ids:r.ids,val:`${r.v} houses`,sub:'Stole from the most homes'})))}
+    sup('Most Houses Hit','🌍',ranked(new Map([...m].map(([k,v])=>[k,v.size])),3).map(r=>({ids:r.ids,val:`${r.v} houses`,sub:'Stole from the most homes'})))}
   // Go viral: most photos and videos shared.
   {const hid=C.hidden?.id;const m=new Map();(D().media||[]).filter(x=>(!x.stealId||x.stealId!==hid)&&x.byHome&&(x.season?String(x.season)===viewSeason():true)).forEach(x=>m.set(x.byHome,(m.get(x.byHome)||0)+1));
     sup('Paparazzi Award','📸',ranked(m,3).map(r=>({ids:r.ids,val:`${r.v} shots`,sub:'Most photos & videos'})))}

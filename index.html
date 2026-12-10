@@ -860,7 +860,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="row feedhead"><h2>Trophy Room</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div id="keepBar"></div>
     <div id="bigWins"></div>
-    <div class="trh"><span>✨ Superlatives</span><span>one per family</span></div>
+    <div class="trh"><span>✨ Superlatives</span><span></span></div>
     <div id="superlatives" class="stack"></div>
     <div class="sb" id="scoreboard"></div>
     <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once it unseals, so the board never gives away who has Rudolph.</p>
@@ -1420,6 +1420,9 @@ function supCompute(C){
   // they're handed out in this order, and a family that already has one passes it to the next best.
   const cands=[];const sup=(title,em,list)=>{if(list.length)cands.push({title,em,list})};
   const ranked=(map,min=1)=>{const g=new Map();for(const [k,v] of map){if(v<min)continue;if(!g.has(v))g.set(v,[]);g.get(v).push(k)}return [...g].sort((a,b)=>b[0]-a[0]).map(([v,ids])=>({ids,v}))};
+  // First steal: whoever logged the season's first steal.
+  {const fmt=t=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric'});
+    sup('First steal of the season','🥇',steals.filter(e=>e.to).sort((a,b)=>String(a.at).localeCompare(String(b.at))).map(e=>({ids:[e.to],val:`${fmt(e.at)} · ${tod(e.at)}`,sub:e.from?`Took Rudolph from ${esc(mid(famOf(e.from)))}`:'Kicked off the hunt'})))}
   // Strike again: longest run of consecutive days with a steal.
   {const days=new Map();steals.forEach(e=>{if(!e.to)return;if(!days.has(e.to))days.set(e.to,new Set());days.get(e.to).add(dayKey(e.at))});
     const run=new Map();for(const [h,set] of days){const ds=[...set].map(k=>{const [y,m,d]=k.split('-').map(Number);return +new Date(y,m-1,d)}).sort((a,b)=>a-b);
@@ -1470,7 +1473,7 @@ function rSuper(C){
   const {steals,out,houses,miles,avg,names}=R;
   el.innerHTML=`<div class="totals"><div><b>${steals.length}</b><i>steals</i></div><div><b>${houses}</b><i>houses</i></div><div><b>${miles.toFixed(1)}</b><i>miles</i></div><div><b>${avg?durTxt(avg).split(' ')[0]:'–'}</b><i>avg stay</i></div></div>
     <div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a superlative">Next best</span>':''}</div>`}).join('')}</div>
-    <p class="small muted" style="text-align:center;margin:0">One superlative per family: if a family already has one, it goes to the next best (marked “Next best”). The newest steal joins once he moves again.</p>`;
+    <p class="small muted" style="text-align:center;margin:0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`;
 }
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.

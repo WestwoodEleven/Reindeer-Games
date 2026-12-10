@@ -1395,7 +1395,7 @@ function bigWinsHtml(C,inFinale){
   const when=end?new Date(end).toLocaleDateString([],{month:'short',day:'numeric'})+', '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
   const fc=done?(W.final?`<b>${esc(shortFam(W.final))}</b><i>${W.finalSet?'Had Rudolph at the end':'Rudolph finished here'}</i>`:`<b>Nobody</b><i>Rudolph never moved</i>`)
     :`<b>TBD</b><i>Whoever has Rudolph at the end${when?' · '+esc(when):''}</i>`;
-  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big prizes'}</span><span></span></div>`}
+  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
     <div class="bw"><button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
     <div class="bwc ${done?'gold':'tbd'}${done&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
 }

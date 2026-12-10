@@ -42,15 +42,15 @@ function season() {
   const took = new Map(), lost = new Map();
   steals.forEach(e => { if (e.to) took.set(e.to, (took.get(e.to) || 0) + 1); if (e.from) lost.set(e.from, (lost.get(e.from) || 0) + 1); });
   const rank = [...took].sort((a, b) => b[1] - a[1]);
-  // The two big wins: most steals (winners) and final capture (fin), same as the Trophy Room.
+  // The four big trophies, same as the Trophy Room (fin = Grand Prize).
   const W = wins(C), top = W.top, winners = W.most, fin = W.final, finalSet = W.finalSet, treat = W.treat, creator = W.creator;
   const media = galleryList(C).slice().reverse(); // oldest first
-  const sup = ((supCompute(C) || {}).out) || [];
+  const sup = ((supCompute(C) || {}).out) || [], hm = hmOn();
   const times = C.vis.map(e => +new Date(e.at)).filter(Boolean);
   const gs = gameStart() || (times.length ? Math.min(...times) : Date.now());
   const ge = gameEnd() || (times.length ? Math.max(...times) : Date.now());
   const posts = D().posts.filter(p => !postGone(p.id) && String(p.season || yearOf(p.at)) === vs);
-  return { C, vs, steals, start, took, lost, rank, top, winners, fin, finalSet, treat, creator, media, sup, gs, ge, posts, homes: D().homes };
+  return { C, vs, steals, start, took, lost, rank, top, winners, fin, finalSet, treat, creator, hm, media, sup, gs, ge, posts, homes: D().homes };
 }
 function datesTxt(S_) {
   const a = new Date(S_.gs), b = new Date(S_.ge), mon = d => d.toLocaleDateString('en-US', { month: 'short' });
@@ -71,8 +71,8 @@ const HOWTXT = { vote: 'By neighborhood vote', committee: 'Rudolph Committee pic
 function trophies(S_) {
   const v = (t, desc) => t.id ? [famN(t.id), HOWTXT[t.how] || desc] : ['TBD', 'To be announced'];
   return [
+    ['🏁', 'GRAND PRIZE', S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced'],
     ['🏆', 'MOST STEALS', champsTxt(S_) || 'Nobody', S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged'],
-    ['🏁', 'FINAL CAPTURE', S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced'],
     ['🍪', 'TASTIEST TREAT', ...v(S_.treat, 'Best dessert for a Rudolph thief')],
     ['🎬', 'CONTENT CREATOR', ...v(S_.creator, 'Best photo or video')],
   ];
@@ -370,7 +370,7 @@ async function seasonCard(id) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); dots(ctx, W, H, 44, 2.6, 'rgba(255,255,255,.07)');
   await logo(ctx, 64, 64, 76);
   text(ctx, `YOUR ${S_.vs} REINDEER GAMES`, 164, 114, F.m(30), 'rgba(255,255,255,.95)');
-  const won = [st.most && ['🏆', 'Most steals'], st.final && ['🏁', 'Final capture'], st.treat && ['🍪', 'Tastiest Treat'], st.creator && ['🎬', 'Content Creator']].filter(Boolean);
+  const won = [st.final && ['🏁', 'Grand Prize'], st.most && ['🏆', 'Most steals'], st.treat && ['🍪', 'Tastiest Treat'], st.creator && ['🎬', 'Content Creator']].filter(Boolean);
   const kick = won.length > 1 ? `${won.map(w => w[0]).join('')} ${S_.vs} ${['', '', 'double', 'triple', 'quadruple'][won.length]} winner!` : won.length ? `${won[0][0]} ${S_.vs} winner: ${won[0][1]}` : 'Your season, by the numbers';
   text(ctx, kick, 64, 238, F.b(40, 700), 'rgba(255,255,255,.92)');
   fitText(ctx, famN(id).toUpperCase(), 64, 372, W - 128, 124, F.d, '#fff');
@@ -439,13 +439,14 @@ function bookSeason(ctx, S_) {
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(PG / 2 - 2, 500, 4, 340); ctx.fillRect(M + 60, 668, PG - 2 * M - 120, 4);
   // standings (left) and superlatives (right)
   text(ctx, 'STANDINGS', M, 1020, F.d(70), INK);
-  let y = 1120; let place = 1;
+  let y = 1120; let place = 1; let col = 0;
   for (const c of [...new Set(S_.rank.map(r => r[1]))]) {
     const ids = S_.rank.filter(r => r[1] === c).map(r => r[0]);
-    for (const id of ids) { if (y > 1960) break; fitText(ctx, `${place}. ${famN(id)}`, M, y, 820, 54, s => F.b(s, 500), INK); text(ctx, String(c), M + 960, y, F.d(54), RED, 'right'); y += 84; }
+    for (const id of ids) { if (y > 1960) { if (S_.hm || col) break; col = 1; y = 1120; } const x0 = col ? 1290 : M; fitText(ctx, `${place}. ${famN(id)}`, x0, y, 820, 54, s => F.b(s, 500), INK); text(ctx, String(c), x0 + 960, y, F.d(54), RED, 'right'); y += 84; }
     place += ids.length;
   }
   if (!S_.rank.length) text(ctx, 'No steals were logged.', M, y, F.b(54), MUTED);
+  if (S_.hm) {
   text(ctx, 'HONORABLE MENTIONS', 1290, 1020, F.d(70), INK);
   y = 1120;
   for (const x of S_.sup.slice(0, 6)) {
@@ -456,6 +457,7 @@ function bookSeason(ctx, S_) {
     if (y > 1980) break;
   }
   if (!S_.sup.length) text(ctx, 'Honorable mentions need at least two steals.', 1290, 1120, F.b(44), MUTED);
+  }
   if (S_.start?.to) text(ctx, `★ Rudolph started at ${theN(S_.start.to)}’`, PG / 2, 2170, F.b(60, 700), INK, 'center');
   text(ctx, statsLine(S_), PG / 2, 2270, F.b(48, 500), MUTED, 'center');
 }
@@ -581,7 +583,7 @@ tr.gap td{color:#4E3C31;font-style:italic}.champ{background:#1D5C3A;color:#fff;b
 <h1>Reindeer Games ${e8(S_.vs)}</h1><p class="sub">Emerald Bay · ${e8(datesTxt(S_))} · ${e8(statsLine(S_))}</p>
 <div class="champ">${trophies(S_).map(([em, lab, name, sub]) => `<b>${em} ${e8(lab.charAt(0) + lab.slice(1).toLowerCase())}: ${e8(name)}</b> · ${e8(sub)}`).join('<br>')}</div>
 <h2>Standings</h2><table><tr><th>Family</th><th>House</th><th>Steals</th><th>Times robbed</th></tr>${stand}</table>
-${sup ? `<h2>Honorable mentions</h2><ul>${sup}</ul>` : ''}
+${sup && S_.hm ? `<h2>Honorable mentions</h2><ul>${sup}</ul>` : ''}
 <h2>Every steal</h2><table><tr><th>#</th><th>When</th><th>What happened</th><th>Note</th></tr>${rows}</table>
 <p class="sub" style="margin-top:28px">Made by findrudolph.com</p></body></html>`;
   return { blob: new Blob([html], { type: 'text/html' }), name: `Reindeer Games ${S_.vs} steal log.html` };

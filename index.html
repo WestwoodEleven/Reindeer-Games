@@ -995,7 +995,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
       </div>
       <div class="card stack" id="fcCard">
         <h3>🏁 Final capture</h3>
-        <p class="small muted">Who has Rudolph when the game ends. Everyone sees “TBD” until the end time, then your pick is revealed as one of the two big wins. Leave it empty to use wherever the last logged steal ended.</p>
+        <p class="small muted">Whoever has Rudolph when you call time. Everyone sees “TBD” until you pick the family here, then it shows right away as one of the two big trophies. The end time only decides which steals count.</p>
         <label class="field" style="margin:0"><span>Family</span><select id="fcFam"></select></label>
         <p class="small muted" id="fcNote" style="margin:0"></p>
       </div>
@@ -1098,7 +1098,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=7';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=8';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1345,7 +1345,7 @@ function rLeaders(C){
   $('#bigWins').innerHTML=bigWinsHtml(C);
   // Award badges next to each family in the steals list.
   const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
-  if(done){W.most.forEach(id=>give(id,'🏆'));give(W.final,'🏁')}
+  if(done)W.most.forEach(id=>give(id,'🏆'));if(W.finalSet)give(W.final,'🏁');
   ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
   S.badges=bd;rBonus(C);rBoard(C);
   if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
@@ -1399,14 +1399,14 @@ function rBoard(C){
 }
 /* ---------- the two big wins ---------- */
 // Most steals (equal steals share it) and Final capture: the family the organizer enters,
-// or, if nobody was entered, wherever Rudolph's last logged steal ended. Both are revealed at game over.
+// once they enter it after calling time (shown right away; TBD until then). Most steals locks at the end time.
 function wins(C){
   const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
   const most=top?rank.filter(r=>r[1]===top).map(r=>r[0]):[];
   const fc=seasonCfg().finalCapture,set=!!(fc&&homeById(fc));
   const l=C.vis[C.vis.length-1],last=l?(l.to||l.from):null;
-  return {took,rank,top,most,final:set?fc:last,finalSet:set};
+  return {took,rank,top,most,final:set?fc:null,finalSet:set,last};
 }
 const shortFam=id=>fam(id).replace(/^The\s+/,'');
 function bigWinsHtml(C,inFinale){
@@ -1414,11 +1414,12 @@ function bigWinsHtml(C,inFinale){
   const names=W.most.length>2?`${W.most.length}-way tie`:W.most.map(shortFam).join(' & ');
   const ms=W.top?`<b>${esc(names)}</b><i>${W.top} steal${W.top===1?'':'s'}${W.most.length>1?' each':''}</i>${done?'':'<span class="lead">LEADING</span>'}`:`<b>${done?'Nobody':'Nobody yet'}</b><i>${done?'No steals were logged':'The first steal takes the lead'}</i>`;
   const when=end?new Date(end).toLocaleDateString([],{month:'short',day:'numeric'})+', '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
-  const fc=done?(W.final?`<b>${esc(shortFam(W.final))}</b><i>${W.finalSet?'Had Rudolph at the end':'Rudolph finished here'}</i>`:`<b>Nobody</b><i>Rudolph never moved</i>`)
-    :`<b>TBD</b><i>Whoever has Rudolph at the end${when?' · '+esc(when):''}</i>`;
+  const fin=W.finalSet;
+  const fc=fin?`<b>${esc(shortFam(W.final))}</b><i>Had Rudolph when time was called</i>`
+    :isPast()?`<b>Not entered</b><i>No final capture was recorded</i>`:`<b>TBD</b><i>Whoever has Rudolph when time is called</i>`;
   return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
     <div class="bw"><button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
-    <div class="bwc ${done?'gold':'tbd'}${done&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
+    <div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
 }
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
@@ -1719,7 +1720,7 @@ function finaleHtml(C){if(!gameOver())return'';
   const key='rg-final-'+viewSeason();
   if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}
   const mostTxt=!W.most.length?'':W.most.length>2?`${W.most.length}-way tie`:W.most.map(shortFam).join(' & ');
-  const finTxt=fin?`Rudolph finished at ${esc(mid(fam(fin)))}’`:'';
+  const finTxt=fin?`Rudolph was at ${esc(mid(fam(fin)))}’ when time was called`:'';
   const kc=myHome()?`<button type="button" data-keep="card"><span class="e">✨</span><b>Your season card</b><small>See it &amp; share</small></button>`:`<button type="button" data-keep="menu"><span class="e">🎁</span><b>All keepsakes</b><small>Poster and more</small></button>`;
   const keeps=`<div class="keeps"><div class="kh">🎁 Your ${esc(viewSeason())} keepsakes</div><div class="kg"><button type="button" data-keep="poster"><span class="e">🗺️</span><b>Rudolph’s Journey poster</b><small>Download to print</small></button>${kc}</div>${seasonCfg().bookShared?`<button type="button" class="linkbtn" data-keep="book">📖 Download the photo book (PDF)</button>`:''}<span class="kb">Also in the Trophy Room, all year.</span></div>`;
   const keepRow=`<div class="keeprow"><button type="button" class="btn sm" data-keep="poster">🗺️ Poster</button>${myHome()?`<button type="button" class="btn sm" data-keep="card">✨ Season card</button>`:''}</div>`;
@@ -2011,10 +2012,10 @@ function rAdmin(C){
     $('#keepAllNote').textContent=`${nMedia} photos & videos, named in steal order, plus the poster and steal log. ${window.showDirectoryPicker?'Saves into a folder you pick.':'Downloads as zip files.'}`;
     $('#keepBook').checked=!!seasonCfg().bookShared;
     {const sel=$('#fcFam'),hs=sortHomes(D().homes),cur=seasonCfg().finalCapture||'',sig=hs.map(h=>h.id+h.family).join('|')+'#'+cur;
-     if(sel.dataset.sig!==sig&&document.activeElement!==sel){sel.dataset.sig=sig;sel.innerHTML=`<option value="">Not entered (last logged steal)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:''}
-     const W=wins(C),end=gameEnd();
-     $('#fcNote').textContent=cur&&homeById(cur)?(keepsOpen()?`Revealed: ${fam(cur)}.`:`Saved. Hidden from everyone until ${end?whenTxt(end):'the game ends'}.`)
-       :W.final?`Right now it would go to ${fam(W.final)}, where the last logged steal ended.`:'No steals logged yet.'}}
+     if(sel.dataset.sig!==sig&&document.activeElement!==sel){sel.dataset.sig=sig;sel.innerHTML=`<option value="">Not entered yet (shows TBD)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:''}
+     const W=wins(C);
+     $('#fcNote').textContent=cur&&homeById(cur)?`Showing to everyone: ${fam(cur)}.`
+       :W.last?`For reference, the last logged steal ended at ${fam(W.last)}.`:'No steals logged yet.'}}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
   const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}

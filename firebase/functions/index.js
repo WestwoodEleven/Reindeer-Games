@@ -275,10 +275,7 @@ async function finaleCheck({ season, endAt, finalCapture }) {
   const took = {};
   evs.forEach(e => { if (e.kind === 'steal' && e.to) took[e.to] = (took[e.to] || 0) + 1; });
   const rank = Object.entries(took).sort((a, b) => b[1] - a[1]);
-  const last = evs[evs.length - 1];
-  const finHome = last ? (last.to || last.from) : null;
-  // The two big wins: most steals (equal steals share it) and final capture (the organizer's pick,
-  // or wherever the last logged steal ended).
+  // The two big wins: most steals (equal steals share it) and final capture (the organizer's pick).
   const parts = [];
   if (rank.length) {
     const top = rank[0][1], ids = rank.filter(r => r[1] === top).map(r => r[0]);
@@ -286,8 +283,9 @@ async function finaleCheck({ season, endAt, finalCapture }) {
     const who = names.length === 1 ? names[0] : names.length === 2 ? `${names[0]} and ${names[1].replace(/^The /, 'the ')}` : `${names.length} families`;
     parts.push(`\ud83c\udfc6 Most steals: ${who} (${top})`);
   }
-  const fin = await familyOf(finalCapture || finHome);
-  if (fin) parts.push(`\ud83c\udfc1 Final capture: ${fin}`);
+  // Final capture isn't tied to the end time: the organizer calls time and enters it.
+  const fin = finalCapture ? await familyOf(finalCapture) : null;
+  parts.push(fin ? `\ud83c\udfc1 Final capture: ${fin}` : `\ud83c\udfc1 Final capture: whoever has Rudolph when time is called`);
   const body = parts.length ? `${parts.join('. ')}. Merry Christmas! \ud83c\udf84` : `The ${season} Reindeer Games are over! Merry Christmas! \ud83c\udf84`;
   await sendAll({ title: '\ud83c\udfc6 Game over!', body, link: '#feed', kind: 'steals' });
 }

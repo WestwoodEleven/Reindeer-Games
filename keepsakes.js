@@ -298,8 +298,8 @@ async function poster() {
   fitText(ctx, S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged', 160, cy + 304, cw - 104, 42, s => F.b(s, 700), '#fff');
   ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(160, cy + 340, cw - 104, 4);
   text(ctx, 'FINAL CAPTURE', 160, cy + 412, F.m(34), '#CFE7D6');
-  fitText(ctx, (S_.fin ? famN(S_.fin) : 'Nobody').toUpperCase(), 160, cy + 500, cw - 104, 84, F.d, '#fff');
-  fitText(ctx, S_.fin ? (S_.finalSet ? 'Had Rudolph at the end' : 'Rudolph finished here') : 'Rudolph never moved', 160, cy + 558, cw - 104, 42, s => F.b(s, 700), '#fff');
+  fitText(ctx, (S_.fin ? famN(S_.fin) : 'TBD').toUpperCase(), 160, cy + 500, cw - 104, 84, F.d, '#fff');
+  fitText(ctx, S_.fin ? 'Had Rudolph when time was called' : 'To be announced', 160, cy + 558, cw - 104, 42, s => F.b(s, 700), '#fff');
   if (S_.start?.to) fitText(ctx, `★ Rudolph started at ${theN(S_.start.to)}’`, 160, cy + chh - 28, cw - 104, 32, s => F.b(s, 700), '#CFE7D6');
   // four highlight photos (or the numbers, when there aren't enough)
   const gx = 1300, gw = 992, cell = { w: (gw - 20) / 2, h: (chh - 20) / 2 };
@@ -363,7 +363,7 @@ async function seasonCard(id) {
   const kick = st.most && st.final ? `🏆🏁 ${S_.vs} double winner!` : st.most ? `🏆 ${S_.vs} winner: Most steals` : st.final ? `🏁 ${S_.vs} winner: Final capture` : 'Your season, by the numbers';
   text(ctx, kick, 64, 238, F.b(40, 700), 'rgba(255,255,255,.92)');
   fitText(ctx, famN(id).toUpperCase(), 64, 372, W - 128, 124, F.d, '#fff');
-  const pill = st.final ? 'Rudolph was at your house at the end' : st.most ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
+  const pill = st.final ? 'Rudolph was at your house when time was called' : st.most ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
     : st.started ? '★ Rudolph started at your house' : st.finished ? '🦌 Rudolph finished at your house' : '';
   let y0 = 440;
   if (pill) { ctx.font = F.b(34, 700); const pw = Math.min(W - 128, ctx.measureText(pill).width + 56); box(ctx, 64, 410, pw, 70, 35, CREAM); fitText(ctx, pill, 92, 457, pw - 56, 34, s => F.b(s, 700), INK); y0 = 520; }
@@ -419,7 +419,7 @@ function bookSeason(ctx, S_) {
   box(ctx, M, 470, PG - 2 * M, 400, 50, GRN, INK, 10, 12);
   const half = (PG - 2 * M) / 2;
   [[`🏆 MOST STEALS`, champsTxt(S_) || 'Nobody', S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged'],
-   [`🏁 FINAL CAPTURE`, S_.fin ? famN(S_.fin) : 'Nobody', S_.fin ? (S_.finalSet ? 'Had Rudolph at the end' : 'Rudolph finished here') : '']].forEach(([k, name, sub], i) => {
+   [`🏁 FINAL CAPTURE`, S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced']].forEach(([k, name, sub], i) => {
     const cx = M + half * i + half / 2;
     text(ctx, k, cx, 570, F.m(44), 'rgba(255,255,255,.92)', 'center');
     fitText(ctx, name.toUpperCase(), cx, 710, half - 100, 96, F.d, '#fff', 'center');
@@ -568,7 +568,7 @@ function stealLog() {
 .sub{color:#4E3C31;margin:4px 0 18px}table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #DCCCAF;padding:6px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:#4E3C31}
 tr.gap td{color:#4E3C31;font-style:italic}.champ{background:#1D5C3A;color:#fff;border-radius:12px;padding:14px 18px}@media print{body{margin:0}}</style></head><body>
 <h1>Reindeer Games ${e8(S_.vs)}</h1><p class="sub">Emerald Bay · ${e8(datesTxt(S_))} · ${e8(statsLine(S_))}</p>
-<div class="champ"><b>🏆 Most steals: ${e8(champsTxt(S_) || 'Nobody')}</b>${S_.top ? ` · ${e8(plural(S_.top, 'steal'))}${S_.winners.length > 1 ? ' each' : ''}` : ''}<br><b>🏁 Final capture: ${e8(S_.fin ? famN(S_.fin) : 'Nobody')}</b>${S_.fin ? (S_.finalSet ? ' · had Rudolph at the end' : ' · where Rudolph finished') : ''}</div>
+<div class="champ"><b>🏆 Most steals: ${e8(champsTxt(S_) || 'Nobody')}</b>${S_.top ? ` · ${e8(plural(S_.top, 'steal'))}${S_.winners.length > 1 ? ' each' : ''}` : ''}<br><b>🏁 Final capture: ${e8(S_.fin ? famN(S_.fin) : 'TBD')}</b>${S_.fin ? ' · had Rudolph when time was called' : ' · to be announced'}</div>
 <h2>Standings</h2><table><tr><th>Family</th><th>House</th><th>Steals</th><th>Times robbed</th></tr>${stand}</table>
 ${sup ? `<h2>Honorable mentions</h2><ul>${sup}</ul>` : ''}
 <h2>Every steal</h2><table><tr><th>#</th><th>When</th><th>What happened</th><th>Note</th></tr>${rows}</table>

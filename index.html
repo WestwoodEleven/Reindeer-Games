@@ -1057,9 +1057,17 @@ const H72=72*3600e3, H12=12*3600e3;
 const S={feedMode:'all',live:{config:{},homes:[],events:[],media:[],posts:[],replies:[]},ready:false,demo:null,demoOrg:false,
   me:null,isOwner:false,myJoin:undefined,joins:[],blocks:[],reports:[],members:[],memberHome:null,canWrite:null,db:null,assets:null,offline:false,readOnly:false};
 const D=()=>S.demo||S.live;
+// Steals logged by house number point at that family once their house is in the game.
+function linkNums(){const by={};(S.live.homes||[]).forEach(h=>{const k=numKey(h.number);if(!by[k])by[k]=h.id});
+  S.live.events=(S.rawEvents||[]).map(e=>e.from||!e.fromNo?e:{...e,from:by[numKey(e.fromNo)]||'n:'+numKey(e.fromNo)})}
 const isOrg=()=>S.demo?S.demoOrg:S.isOwner;
 const myId=()=>S.demo?'demo-me':S.me;
-const homeById=id=>D().homes.find(h=>h.id===id);
+// A steal can be logged from a house that hasn't joined yet, by its number alone ("n:524").
+// Once that house joins or is added, its steals link to it automatically (see linkNums).
+const VH={};
+const homeById=id=>{if(typeof id==='string'&&id.startsWith('n:')){const n=id.slice(2);
+  return D().homes.find(h=>numKey(h.number)===n)||VH[n]||(VH[n]={id,family:`House ${n}`,number:n,virtual:true})}
+  return D().homes.find(h=>h.id===id)};
 const myHome=()=>{if(S.demo)return D().homes.find(h=>h.ownerId==='demo-me')||null;return (S.memberHome&&homeById(S.memberHome))||(S.me?D().homes.find(h=>h.ownerId===S.me):null)||null};
 const numKey=n=>String(n??'').trim().replace(/^0+/,'')||'0';
 // houseIndex ids are a hash of the game password and house number, so only people with the password can look a house up.
@@ -1714,18 +1722,23 @@ function rLog(){
   fillSelect($('#other'),[['',''],...others]);
   {const un=$('#unsure').checked,pick=$('#other').value,ph=others.find(o=>o[0]===pick);
    if(pick&&!ph)$('#other').value='';
-   const chosen=un||!!ph;
+   const vn=!un&&!ph&&S.logNum?S.logNum:'';const chosen=un||!!ph||!!vn;
    $('#pickList').hidden=chosen;$('#picked').hidden=!chosen;$('#unsureNote').hidden=!un;
    $('#otherLbl').textContent=chosen?'Taken from':'Whose house did you take him from?';
-   $('#pickedTxt').textContent=un?'🤷 Not sure whose house it was':(ph?ph[1]:'');
+   $('#pickedTxt').textContent=un?'🤷 Not sure whose house it was':ph?ph[1]:vn?`${vn} · Not signed up yet`:'';
    $('#logStep2').classList.toggle('loff',!chosen);$('#logSubmit').disabled=!chosen;
    if(!chosen){const q=$('#otherFind').value.trim().toLowerCase().replace(/^no\.?\s*/,'');
      // Tapping the field opens every house (sorted by number); typing narrows it.
      const open=!!q||!!S.logAll,list=q?others.filter(([,label])=>label.toLowerCase().includes(q)):others;
      $('#houseList').hidden=!open;$('.findarrow').textContent=open?'▴':'▾';
-     $('#houseList').innerHTML=!open?'':`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`
+     const vq=/^\d{1,5}$/.test(q)?numKey(q):'',vrow=vq&&!D().homes.some(h=>numKey(h.number)===vq)&&lotPos(vq)?`<button type="button" class="hrow" data-pick="n:${esc(vq)}"><b>${esc(vq)}</b><span>Not signed up yet · log it anyway</span></button>`:'';
+     $('#houseList').innerHTML=!open?'':`<button type="button" class="hrow hns" data-pick="?"><span>🤷</span><span>Not sure whose house it was</span></button>`+vrow
        +list.map(([id,label])=>{const k=label.indexOf(' · ');return `<button type="button" class="hrow" data-pick="${esc(id)}"><b>${esc(label.slice(0,k))}</b><span>${esc(label.slice(k+3))}</span></button>`}).join('')
-       +(q&&!list.length?`<p class="small muted" style="margin:0;padding:10px 12px">No house matches “${esc(q)}”.</p>`:'')
+       +(()=>{const n=/^\d{1,5}$/.test(q)?numKey(q):'',raw=$('#otherFind').value.trim(),note=t=>`<p class="small muted" style="margin:0;padding:10px 12px">${t}</p>`;
+          if(n&&!list.length&&homeById(acting)&&numKey(homeById(acting).number)===n)return note('That’s your own house.');
+          if(n&&!list.length&&!lotPos(n)&&!D().homes.some(h=>numKey(h.number)===n))return note(`There’s no house ${esc(n)} on the Emerald Bay map. Check the number.`);
+          if(q&&!n&&!list.length)return note(`No family matches “${esc(raw)}”. If they haven’t signed up yet, type their house number.`);
+          return !q?note('House not listed? Type its number to log it anyway.'):''})()
 }
    const hint=$('#findHint'),typed=!!$('#otherFind').value.trim();
    hint.hidden=typed||(!!S.logAll&&others.length<=10);
@@ -2197,7 +2210,8 @@ function openEventForm(e,preset={}){
       <button class="btn red block" type="submit">Save</button>
       ${isNew?'':`<button type="button" class="btn danger block" id="efDel">Delete entry</button>`}
     </form>`);
-  if(kind!=='start'){fillSelect($('#efFrom'),homeOpts('Unknown'));$('#efFrom').value=e?.from??preset.from??''}
+  if(kind!=='start'){const f=e?.from??preset.from??'',vh=String(f).startsWith('n:')?homeById(f):null;
+    fillSelect($('#efFrom'),[...homeOpts('Unknown'),...(vh&&vh.virtual?[[f,`${vh.number} · Not signed up yet`]]:[])]);$('#efFrom').value=f}
   fillSelect($('#efTo'),homeOpts(kind==='start'?null:'Unknown'));$('#efTo').value=e?.to??preset.to??'';
   $('#efAt').value=localInput(new Date(e?.at||preset.at||Date.now()));$('#efNote').value=e?.note||'';
   sh.querySelector('#ef').addEventListener('submit',async ev=>{ev.preventDefault();
@@ -2206,7 +2220,8 @@ function openEventForm(e,preset={}){
     if(kind==='start'&&!to){toast('Pick the starting house.');return}
     if(kind!=='start'&&!from&&!to){toast('Pick at least one family.');return}
     if(from&&from===to){toast('Pick two different families.');return}
-    const body={kind,from,to,at:new Date(atv).toISOString(),note:$('#efNote').value.trim()};
+    const vn=from&&from.startsWith('n:')?from.slice(2):null;
+    const body={kind,from:vn?null:from,fromNo:vn,to,at:new Date(atv).toISOString(),note:$('#efNote').value.trim()};
     const ok=await W(()=>isNew?col('steals').add({...body,season:viewSeason(),by:S.me,createdAt:Date.now()}):col('steals').doc(e.id).update(body),'Saved');
     if(ok)closeSheet();
   });
@@ -2532,8 +2547,8 @@ $('#otherFind').addEventListener('click',()=>{if(!S.logAll){S.logAll=true;rLog()
 // Scrolling the list lowers the keyboard so more homes fit on screen.
 $('#houseList').addEventListener('touchmove',()=>{if(document.activeElement===$('#otherFind'))$('#otherFind').blur()},{passive:true});
 $('#houseList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const v=b.dataset.pick;
-  if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else{$('#unsure').checked=false;$('#other').value=v}S.logAll=false;$('#otherFind').blur();rLog();scrollTo({top:0,behavior:'smooth'})});
-$('#pickChange').addEventListener('click',()=>{S.logAll=false;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
+  S.logNum=null;if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else if(v.startsWith('n:')){$('#unsure').checked=false;$('#other').value='';S.logNum=v.slice(2)}else{$('#unsure').checked=false;$('#other').value=v}S.logAll=false;$('#otherFind').blur();rLog();scrollTo({top:0,behavior:'smooth'})});
+$('#pickChange').addEventListener('click',()=>{S.logAll=false;S.logNum=null;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
 $('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
 $('#acting').addEventListener('change',rLog);
 function lateSlot(home){
@@ -2552,7 +2567,8 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   // Time is "now" unless they opened Change the time.
   const atv=$('#whenWrap').hidden?localInput(new Date()):$('#when').value;
   if(!acting){toast('Join the game first.');return}
-  if(!unsure&&!$('#other').value){toast('Tap the house you took him from, or “Not sure.”');return}
+  const vnum=!unsure&&!$('#other').value?S.logNum:null;
+  if(!unsure&&!$('#other').value&&!vnum){toast('Tap the house you took him from, or “Not sure.”');return}
   if(!atv){toast('Pick when it happened.');return}
   let at=new Date(atv).toISOString();
   // Logged late? If someone already logged taking Rudolph FROM this family, and the records never had him
@@ -2565,7 +2581,7 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
     if(prior&&prior.to===acting){toast('Our records already have Rudolph at your house. Ask the organizer if that’s wrong.');return}
     if(prior&&!prior.to&&prior.from&&prior.from!==acting)other=prior.from; // they reported it stolen; this steal joins that record
     else other=prior&&prior.to?prior.to:null}
-  const from=other,to=acting;
+  const from=vnum?'n:'+vnum:other,to=acting;
   const near=(e,win)=>Math.abs(+new Date(e.at)-t)<win;
   const btn=$('#logSubmit');btn.disabled=true;btn.textContent='Saving…';
   let stealId=null;
@@ -2577,12 +2593,12 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
     const same=latest&&latest.kind==='steal'&&latest.from===from&&(latest.to===to||!latest.to)&&near(latest,6*3600e3)?latest:null;
     let created=false;
     if(same){stealId=same.id;if(!same.to&&to)await col('steals').doc(same.id).update({to,at})}
-    else{const r=await col('steals').add({kind:'steal',season:viewSeason(),byHome:myHome()?.id||null,from,to,at,note:$('#note').value.trim(),by:S.me,createdAt:Date.now(),...(unsure?{unsure:true}:{})});stealId=r.id;created=true}
+    else{const r=await col('steals').add({kind:'steal',season:viewSeason(),byHome:myHome()?.id||null,...(String(from||'').startsWith('n:')?{from:null,fromNo:from.slice(2)}:{from}),to,at,note:$('#note').value.trim(),by:S.me,createdAt:Date.now(),...(unsure?{unsure:true}:{})});stealId=r.id;created=true}
     S.lastCreated=created;
   });
   if(ok&&stealId){const fs=[...$('#files').files];if(fs.length&&S.assets)await uploadAll(fs,stealId,$('#fileList'));
     toast('Logged! Keep him visible from the street.');
-    $('#logForm').reset();$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
+    $('#logForm').reset();S.logNum=null;$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
   btn.disabled=false;btn.textContent='Log it';
 });
 
@@ -2902,8 +2918,8 @@ function startMain(){
   subs.push(db.collection('posts').onSnapshot(q=>{S.live.posts=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   subs.push(db.collection('replies').onSnapshot(q=>{S.live.replies=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   subs.push(db.doc('config/game').onSnapshot(d=>{S.live.config=d.exists?{...d.data()}:{};done()},err));
-  subs.push(db.collection('homes').onSnapshot(q=>{S.live.homes=q.docs.map(d=>({...d.data(),id:d.id}));done();syncIndex()},err));
-  subs.push(db.collection('steals').onSnapshot(q=>{S.live.events=q.docs.map(d=>({...d.data(),id:d.id}));done()},err));
+  subs.push(db.collection('homes').onSnapshot(q=>{S.live.homes=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done();syncIndex()},err));
+  subs.push(db.collection('steals').onSnapshot(q=>{S.rawEvents=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done()},err));
   subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done()},err));
   if(S.isOwner)subs.push(db.collection('houseIndex').onSnapshot(q=>{S.houseIdx=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncIndex()},err));
   if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));

@@ -112,7 +112,8 @@ exports.stealAlert = onDocumentCreated('steals/{id}', async (event) => {
   // Skip old steals typed in after the fact (e.g. filling a gap in the trail).
   const at = Date.parse(s.at || '') || s.createdAt || Date.now();
   if (Date.now() - at > 24 * 60 * 60 * 1000) return;
-  const from = await familyOf(s.from);
+  // A house that hasn't joined yet is logged by its number alone.
+  const from = s.from ? await familyOf(s.from) : (s.fromNo ? `house ${s.fromNo}` : null);
   await sendAll({
     title: '🦌 The reindeer was stolen!',
     body: from ? `He was taken from ${from.replace(/^The\s/, 'the ')}. Who has him now? Go look.` : 'Who has him now? Go look.',

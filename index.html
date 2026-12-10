@@ -656,6 +656,11 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .keeps .kb{display:block;margin-top:8px;font-size:.82rem;opacity:.9}.keeps .linkbtn{color:#fff;margin-top:8px;text-align:left}
 .keeprow{display:flex;gap:8px;margin-top:8px}.keeprow .btn{flex:1}
 .keepbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:6px 0 4px}
+.standchip{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 4px;background:var(--card,#fff);border:2px solid var(--line,#E3D6BF);border-radius:14px;padding:10px 12px;font:600 .95rem var(--f-body);color:inherit;cursor:pointer;text-align:center}
+.standchip u{flex:none;font-weight:700}
+.bonusbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--post-g);color:inherit;border:2px solid var(--edge);border-radius:14px;box-shadow:2px 2px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:16px 0 2px}
+.bonusbar .ems{flex:none;letter-spacing:2px;font-size:1.05rem}.bonusbar b{flex:1;line-height:1.25}.bonusbar b small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
+.bonusbar u{flex:none;font-weight:700}.bonusbar.me{box-shadow:2px 2px 0 var(--edge),inset 0 0 0 3px #F2C14E}.bonusbar:disabled{cursor:default;opacity:.85}
 .keepbar .e{font-size:28px;flex:none}.keepbar b{display:block}.keepbar small{opacity:.9}.keepbar u{margin-left:auto;font-weight:700;flex:none;text-decoration:none;background:#fff;color:#2B1A12;border-radius:999px;padding:6px 14px}
 .kprev{display:block;width:100%;max-height:60vh;object-fit:contain;border-radius:14px;margin:6px 0 4px;background:var(--line)}
 .kbusy{display:grid;justify-items:center;gap:12px;padding:28px 6px;text-align:center}.kbusy p{margin:0}
@@ -859,11 +864,13 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <section class="view" id="v-leaders" data-view="leaders" hidden>
     <div class="row feedhead"><h2>Trophy Room</h2><a class="btn sm rulesbtn" href="#rules" aria-label="Rules">📜<span class="rbt"> Rules</span></a></div>
     <div id="keepBar"></div>
+    <div id="myStand"></div>
     <div id="bigWins"></div>
-    <div class="trh"><span>✨ Superlatives</span><span></span></div>
-    <div id="superlatives" class="stack"></div>
+    <div id="bonusBar"></div>
+    <div class="trh"><span>📊 Steals leaderboard</span><span></span></div>
     <div class="sb" id="scoreboard"></div>
-    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once it unseals, so the board never gives away who has Rudolph.</p>
+    <div id="sbMore"></div>
+    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph.</p>
   </section>
 
   <!-- LOG -->
@@ -1091,7 +1098,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=5';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=6';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1340,8 +1347,9 @@ function rLeaders(C){
   const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
   if(done){W.most.forEach(id=>give(id,'🏆'));give(W.final,'🏁')}
   ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
-  S.badges=bd;rSuper(C);rBoard(C);
+  S.badges=bd;rBonus(C);rBoard(C);
   if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
+const LBTOP=8;
 function rBoard(C){
   const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
   const mine=myHome()?.id;
@@ -1364,7 +1372,7 @@ function rBoard(C){
     lead=top.length>1?(top.length>3?`🦌 <b>${top.length} families</b> are tied for the lead with ${hs[0].t}.`:`🦌 <b>${esc(names(top.map(x=>x.h.family)))}</b> are tied for the lead with ${hs[0].t}.`)
       :`🦌 <b>${esc(hs[0].h.family)}</b> ${next&&next.t<hs[0].t?`lead by ${plural(hs[0].t-next.t,'steal')}.`:'lead.'}`;
     const me=hs.find(x=>x.h.id===mine);
-    if(me&&!isPast()){
+    if(me&&!isPast()&&!$('#myStand')){
       if(me.r===1)lead+=top.length>1?' You’re one of them!':' That’s you!';
       else{const above=[...hs].reverse().find(x=>x.r<me.r);const gap=above.t-me.t;
         const tied=hs.filter(x=>x.r===me.r).length>1;
@@ -1372,9 +1380,22 @@ function rBoard(C){
     }
   }
   const meta=[total?plural(total,'steal'):'',day?`day ${day}`:''].filter(Boolean).join(' · ');
-  $('#scoreboard').innerHTML=`<div class="sb-top"><span>Steals leaderboard</span><b>${meta||(isPast()?'Final':'Ready to go')}</b></div><div class="sb-lead">${lead}</div>
-    ${hs.length?`<ol>${hs.map((x,k)=>{const you=x.h.id===mine;const rc=!x.t?'n':x.r===1?'g':x.r===2?'s':x.r===3?'b':'';
+  $('#scoreboard').innerHTML=`<div class="sb-top"><span>Standings</span><b>${meta||(isPast()?'Final':'Ready to go')}</b></div><div class="sb-lead">${lead}</div>
+    ${hs.length?`<ol>${hs.filter((x,k)=>S.sbAll||hs.length<=LBTOP+2||k<LBTOP||x.h.id===mine).map((x,k)=>{const you=x.h.id===mine;const rc=!x.t?'n':x.r===1?'g':x.r===2?'s':x.r===3?'b':'';
       return `<li class="${k%2?'r':'gr'}${you?' me':''}"><span class="rk ${rc}">${x.t?x.r:'–'}</span><div class="nm" data-profile="${esc(x.h.id)}" role="button" tabindex="0">${avatar(x.h,'sm')}<b>${esc(x.h.family)}</b>${(S.badges||{})[x.h.id]?`<span class="bdgs" aria-label="Awards">${S.badges[x.h.id].join('')}</span>`:''}${you?'<span class="you">You</span>':''}<small>${esc(x.h.number)}${x.l?` · stolen from ${x.l}×`:''}</small></div><span class="ct">${x.t}</span></li>`}).join('')}</ol>`:''}`;
+  // "Show all" under the shortened board.
+  $('#sbMore').innerHTML=hs.length>LBTOP+2?`<button class="btn block" style="margin:10px 0 4px" data-sball="${S.sbAll?'less':'all'}">${S.sbAll?'Show fewer':`Show all ${hs.length} families`}</button>`:'';
+  // Your standing, right under the title. Tapping it jumps to the board.
+  const me=hs.find(x=>x.h.id===mine);let chip='';
+  if(me&&total&&!S.demo){const done=isPast()||gameOver(),tied=hs.filter(x=>x.r===me.r).length>1;
+    const above=[...hs].reverse().find(x=>x.r<me.r);
+    chip=!me.t?(done?'📍 No steals logged for you this year':'📍 No steals yet. Grab Rudolph to get on the board!')
+      :done?`📍 You finished ${tied?'tied for ':''}${ord(me.r)}`
+      :me.r===1?`📍 You’re ${tied?'tied for ':''}1st!`
+      :`📍 You’re ${tied?'tied for ':''}${ord(me.r)} · ${plural(above.t-me.t,'steal')} behind ${esc(mid(above.h.family))}`;
+    chip=`<button type="button" class="standchip" data-tosb><span>${chip}</span><u>See ↓</u></button>`}
+  $('#myStand').innerHTML=chip;
+  $('#lbNote').hidden=gameOver()||isPast();
 }
 /* ---------- the two big wins ---------- */
 // Most steals (equal steals share it) and Final capture: the family the organizer enters,
@@ -1467,13 +1488,18 @@ function supCompute(C){
   const avg=stays.length?stays.reduce((t,x)=>t+x.ms,0)/stays.length:0;
   return {steals,out,houses,miles,avg,names};
 }
-function rSuper(C){
-  const el=$('#superlatives'),mine=myHome()?.id;const R=supCompute(C);
-  if(!R){el.innerHTML=`<div class="card emptyc"><h3>Superlatives are coming</h3><p>Once a few steals are logged, the neighborhood’s yearbook awards show up here.</p></div>`;return}
-  const {steals,out,houses,miles,avg,names}=R;
-  el.innerHTML=`<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a superlative">Next best</span>':''}</div>`}).join('')}</div>
-    <p class="small muted" style="text-align:center;margin:0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`;
-}
+// Bonus awards: one bar under the two big trophies; the cards open in a sheet.
+function bonusCards(C){
+  const mine=myHome()?.id;const R=supCompute(C);if(!R)return '';const {out,names}=R;
+  return `<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a bonus award">Next best</span>':''}</div>`}).join('')}</div>`}
+function rBonus(C){
+  const R=supCompute(C),mine=myHome()?.id;
+  if(!R){$('#bonusBar').innerHTML=`<button type="button" class="bonusbar" disabled><span class="ems">🎖️</span><b>Bonus awards<small>They show up once a few steals are logged.</small></b></button>`;return}
+  const mineA=R.out.find(a=>a.ids.includes(mine)),n=R.out.length;
+  $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineA?' me':''}" data-bonus><span class="ems">${R.out.slice(0,4).map(a=>a.em).join('')}</span><b>${n} bonus award${n===1?'':'s'} handed out${mineA?`<small>You won ${esc(mineA.title)} ${mineA.em}</small>`:''}</b><u>See them</u></button>`}
+function openBonus(){const C=compute();
+  openSheet(`${shTop('🎖️ Bonus awards',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">One per family. If a family already won one, it goes to the next best.</p>${bonusCards(C)||'<p class="muted">They show up once a few steals are logged.</p>'}
+    <p class="small muted" style="text-align:center;margin:14px 0 0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`)}
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.
 function avatar(h,size=''){if(!h)return '';const nm=String(h.family||'').replace(/^The\s+/i,'');
@@ -1487,7 +1513,7 @@ function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),min
     <div class="prof">
       ${h.photo?`<img class="prof-photo" src="${esc(h.photo)}" alt="${esc(h.family)} family photo">`:`<div class="prof-none">${avatar(h,'xl')}<span class="small muted">${mine?'No family photo yet.':'No family photo.'}</span></div>`}
       ${h.motto?`<p class="prof-motto">“${esc(h.motto)}”</p>`:''}
-      <div class="prof-stats"><div><b>${steals}</b><i>steals</i></div><div><b>${robbed}</b><i>times robbed</i></div><div><b>${won.length}</b><i>superlatives</i></div></div>
+      <div class="prof-stats"><div><b>${steals}</b><i>steals</i></div><div><b>${robbed}</b><i>times robbed</i></div><div><b>${won.length}</b><i>bonus awards</i></div></div>
       ${won.length?`<div class="prof-won">${won.map(a=>`<span>${esc(a.title)} ${a.em}</span>`).join('')}</div>`:''}
       <div class="row" style="justify-content:space-between"><b>${mine?'Your photos':'Their photos'}</b><span class="label">${ms.length}</span></div>
       ${ms.length?`<div class="gallery">${ms.slice(0,24).map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`:'<p class="small muted" style="margin:0">Nothing shared yet.</p>'}
@@ -2540,6 +2566,8 @@ document.addEventListener('click',async e=>{
       const cap=$('#galCap').value.trim();const n=await uploadAll(fs,null,$('#galList'),cap?{caption:cap}:{});
       ev.target.value='';if(n){toast(n>1?`Added ${n} files`:'Added to the gallery');setTimeout(closeSheet,700)}});
     return}
+  if(el=t.closest('[data-sball]')){S.sbAll=el.dataset.sball==='all';renderNow();if(!S.sbAll)$('#scoreboard').scrollIntoView({block:'start'});return}
+  if(t.closest('[data-bonus]')){openBonus();return}
   if(el=t.closest('[data-listall]')){const k=el.dataset.listall;if(k.startsWith('homes'))S.homesAll=k==='homes';else S.tlAll=k==='steals';renderNow();return}
   if(t.closest('[data-galmore]')){S.galLimit=(S.galLimit||60)+60;renderNow();return}
   if(t.closest('[data-tosb]')){if(route()==='leaders')$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'});else{S.toSb=true;location.hash='#leaders'}return}

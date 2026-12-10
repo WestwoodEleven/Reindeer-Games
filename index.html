@@ -1098,7 +1098,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=6';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=7';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1488,17 +1488,17 @@ function supCompute(C){
   const avg=stays.length?stays.reduce((t,x)=>t+x.ms,0)/stays.length:0;
   return {steals,out,houses,miles,avg,names};
 }
-// Bonus awards: one bar under the two big trophies; the cards open in a sheet.
+// Honorable mentions: one bar under the two big trophies; the cards open in a sheet.
 function bonusCards(C){
   const mine=myHome()?.id;const R=supCompute(C);if(!R)return '';const {out,names}=R;
-  return `<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has a bonus award">Next best</span>':''}</div>`}).join('')}</div>`}
+  return `<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has an honorable mention">Next best</span>':''}</div>`}).join('')}</div>`}
 function rBonus(C){
   const R=supCompute(C),mine=myHome()?.id;
-  if(!R){$('#bonusBar').innerHTML=`<button type="button" class="bonusbar" disabled><span class="ems">🎖️</span><b>Bonus awards<small>They show up once a few steals are logged.</small></b></button>`;return}
+  if(!R){$('#bonusBar').innerHTML=`<button type="button" class="bonusbar" disabled><span class="ems">🎖️</span><b>Honorable mentions<small>They show up once a few steals are logged.</small></b></button>`;return}
   const mineA=R.out.find(a=>a.ids.includes(mine)),n=R.out.length;
-  $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineA?' me':''}" data-bonus><span class="ems">${R.out.slice(0,4).map(a=>a.em).join('')}</span><b>${n} bonus award${n===1?'':'s'} handed out${mineA?`<small>You won ${esc(mineA.title)} ${mineA.em}</small>`:''}</b><u>See them</u></button>`}
+  $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineA?' me':''}" data-bonus><span class="ems">${R.out.slice(0,4).map(a=>a.em).join('')}</span><b>${n} honorable mention${n===1?'':'s'}${mineA?`<small>You won ${esc(mineA.title)} ${mineA.em}</small>`:''}</b><u>See them</u></button>`}
 function openBonus(){const C=compute();
-  openSheet(`${shTop('🎖️ Bonus awards',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">One per family. If a family already won one, it goes to the next best.</p>${bonusCards(C)||'<p class="muted">They show up once a few steals are logged.</p>'}
+  openSheet(`${shTop('🎖️ Honorable mentions',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">One per family. If a family already won one, it goes to the next best.</p>${bonusCards(C)||'<p class="muted">They show up once a few steals are logged.</p>'}
     <p class="small muted" style="text-align:center;margin:14px 0 0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`)}
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.
@@ -1513,7 +1513,7 @@ function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),min
     <div class="prof">
       ${h.photo?`<img class="prof-photo" src="${esc(h.photo)}" alt="${esc(h.family)} family photo">`:`<div class="prof-none">${avatar(h,'xl')}<span class="small muted">${mine?'No family photo yet.':'No family photo.'}</span></div>`}
       ${h.motto?`<p class="prof-motto">“${esc(h.motto)}”</p>`:''}
-      <div class="prof-stats"><div><b>${steals}</b><i>steals</i></div><div><b>${robbed}</b><i>times robbed</i></div><div><b>${won.length}</b><i>bonus awards</i></div></div>
+      <div class="prof-stats"><div><b>${steals}</b><i>steals</i></div><div><b>${robbed}</b><i>times robbed</i></div><div><b>${won.length}</b><i>honorable mentions</i></div></div>
       ${won.length?`<div class="prof-won">${won.map(a=>`<span>${esc(a.title)} ${a.em}</span>`).join('')}</div>`:''}
       <div class="row" style="justify-content:space-between"><b>${mine?'Your photos':'Their photos'}</b><span class="label">${ms.length}</span></div>
       ${ms.length?`<div class="gallery">${ms.slice(0,24).map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`:'<p class="small muted" style="margin:0">Nothing shared yet.</p>'}

@@ -387,7 +387,7 @@ async function seasonCard(id) {
   const sy = y0 + 2 * (bh + 22) + 6;
   const supT = st.sup ? supTxt(st.sup) : st.n === 0 && st.robbed === 0 ? '🎄 Full of holiday spirit' : '🦌 True Rudolph believer';
   box(ctx, 64, sy, W - 128, 150, 28, GOLD, INK, 6, 7);
-  text(ctx, 'YOUR BONUS AWARD', W / 2, sy + 48, F.m(24, 700), INK, 'center');
+  text(ctx, 'YOUR HONORABLE MENTION', W / 2, sy + 48, F.m(24, 700), INK, 'center');
   fitText(ctx, supT, W / 2, sy + 116, W - 200, 50, F.d, INK, 'center');
   const py = sy + 186, ph = H - 150 - py;
   const pick = (await loadSome(cardPhotos(S_, id), 1))[0];
@@ -435,7 +435,7 @@ function bookSeason(ctx, S_) {
     place += ids.length;
   }
   if (!S_.rank.length) text(ctx, 'No steals were logged.', M, y, F.b(54), MUTED);
-  text(ctx, 'BONUS AWARDS', 1290, 1020, F.d(70), INK);
+  text(ctx, 'HONORABLE MENTIONS', 1290, 1020, F.d(70), INK);
   y = 1120;
   for (const x of S_.sup.slice(0, 6)) {
     const who = x.label || (x.ids || []).map(famN).join(' & ');
@@ -444,7 +444,7 @@ function bookSeason(ctx, S_) {
     y += lines.length * 58; text(ctx, who, 1290, y, F.b(44, 500), MUTED); y += 96;
     if (y > 1980) break;
   }
-  if (!S_.sup.length) text(ctx, 'Bonus awards need at least two steals.', 1290, 1120, F.b(44), MUTED);
+  if (!S_.sup.length) text(ctx, 'Honorable mentions need at least two steals.', 1290, 1120, F.b(44), MUTED);
   if (S_.start?.to) text(ctx, `★ Rudolph started at ${theN(S_.start.to)}’`, PG / 2, 2170, F.b(60, 700), INK, 'center');
   text(ctx, statsLine(S_), PG / 2, 2270, F.b(48, 500), MUTED, 'center');
 }
@@ -570,7 +570,7 @@ tr.gap td{color:#4E3C31;font-style:italic}.champ{background:#1D5C3A;color:#fff;b
 <h1>Reindeer Games ${e8(S_.vs)}</h1><p class="sub">Emerald Bay · ${e8(datesTxt(S_))} · ${e8(statsLine(S_))}</p>
 <div class="champ"><b>🏆 Most steals: ${e8(champsTxt(S_) || 'Nobody')}</b>${S_.top ? ` · ${e8(plural(S_.top, 'steal'))}${S_.winners.length > 1 ? ' each' : ''}` : ''}<br><b>🏁 Final capture: ${e8(S_.fin ? famN(S_.fin) : 'Nobody')}</b>${S_.fin ? (S_.finalSet ? ' · had Rudolph at the end' : ' · where Rudolph finished') : ''}</div>
 <h2>Standings</h2><table><tr><th>Family</th><th>House</th><th>Steals</th><th>Times robbed</th></tr>${stand}</table>
-${sup ? `<h2>Bonus awards</h2><ul>${sup}</ul>` : ''}
+${sup ? `<h2>Honorable mentions</h2><ul>${sup}</ul>` : ''}
 <h2>Every steal</h2><table><tr><th>#</th><th>When</th><th>What happened</th><th>Note</th></tr>${rows}</table>
 <p class="sub" style="margin-top:28px">Made by findrudolph.com</p></body></html>`;
   return { blob: new Blob([html], { type: 'text/html' }), name: `Reindeer Games ${S_.vs} steal log.html` };

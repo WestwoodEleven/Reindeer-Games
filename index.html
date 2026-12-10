@@ -643,6 +643,7 @@ textarea{min-height:120px;resize:vertical}
 .bwc.gold{background:linear-gradient(160deg,#F7D774,#E7B53C);color:#2B1A12}.bwc.gold small,.bwc.gold i{color:#4E3C31}
 .bwc .lead{background:#1D5C3A;color:#fff;border-radius:99px;padding:2px 9px;font-size:.66rem;font-weight:700;letter-spacing:.06em;margin-top:2px}
 .bwc.me{outline:3px solid var(--nose);outline-offset:2px}
+.bwc .bwhow{font-size:.7rem;font-weight:700;color:var(--muted);margin-top:1px}.bwc.gold .bwhow{color:#4E3C31}.bwc .linkbtn.bwgo{background:none;border:0;padding:0;font:700 .74rem var(--f-body);cursor:pointer}
 button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;font-weight:700;color:var(--accent);margin-top:3px;text-decoration:underline;text-underline-offset:2px}.bwc.gold .bwgo{color:#2B1A12}
 #scoreboard{scroll-margin-top:calc(env(safe-area-inset-top,0px) + var(--barh,62px) + 64px)}
 .finale .bw{margin:10px 0 4px}.finale .bwc{box-shadow:2px 2px 0 var(--edge)}
@@ -994,10 +995,20 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <ol class="cases" id="adminEvents"></ol>
       </div>
       <div class="card stack" id="fcCard">
-        <h3>🏁 Final capture</h3>
-        <p class="small muted">Whoever has Rudolph when you call time. Everyone sees “TBD” until you pick the family here, then it shows right away as one of the two big trophies. The end time only decides which steals count.</p>
-        <label class="field" style="margin:0"><span>Family</span><select id="fcFam"></select></label>
+        <h3>🏆 Trophies</h3>
+        <p class="small muted">Most steals is automatic. The other three show “TBD” until you pick a winner here, then they show to everyone right away.</p>
+        <h4 style="margin:6px 0 0">🏁 Final capture</h4>
+        <p class="small muted" style="margin:0">Whoever has Rudolph when you call time. The end time only decides which steals count.</p>
+        <label class="field" style="margin:0"><span>Winner</span><select id="fcFam"></select></label>
         <p class="small muted" id="fcNote" style="margin:0"></p>
+        <h4 style="margin:10px 0 0">🍪 Tastiest Treat</h4>
+        <p class="small muted" style="margin:0">Best dessert left for a Rudolph thief.</p>
+        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="treat"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="treat"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
+        <h4 style="margin:10px 0 0">🎬 Content Creator</h4>
+        <p class="small muted" style="margin:0">Best photo or video. You can also open the winning photo in the Gallery and tap “Make this the Content Creator winner.”</p>
+        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
+        <p class="small muted" id="crNote" style="margin:0"></p>
+        <p class="small muted" style="margin:6px 0 0">Tip: to let everyone vote, make a poll in the feed, then pick the winner here.</p>
       </div>
       <div class="card stack" id="keepCard">
         <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
@@ -1098,7 +1109,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=8';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=9';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1345,7 +1356,7 @@ function rLeaders(C){
   $('#bigWins').innerHTML=bigWinsHtml(C);
   // Award badges next to each family in the steals list.
   const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
-  if(done)W.most.forEach(id=>give(id,'🏆'));if(W.finalSet)give(W.final,'🏁');
+  if(done)W.most.forEach(id=>give(id,'🏆'));if(W.finalSet)give(W.final,'🏁');give(W.treat.id,'🍪');give(W.creator.id,'🎬');
   ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
   S.badges=bd;rBonus(C);rBoard(C);
   if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
@@ -1406,8 +1417,11 @@ function wins(C){
   const most=top?rank.filter(r=>r[1]===top).map(r=>r[0]):[];
   const fc=seasonCfg().finalCapture,set=!!(fc&&homeById(fc));
   const l=C.vis[C.vis.length-1],last=l?(l.to||l.from):null;
-  return {took,rank,top,most,final:set?fc:null,finalSet:set,last};
+  const T=seasonCfg().trophies||{},pick=k=>{const t=T[k]||{};return {id:homeById(t.home)?t.home:null,how:t.how||'',media:t.media||null}};
+  return {took,rank,top,most,final:set?fc:null,finalSet:set,last,treat:pick('treat'),creator:pick('creator')};
 }
+// How a voted trophy was decided, as shown on its card.
+const HOW={vote:'🗳️ Neighborhood vote',committee:'🎖️ Rudolph Committee pick'};
 const shortFam=id=>fam(id).replace(/^The\s+/,'');
 function bigWinsHtml(C,inFinale){
   const W=wins(C),done=keepsOpen(),end=gameEnd(),mine=myHome()?.id;
@@ -1417,9 +1431,14 @@ function bigWinsHtml(C,inFinale){
   const fin=W.finalSet;
   const fc=fin?`<b>${esc(shortFam(W.final))}</b><i>Had Rudolph when time was called</i>`
     :isPast()?`<b>Not entered</b><i>No final capture was recorded</i>`:`<b>TBD</b><i>Whoever has Rudolph when time is called</i>`;
-  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
+  const vt=(k,em,label,desc)=>{const t=W[k],won=!!t.id,how=t.how&&HOW[t.how];
+    const body=won?`<b>${esc(shortFam(t.id))}</b><i>${desc}</i>${how?`<span class="bwhow">${how}</span>`:''}${t.media&&D().media.some(m=>m.id===t.media)?`<button type="button" class="bwgo linkbtn" data-media="${esc(t.media)}">See the winning shot ›</button>`:''}`
+      :isPast()?`<b>Not entered</b><i>${desc}</i>`:`<b>TBD</b><i>${desc}</i>${how?`<span class="bwhow">Decided by ${t.how==='vote'?'neighborhood vote':'the Rudolph Committee'}</span>`:''}`;
+    return `<div class="bwc ${won?'gold':'tbd'}${won&&t.id===mine?' me':''}"><span class="e">${em}</span><small>${label}</small>${body}</div>`};
+  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The four big trophies'}</span><span></span></div>`}
     <div class="bw"><button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
-    <div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div></div>`;
+    <div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>FINAL CAPTURE</small>${fc}</div>
+    ${vt('treat','🍪','TASTIEST TREAT','Best dessert left for a Rudolph thief')}${vt('creator','🎬','CONTENT CREATOR','Best photo or video')}</div>`;
 }
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
@@ -1715,7 +1734,7 @@ function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
-  // The two big wins: most steals and final capture (same as the Trophy Room).
+  // The four big trophies, same as the Trophy Room.
   const W=wins(C),total=C.vis.filter(e=>e.kind==='steal').length,fin=W.final;
   const key='rg-final-'+viewSeason();
   if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}
@@ -1724,7 +1743,7 @@ function finaleHtml(C){if(!gameOver())return'';
   const kc=myHome()?`<button type="button" data-keep="card"><span class="e">✨</span><b>Your season card</b><small>See it &amp; share</small></button>`:`<button type="button" data-keep="menu"><span class="e">🎁</span><b>All keepsakes</b><small>Poster and more</small></button>`;
   const keeps=`<div class="keeps"><div class="kh">🎁 Your ${esc(viewSeason())} keepsakes</div><div class="kg"><button type="button" data-keep="poster"><span class="e">🗺️</span><b>Rudolph’s Journey poster</b><small>Download to print</small></button>${kc}</div>${seasonCfg().bookShared?`<button type="button" class="linkbtn" data-keep="book">📖 Download the photo book (PDF)</button>`:''}<span class="kb">Also in the Trophy Room, all year.</span></div>`;
   const keepRow=`<div class="keeprow"><button type="button" class="btn sm" data-keep="poster">🗺️ Poster</button>${myHome()?`<button type="button" class="btn sm" data-keep="card">✨ Season card</button>`:''}</div>`;
-  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>The ${esc(viewSeason())} game is over!</b><small>${[mostTxt?`🏆 ${esc(mostTxt)}`:'',fin?`🏁 ${esc(shortFam(fin))}`:''].filter(Boolean).join(' · ')||'That’s a wrap'}</small></span><u>Open</u></button>${keepRow}`;
+  if(S.finalMode==='mini')return `<button class="finmini knit" data-final="full"><span class="tro">🏆</span><span><b>The ${esc(viewSeason())} game is over!</b><small>${[mostTxt?`🏆 ${esc(mostTxt)}`:'',fin?`🏁 ${esc(shortFam(fin))}`:'',W.treat.id?`🍪 ${esc(shortFam(W.treat.id))}`:'',W.creator.id?`🎬 ${esc(shortFam(W.creator.id))}`:''].filter(Boolean).join(' · ')||'That’s a wrap'}</small></span><u>Open</u></button>${keepRow}`;
   const sup=((supCompute(C)||{}).out||[]).slice(0,3);
   return `<div class="finale knit"><div class="fl">The ${esc(viewSeason())} game · Final</div><div class="tro">🏆</div><h3>That’s a wrap!</h3>
     <div class="fs">${total} steal${total===1?'':'s'} in all · the ${esc(viewSeason())} winners</div>${bigWinsHtml(C,true)}
@@ -2015,7 +2034,13 @@ function rAdmin(C){
      if(sel.dataset.sig!==sig&&document.activeElement!==sel){sel.dataset.sig=sig;sel.innerHTML=`<option value="">Not entered yet (shows TBD)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');sel.value=hs.some(h=>h.id===cur)?cur:''}
      const W=wins(C);
      $('#fcNote').textContent=cur&&homeById(cur)?`Showing to everyone: ${fam(cur)}.`
-       :W.last?`For reference, the last logged steal ended at ${fam(W.last)}.`:'No steals logged yet.'}}
+       :W.last?`For reference, the last logged steal ended at ${fam(W.last)}.`:'No steals logged yet.';
+     const T=seasonCfg().trophies||{};
+     document.querySelectorAll('.trFam').forEach(el=>{const cu=(T[el.dataset.tr]||{}).home||'',sg=sig+'#'+cu;
+       if(el.dataset.sig!==sg&&document.activeElement!==el){el.dataset.sig=sg;el.innerHTML=`<option value="">Not entered yet (shows TBD)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');el.value=hs.some(h=>h.id===cu)?cu:''}});
+     document.querySelectorAll('.trHow').forEach(el=>{if(document.activeElement!==el)el.value=(T[el.dataset.tr]||{}).how||''});
+     const cm=D().media.find(m=>m.id===(T.creator||{}).media);
+     $('#crNote').innerHTML=cm?`Winning shot: a ${cm.type==='image'?'photo':'video'} from ${esc(fam(cm.byHome))}. <button type="button" class="linkbtn" data-media="${esc(cm.id)}">See it</button>`:''}}
   const ok=isOrg()&&!S.demo;$('#adminGate').innerHTML=ok?'':S.demo&&isOrg()?`<div class="empty"><h3>Not in the example</h3><p>Organizer tools (approving families, the join password, reports and fixing steals) only work in the real game. In the example you can still see what organizers see on every other page.</p></div>`:`<div class="empty"><h3>Organizer only</h3><p>This section is for the person running the game.</p></div>`;$('#adminBody').hidden=!ok;if(!ok)return;
   const c=seasonCfg(),vs=viewSeason(),cur=curSeason();
   const f=$('#setForm');if(f.dataset.forYear!==vs){f.dataset.forYear=vs;['#setStart','#setEnd','#setStartTime','#setEndTime','#setRules'].forEach(x=>delete $(x).dataset.dirty)}
@@ -2229,8 +2254,11 @@ function openMedia(id){
     ${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
     ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
+    ${isOrg()&&canWrite()&&!S.demo&&homeById(m.byHome)?(((seasonCfg().trophies||{}).creator||{}).media===m.id?`<button class="btn block" id="mWin" data-on="1">🎬 Content Creator winner · Tap to undo</button>`:`<button class="btn block" id="mWin">🎬 Make this the Content Creator winner</button>`):''}
     ${(isOrg()||m.by===myId())&&canWrite()?`<button class="btn danger" id="mDel">Remove this ${m.type==='image'?'photo':'video'}</button>`:''}
 `);
+  const mw=sh.querySelector('#mWin');if(mw)mw.addEventListener('click',async()=>{const on=!!mw.dataset.on;
+    if(await trSave('creator',on?{home:null,media:null}:{home:m.byHome,media:m.id},on?'Content Creator cleared':`Content Creator: ${fam(m.byHome)} 🎬`))closeSheet()});
   const d=sh.querySelector('#mDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to remove';return}if(await W(()=>delMedia(m),'Removed'))closeSheet()});
   const sv=sh.querySelector('#mSave');if(sv)sv.addEventListener('click',()=>saveMedia(m,sv));
 }
@@ -2750,6 +2778,13 @@ $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at
 
 $('#fcFam').addEventListener('change',async e=>{const v=e.target.value||null,vs=viewSeason();
   if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{finalCapture:v}}},{merge:true}),v?`Final capture saved: ${fam(v)}`:'Final capture cleared'))renderNow()});
+const trSave=(k,patch,msg)=>W(()=>S.db.doc('config/game').set({seasons:{[viewSeason()]:{trophies:{[k]:patch}}}},{merge:true}),msg);
+const TRN={treat:'Tastiest Treat',creator:'Content Creator'};
+document.querySelectorAll('.trFam').forEach(el=>el.addEventListener('change',async e=>{const k=el.dataset.tr,v=e.target.value||null,old=((seasonCfg().trophies||{})[k]||{});
+  // A new family means the old winning shot no longer applies.
+  const patch={home:v};if(k==='creator'&&old.media&&D().media.find(m=>m.id===old.media)?.byHome!==v)patch.media=null;
+  if(!await trSave(k,patch,v?`${TRN[k]} saved: ${fam(v)}`:`${TRN[k]} cleared`))renderNow()}));
+document.querySelectorAll('.trHow').forEach(el=>el.addEventListener('change',async e=>{const k=el.dataset.tr;if(!await trSave(k,{how:e.target.value||''},'Saved'))renderNow()}));
 $('#keepCardBtn').addEventListener('click',()=>{const id=$('#keepFam').value;if(id)openKeep('card',id)});
 $('#keepBook').addEventListener('change',async e=>{const on=e.target.checked,vs=viewSeason();
   if(!await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{bookShared:on}}},{merge:true}),on?'Families can download the photo book':'The photo book is organizer-only again'))e.target.checked=!on});

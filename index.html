@@ -1796,10 +1796,10 @@ function openSlideshow(){const list=[...(S.galMedia||[])].reverse();if(!list.len
   function show(k){clearTimeout(timer);i=(k+list.length)%list.length;const m=list[i];
     const e=m.stealId&&D().events.find(x=>x.id===m.stealId),h=homeById(m.byHome);
     cap.innerHTML=`<b>${e?evTitle(e,C.num.get(e.id)):(h?esc(h.family):'Reindeer Games')}</b><span>${m.caption?esc(m.caption)+' · ':''}${esc(fmt(m.at))}</span>`;
-    if(!murl(m)&&m.assetId){stage.innerHTML='<div class="ss-wait">Loading…</div>';const want=i;needUrl(m.assetId,true).then(()=>{if(i===want&&document.body.contains(o))show(want)});return}
+    if(!(m.type==='image'?murl(m):purl(m)||S.slideOrig?.[m.id])&&m.assetId){stage.innerHTML='<div class="ss-wait">Loading…</div>';const want=i;(m.type==='image'?needUrl(m.assetId,true):needPlay(m)).then(u=>{if(m.type!=='image'&&u&&!purl(m))(S.slideOrig=S.slideOrig||{})[m.id]=u;if(i===want&&document.body.contains(o))show(want)});return}
     {const nx=list[(i+1)%list.length];if(nx&&nx.assetId)needUrl(nx.assetId,true).then(u=>{if(u&&nx.type==='image'){const im=new Image();im.src=u}})}
     if(m.type==='image'){sb.hidden=true;stage.innerHTML=`<img class="ss-media ss-kb" src="${esc(murl(m))}" alt="">`;setBar(i,0,paused?0:5000);if(!paused)timer=setTimeout(()=>show(i+1),5000)}
-    else{sb.hidden=false;stage.innerHTML=`<video class="ss-media" src="${esc(murl(m))}" playsinline autoplay ${sound?'':'muted'}></video>`;
+    else{sb.hidden=false;stage.innerHTML=`<video class="ss-media" src="${esc(purl(m)||S.slideOrig?.[m.id]||murl(m))}" playsinline autoplay ${sound?'':'muted'}></video>`;
       const v=stage.querySelector('video');setBar(i,0,0);
       v.addEventListener('timeupdate',()=>{if(v.duration)bars[i].style.width=(100*v.currentTime/v.duration)+'%'});
       v.addEventListener('ended',()=>{if(!paused)show(i+1)});v.addEventListener('error',()=>{timer=setTimeout(()=>show(i+1),1500)});
@@ -2271,10 +2271,11 @@ function openDeleteAccount(){
 async function setBlocks(list){S.blocks=list;render();await W(()=>S.db.doc('blocks/'+S.me).set({ids:list}))}
 function openMedia(id){
   const m=D().media.find(x=>x.id===id);if(!m)return;
-  if(m.assetId&&!murl(m))needUrl(m.assetId,true).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===m.assetId)el.src=u});const e=D().events.find(x=>x.id===m.stealId);const C=compute();
+  if(m.type==='image'){if(m.assetId&&!murl(m))needUrl(m.assetId,true).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===m.assetId)el.src=u})}
+  else if(m.assetId&&!purl(m))needPlay(m).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===pid(m)&&!el.getAttribute('src'))el.src=u});const e=D().events.find(x=>x.id===m.stealId);const C=compute();
   const byH=homeById(m.byHome);
   const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
-    ${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
+    ${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(pid(m)||'')}" src="${esc(purl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
     ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${isOrg()&&canWrite()&&!S.demo&&homeById(m.byHome)?(((seasonCfg().trophies||{}).creator||{}).media===m.id?`<button class="btn block" id="mWin" data-on="1">🎬 Content Creator winner · Tap to undo</button>`:`<button class="btn block" id="mWin">🎬 Make this the Content Creator winner</button>`):''}
@@ -2874,9 +2875,14 @@ const assetShim={async upload(blob,{type,onProgress}){
     await task}
   catch(e){if(e&&e.code==='storage/unauthorized'&&blob.size>500*1024*1024)throw{code:'too_large'};throw e}
   return{id:path}}};
-async function delMedia(m){await col('media').doc(m.id).delete();for(const a of [m.assetId,m.thumbId])if(a)fbStore.ref(a).delete().catch(()=>{})}
+async function delMedia(m){await col('media').doc(m.id).delete();for(const a of [m.assetId,m.thumbId,m.playId])if(a)fbStore.ref(a).delete().catch(()=>{})}
 S.urls={};const urlPending=new Set();
 const murl=m=>S.urls[m.assetId]||'';
+// Videos play from the lighter copy the server makes (playId) once it exists, else the original.
+// Downloads and keepsakes always use the original (murl).
+const pid=m=>m.type!=='image'&&m.playId?m.playId:m.assetId;
+const purl=m=>S.urls[pid(m)]||(m.type!=='image'&&m.playId?'':murl(m));
+const needPlay=m=>needUrl(pid(m),true).then(u=>u||(pid(m)!==m.assetId?needUrl(m.assetId,true):''));
 // Small squares use the little thumbnail saved at upload; the full photo or video loads only when tapped.
 const turl=m=>(m.thumbId&&S.urls[m.thumbId])||'';
 function gridMedia(m){const t=turl(m),a=esc(m.thumbId||m.assetId||'');

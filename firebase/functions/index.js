@@ -293,3 +293,85 @@ async function finaleCheck({ season, endAt, finalCapture }) {
   const body = parts.length ? `${parts.join('. ')}. Merry Christmas! \ud83c\udf84` : `The ${season} Reindeer Games are over! Merry Christmas! \ud83c\udf84`;
   await sendAll({ title: '\ud83c\udfc1 Time\u2019s up!', body, link: '#feed', kind: 'steals' });
 }
+
+// ---------- Lighter playback copies of videos ----------
+// Phones record huge videos (a 30-second 4K clip can be 100+ MB), which start slowly on cell service and
+// some Androids can't play iPhone's HEVC at all. Every couple of minutes this makes a 720p H.264 copy of
+// any new video ("play copy", ~10 MB for 30 s) and saves it next to the original. The site plays the copy
+// once it exists and the original until then; downloads and keepsakes keep using the original.
+// Nothing here can break the site: if a copy fails, that video just keeps playing the original.
+const BUCKET = 'reindeer-games-6ffcc.firebasestorage.app';
+const PREP_TRIES = 2, PREP_STALE = 20 * 60e3, PREP_MAX_SECONDS = 5 * 60;
+
+function runFfmpeg(bin, args) {
+  const { spawn } = require('child_process');
+  return new Promise((res) => {
+    const p = spawn(bin, args); let err = '';
+    p.stderr.on('data', d => { err += d; if (err.length > 200000) err = err.slice(-100000); });
+    p.on('close', code => res({ code, err }));
+    p.on('error', e => res({ code: -1, err: String(e) }));
+  });
+}
+
+async function makePlayCopy(m) {
+  const bin = require('ffmpeg-static');
+  const os = require('os'), path = require('path'), fs = require('fs'), crypto = require('crypto');
+  const { getStorage } = require('firebase-admin/storage');
+  const bucket = getStorage().bucket(BUCKET);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'rg-'));
+  const inF = path.join(tmp, 'in'), outF = path.join(tmp, 'out.mp4');
+  try {
+    await bucket.file(m.assetId).download({ destination: inF });
+    // Look at the video first: its length, and whether it's HDR (iPhones record HDR by default).
+    const probe = await runFfmpeg(bin, ['-hide_banner', '-i', inF]);
+    const dm = probe.err.match(/Duration: (\d+):(\d+):(\d+\.?\d*)/);
+    const secs = dm ? (+dm[1]) * 3600 + (+dm[2]) * 60 + (+dm[3]) : 0;
+    if (secs > PREP_MAX_SECONDS) return { skip: 'too long' };
+    const hdr = /arib-std-b67|smpte2084/.test(probe.err);
+    // The short side becomes at most 720 px; the phone's rotation is applied automatically.
+    const scale = "scale='if(gte(iw,ih),-2,min(iw,720))':'if(gte(iw,ih),min(ih,720),-2)'";
+    const tone = 'zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv';
+    const enc = ['-map', '0:v:0', '-map', '0:a:0?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '25',
+      '-maxrate', '3000k', '-bufsize', '6000k', '-profile:v', 'high', '-pix_fmt', 'yuv420p',
+      '-c:a', 'aac', '-b:a', '128k', '-ac', '2', '-movflags', '+faststart'];
+    let r = await runFfmpeg(bin, ['-hide_banner', '-y', '-i', inF, '-vf', (hdr ? tone + ',' : '') + scale + ',format=yuv420p', ...enc, outF]);
+    // If HDR conversion isn't available, a plain conversion still plays fine (colors just a bit flatter).
+    if (r.code !== 0 && hdr) r = await runFfmpeg(bin, ['-hide_banner', '-y', '-i', inF, '-vf', scale + ',format=yuv420p', ...enc, outF]);
+    if (r.code !== 0) throw new Error('ffmpeg failed: ' + r.err.slice(-600));
+    const inSize = fs.statSync(inF).size, outSize = fs.statSync(outF).size;
+    if (outSize >= inSize) return { skip: 'already small' };
+    const dest = m.assetId.replace(/\.[^./]+$/, '') + '.play.mp4';
+    await bucket.upload(outF, { destination: dest, metadata: { contentType: 'video/mp4', cacheControl: 'public, max-age=31536000',
+      metadata: { by: m.by || '', firebaseStorageDownloadTokens: crypto.randomUUID() } } });
+    return { playId: dest, inSize, outSize };
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+}
+
+exports.videoPrep = onSchedule({ schedule: 'every 2 minutes', timeZone: 'America/Los_Angeles',
+  memory: '4GiB', cpu: 2, timeoutSeconds: 540, maxInstances: 1 }, async () => {
+  const started = Date.now();
+  const snap = await db.collection('media').where('type', '==', 'video').get();
+  const todo = snap.docs.filter(d => { const m = d.data();
+    return m.assetId && !m.playId && !m.playSkip && (m.playTries || 0) < PREP_TRIES && (!m.playLock || started - m.playLock > PREP_STALE); })
+    .sort((a, b) => String(b.data().at).localeCompare(String(a.data().at))); // newest first
+  for (const d of todo) {
+    if (Date.now() - started > 300e3) break; // leave time to finish within the limit
+    const claimed = await db.runTransaction(async t => {
+      const cur = (await t.get(d.ref)).data();
+      if (!cur || cur.playId || cur.playSkip || (cur.playLock && Date.now() - cur.playLock < PREP_STALE)) return false;
+      t.update(d.ref, { playLock: Date.now(), playTries: (cur.playTries || 0) + 1 });
+      return true;
+    }).catch(() => false);
+    if (!claimed) continue;
+    try {
+      const out = await makePlayCopy(d.data());
+      const still = await d.ref.get();
+      if (!still.exists) { if (out.playId) await require('firebase-admin/storage').getStorage().bucket(BUCKET).file(out.playId).delete().catch(() => {}); continue; }
+      await d.ref.update(out.playId ? { playId: out.playId, playLock: null } : { playSkip: out.skip, playLock: null });
+      console.log('videoPrep', d.id, out);
+    } catch (e) {
+      console.error('videoPrep failed', d.id, e && e.message);
+      await d.ref.update({ playLock: null }).catch(() => {});
+    }
+  }
+});

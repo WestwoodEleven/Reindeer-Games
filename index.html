@@ -1096,7 +1096,8 @@ const orgReveal=()=>{try{return localStorage.getItem('rg-reveal')==='1'}catch{re
 function canSee(e){
   if(isOrg()&&orgReveal())return true;const id=myId();if(!id)return false;
   // Only the thieves (and whoever logged it) know where he went. The family he was taken from doesn't.
-  const mh=myHome()?.id;return e.by===id||(!!mh&&e.to===mh);
+  // The organizer sets the starting house, but it stays hidden from them too unless reveal is on.
+  const mh=myHome()?.id;return (e.by===id&&e.kind!=='start')||(!!mh&&e.to===mh);
 }
 /* ---------- seasons: one game per December ---------- */
 const yearOf=iso=>{const d=new Date(iso||Date.now());return String(d.getMonth()===0?d.getFullYear()-1:d.getFullYear())};
@@ -1962,7 +1963,7 @@ function rFeed(C){
     if(it.k==='steal'&&it.e.kind==='steal'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><button class="fwho-n" data-ev="${esc(e.id)}"><span class="sbadge">${sn.get(e.id)}</span><b>Steal ${sn.get(e.id)}</b></button><span>${esc(ago(e.at))}</span></div>
       <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
-    if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?'Let the games begin! Rudolph is on the loose!':caseLine(e)}</b><small>${e.kind==='start'&&e.to?`Started at ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
+    if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}

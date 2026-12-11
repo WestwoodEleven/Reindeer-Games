@@ -1356,7 +1356,9 @@ function caseLine(e){
   return `${famB(e.to)} took Rudolph from ${famB(e.from,1)}`;
 }
 const pad=n=>'#'+String(n).padStart(2,'0');
-function mediaFor(id){return D().media.filter(m=>m.stealId===id&&!blocked(m.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}
+// Photos and videos shared together, in the order they were added: the leftmost thumbnail is 1 in the viewer.
+const byAdded=(a,b)=>String(a.at).localeCompare(String(b.at))||String(a.id).localeCompare(String(b.id));
+function mediaFor(id){return D().media.filter(m=>m.stealId===id&&!blocked(m.by)).sort(byAdded)}
 function thumbs(id){const ms=mediaFor(id);if(!ms.length)return'';
   return `<div class="thumbs">${ms.slice(0,4).map(m=>m.type==='image'?`<span style="background-image:url('${esc(turl(m)||murl(m))}')"></span>`:`<span>VIDEO</span>`).join('')}${ms.length>4?`<span>+${ms.length-4}</span>`:''}</div>`}
 function claimBtn(e){const mh=myHome();return (!e.to&&e.kind!=='start'&&mh&&mh.id!==e.from&&canWrite()&&!isPast()&&!gameOver())?`<button class="btn sm red" data-claim="${esc(e.id)}">It was us. Claim it</button>`:''}
@@ -1987,7 +1989,7 @@ function rFeed(C){
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}
-    const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
+    const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by)).sort(byAdded);const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
   const finale=finaleHtml(C);
@@ -2294,7 +2296,7 @@ function openDeleteAccount(){
 async function setBlocks(list){S.blocks=list;render();await W(()=>S.db.doc('blocks/'+S.me).set({ids:list}))}
 // The photos and videos shared together (same post, or same steal), in the order they were added.
 function mediaGroup(m){const k=m.postId?'postId':m.stealId?'stealId':null;if(!k)return [m];
-  return D().media.filter(x=>x[k]===m[k]&&(x.assetId||x.thumbId)&&!blocked(x.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at))||String(a.id).localeCompare(String(b.id)))}
+  return D().media.filter(x=>x[k]===m[k]&&!blocked(x.by)).sort(byAdded)}
 function openMedia(id){
   const m=D().media.find(x=>x.id===id);if(!m)return;
   const grp=mediaGroup(m),gi=Math.max(0,grp.findIndex(x=>x.id===m.id)),multi=grp.length>1;

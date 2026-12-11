@@ -39,8 +39,8 @@ function season() {
   const C = compute(), vs = viewSeason();
   const steals = C.vis.filter(e => e.kind === 'steal');
   const start = C.vis.find(e => e.kind === 'start') || null;
-  const took = new Map(), lost = new Map();
-  steals.forEach(e => { if (e.to) took.set(e.to, (took.get(e.to) || 0) + 1); if (e.from) lost.set(e.from, (lost.get(e.from) || 0) + 1); });
+  // Same counting as the leaderboard: an unlogged move counts as a steal for the house he turned up at.
+  const T = tally(C), took = new Map(Object.entries(T.took)), lost = new Map(Object.entries(T.lost));
   const rank = [...took].sort((a, b) => b[1] - a[1]);
   // The four big trophies, same as the Trophy Room (fin = Grand Prize).
   const W = wins(C), top = W.top, winners = W.most, fin = W.final, finalSet = W.finalSet, treat = W.treat, creator = W.creator;

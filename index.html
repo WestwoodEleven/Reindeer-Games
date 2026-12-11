@@ -871,7 +871,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="trh"><span>📊 Steals leaderboard</span><span></span></div>
     <div class="sb" id="scoreboard"></div>
     <div id="sbMore"></div>
-    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph.</p>
+    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Forgot to log a steal? You still get it once someone logs taking him from you.</p>
   </section>
 
   <!-- LOG -->
@@ -1116,7 +1116,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=11';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=12';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1323,7 +1323,7 @@ function rStatus(C){
   const st=$('#status');let h='';
   if(isPast()){
     const l=C.last,fin=l?(l.to||l.from):null;
-    const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
+    const {took}=tally(C);
     const top=Object.entries(took).sort((a,b)=>b[1]-a[1])[0];
     h=`<div class="label">The ${esc(viewSeason())} game · Final</div><b>${fin?`Rudolph finished at ${esc(mid(fam(fin)))}`:'No steals were logged'}</b><p>${C.vis.filter(e=>e.kind==='steal').length} steals logged.${top?` Most steals: ${esc(fam(top[0]))} with ${top[1]}.`:''}</p>`;
   }else if(!gameOver()&&C.evs.length&&!C.hidden&&C.last){
@@ -1369,7 +1369,7 @@ function rLeaders(C){
   if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
 const LBTOP=8;
 function rBoard(C){
-  const took={},lost={};C.vis.forEach(e=>{if(e.kind==='steal'){if(e.to)took[e.to]=(took[e.to]||0)+1;if(e.from)lost[e.from]=(lost[e.from]||0)+1}});
+  const {took,lost}=tally(C);
   const mine=myHome()?.id;
   // Every playing house, best first. Same number of steals = same place (a true tie).
   const hs=sortHomes(D().homes).map(h=>({h,t:took[h.id]||0,l:lost[h.id]||0})).sort((a,b)=>b.t-a.t||a.l-b.l);
@@ -1419,8 +1419,14 @@ function rBoard(C){
 // Grand Prize (the family the organizer enters when time is called) and Most steals (equal steals share it).
 // Grand Prize:
 // when they call time. Calling time ends the game, so Most steals locks at that moment too.
+// Steals per family. An unlogged move counts too: if a steal is logged from a house that wasn't the
+// last known holder, that house must have stolen him without logging it, so they get one steal for it
+// (and the family he left gets one "robbed"). Only counted once it's no longer sealed (C.items uses C.vis).
+function tally(C){const took={},lost={};const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
+  C.items.forEach(it=>{if(it.gap){up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){up(took,it.ev.to);up(lost,it.ev.from)}});
+  return {took,lost}}
 function wins(C){
-  const took={};C.vis.forEach(e=>{if(e.kind==='steal'&&e.to)took[e.to]=(took[e.to]||0)+1});
+  const {took}=tally(C);
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
   const most=top?rank.filter(r=>r[1]===top).map(r=>r[0]):[];
   const fc=seasonCfg().finalCapture,set=!!(fc&&homeById(fc));
@@ -1538,7 +1544,7 @@ function avatar(h,size=''){if(!h)return '';const nm=String(h.family||'').replace
   return h.photo?`<span class="av ${size}"><img src="${esc(h.photo)}" alt="" loading="lazy"></span>`
     :`<span class="av ${size} av-i${(nm.charCodeAt(0)||0)%2?' g':''}" aria-hidden="true">${esc((nm[0]||'?').toUpperCase())}</span>`}
 function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),mine=myHome()?.id===id;
-  const steals=C.vis.filter(e=>e.kind==='steal'&&e.to===id).length,robbed=C.vis.filter(e=>e.kind==='steal'&&e.from===id).length;
+  const T=tally(C),steals=T.took[id]||0,robbed=T.lost[id]||0;
   const R=supCompute(C),won=R?R.out.filter(a=>a.ids.includes(id)):[];
   const hid=C.hidden?.id;const ms=D().media.filter(m=>m.byHome===id&&!blocked(m.by)&&(!m.stealId||m.stealId!==hid)&&(m.thumbId||m.assetId)).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   const sh=openSheet(`${shTop(esc(h.family),esc(h.number)+' Emerald Bay')}

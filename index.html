@@ -1823,7 +1823,7 @@ const PICKER=['❤️','😂','🎄','😮','🦌','🎅','⛄','❄️','🎁',
 function reactTally(p){const t={};for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who)||!who.length)continue;t[em]=t[em]||{n:0,mine:false};t[em].n+=who.length;if(who.includes(S.me))t[em].mine=true}return t}
 const firstEmoji=v=>{const str=String(v||'').trim();if(!str)return'';const seg=typeof Intl!=='undefined'&&Intl.Segmenter?[...new Intl.Segmenter(undefined,{granularity:'grapheme'}).segment(str)][0]?.segment:[...str][0];return /\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(seg||'')?seg:''};
 async function toggleReact(id,em){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;
-  let p=(D().posts||[]).find(x=>x.id===id),coll='posts';if(!p){p=D().events.find(x=>x.id===id);coll='steals'}if(!p)return;const FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
+  let p=(D().posts||[]).find(x=>x.id===id),coll='posts';if(!p){p=D().events.find(x=>x.id===id);coll='steals'}if(!p){p=D().media.find(x=>x.id===id);coll='media'}if(!p)return;const FV=firebase.firestore.FieldValue,FP=firebase.firestore.FieldPath;
   const legacy=Object.keys(LEGACY_REACT).find(k=>LEGACY_REACT[k]===em&&((p.reactions||{})[k]||[]).includes(S.me));
   const key=legacy||em;const on=((p.reactions||{})[key]||[]).includes(S.me);
   const ref=S.db.doc(coll+'/'+id),val=on?FV.arrayRemove(S.me):FV.arrayUnion(S.me),hid=myHome()?.id||null;
@@ -1866,7 +1866,7 @@ function openPollMaker(){if(S.demo){toast('The example game doesn’t save chang
     const q=sh.querySelector('#pollQ').value.trim(),opts=[...box.querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);
     if(!q){toast('Type a question.');return}if(opts.length<2){toast('Add at least two choices.');return}
     if(await sendPost(q,[],sh.querySelector('#pollSend'),null,false,{poll:{opts:opts.slice(0,4)},votes:{}})){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}
-function openReactWho(id){const p=(D().posts||[]).find(x=>x.id===id)||D().events.find(x=>x.id===id);if(!p)return;
+function openReactWho(id){const p=(D().posts||[]).find(x=>x.id===id)||D().events.find(x=>x.id===id)||D().media.find(x=>x.id===id);if(!p)return;
   const by=p.reactBy||{},groups={};
   for(const [k,who] of Object.entries(p.reactions||{})){const em=LEGACY_REACT[k]||k;if(!Array.isArray(who))continue;for(const u of who){(groups[em]=groups[em]||[]).push(u)}}
   const rows=Object.entries(groups).filter(([,u])=>u.length).sort((a,b)=>b[1].length-a[1].length).map(([em,us])=>{
@@ -1964,7 +1964,7 @@ function rFeed(C){
       <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
-    if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}</div>`}
+    if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by));const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};

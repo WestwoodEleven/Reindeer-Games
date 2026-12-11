@@ -1059,7 +1059,12 @@ const S={feedMode:'all',live:{config:{},homes:[],events:[],media:[],posts:[],rep
 const D=()=>S.demo||S.live;
 // Steals logged by house number point at that family once their house is in the game.
 function linkNums(){const by={};(S.live.homes||[]).forEach(h=>{const k=numKey(h.number);if(!by[k])by[k]=h.id});
-  S.live.events=(S.rawEvents||[]).map(e=>e.from||!e.fromNo?e:{...e,from:by[numKey(e.fromNo)]||'n:'+numKey(e.fromNo)})}
+  const ev=(S.rawEvents||[]).map(e=>e.from||!e.fromNo?e:{...e,from:by[numKey(e.fromNo)]||'n:'+numKey(e.fromNo)});
+  // A starting house picked in Game settings (saved quietly, so no alert goes out) acts as the game-start entry.
+  for(const [y,c] of Object.entries((S.live.config||{}).seasons||{}))
+    if(c&&c.startHome&&!ev.some(e=>e.kind==='start'&&evSeason(e)===y))
+      ev.push({id:'cfg-start-'+y,kind:'start',from:null,to:c.startHome,season:y,cfgStart:true,at:new Date(pt(c.start,c.startTime,false)||0).toISOString()});
+  S.live.events=ev}
 const isOrg=()=>S.demo?S.demoOrg:S.isOwner;
 const myId=()=>S.demo?'demo-me':S.me;
 // A steal can be logged from a house that hasn't joined yet, by its number alone ("n:524").
@@ -2207,6 +2212,7 @@ function openEvent(id){
 }
 function homeOpts(unknownLabel){return [...(unknownLabel?[['',unknownLabel]]:[]),...sortHomes(D().homes).map(h=>[h.id,`${h.number} · ${h.family}`])]}
 function openEventForm(e,preset={}){
+  if(e&&e.cfgStart){$('#setStartHome').click();return}
   const isNew=!e;const kind=e?.kind||preset.kind||'steal';
   const sh=openSheet(`${shTop(isNew?(kind==='start'?'Set starting house':'Add an unlogged move'):'Edit entry')}
     <form class="stack" id="ef">
@@ -2803,7 +2809,15 @@ function openReset(){const P=resetPlan(),n=(c,w)=>`${c} ${w}${c===1?'':'s'}`;
 $('#resetGame').addEventListener('click',openReset);
 $('#setStartHome').addEventListener('click',()=>{if(!D().homes.length){toast('Add a family first.');return}
   const vs=viewSeason(),st=D().events.filter(e=>e.kind==='start'&&evSeason(e)===vs).sort((a,b)=>String(b.at).localeCompare(String(a.at)))[0];
-  openEventForm(st||null,{kind:'start',at:gameStart()||Date.now()})});
+  if(st&&!st.cfgStart){openEventForm(st,{kind:'start'});return}
+  // No starting entry yet: save it in the settings, so changing it never sends anyone an alert.
+  const hs=sortHomes(D().homes),cur=seasonCfg().startHome||'';
+  const sh=openSheet(`${shTop('Rudolph’s starting house',esc(vs))}<form class="stack" id="shForm"><label class="field"><span>Rudolph starts at</span><select id="shSel"><option value="">Not set</option>${hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('')}</select></label>
+    <p class="small muted" style="margin:0">Saved quietly: no alert goes out. It stays secret until the first steal, and the starting house doesn’t get a point for being robbed first.</p>
+    <button class="btn primary" type="submit">Save</button></form>`);
+  sh.querySelector('#shSel').value=hs.some(h=>h.id===cur)?cur:'';
+  sh.querySelector('#shForm').addEventListener('submit',async ev=>{ev.preventDefault();const v=sh.querySelector('#shSel').value||null;
+    if(await W(()=>S.db.doc('config/game').set({seasons:{[vs]:{startHome:v}}},{merge:true}),v?`Starting house: ${fam(v)}`:'Starting house cleared'))closeSheet()})});
 $('#addMove').addEventListener('click',()=>{if(D().homes.length<2){toast('Add at least two families first.');return}openEventForm(null,{kind:'steal'})});
 ['#setStart','#setStartTime','#setRules'].forEach(s=>$(s).addEventListener('input',()=>$(s).dataset.dirty=1));
 
@@ -2930,7 +2944,7 @@ function startMain(){
   const err=e=>{console.error(e);if(e&&e.code==='permission-denied'){mainOn=false}S.netErr=e&&e.code==='unavailable';render()};
   subs.push(db.collection('posts').onSnapshot(q=>{S.live.posts=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   subs.push(db.collection('replies').onSnapshot(q=>{S.live.replies=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
-  subs.push(db.doc('config/game').onSnapshot(d=>{S.live.config=d.exists?{...d.data()}:{};done()},err));
+  subs.push(db.doc('config/game').onSnapshot(d=>{S.live.config=d.exists?{...d.data()}:{};linkNums();done()},err));
   subs.push(db.collection('homes').onSnapshot(q=>{S.live.homes=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done();syncIndex()},err));
   subs.push(db.collection('steals').onSnapshot(q=>{S.rawEvents=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done()},err));
   subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done()},err));

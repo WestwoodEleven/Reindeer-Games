@@ -2224,7 +2224,7 @@ function renderNow(){
   if(v==='rules')rRules();
   if(v==='admin')rAdmin(C);
   if(v==='gate')rGate();
-  trackVisit(v);
+  try{trackVisit(v)}catch(e){} // never let activity tracking get in the way of the page
   if(sheetMap&&sheetMap.redraw)sheetMap.redraw();
 }
 addEventListener('hashchange',()=>{stopReplay(false);S.trailOn=false;S.mapFitted=false;document.querySelectorAll('.map-card.full').forEach(c=>{c.classList.remove('full');const b=c.querySelector('[data-expand]');if(b)b.textContent='⛶ Expand'});document.body.style.overflow='';renderNow();scrollTo(0,0)});

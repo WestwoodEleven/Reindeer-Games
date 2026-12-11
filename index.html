@@ -663,6 +663,13 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .keeprow{display:flex;gap:8px;margin-top:8px}.keeprow .btn{flex:1}
 .keepbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#1D5C3A;color:#fff;border:3px solid var(--edge);border-radius:16px;box-shadow:4px 4px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:6px 0 4px}
 .standchip{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:2px 0 4px;background:var(--surface);color:var(--ink);border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:14px;padding:11px 12px;font:700 1rem var(--f-body);cursor:pointer;text-align:center}
+.dash .big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.dash .k{background:var(--bg);border:2px solid var(--edge);border-radius:14px;padding:10px 12px;min-width:0}.dash .k b{display:block;font:400 1.7rem/1 var(--f-display);color:var(--ink)}.dash .k span{font-size:.8rem;color:var(--muted);font-weight:700}.dash .k small{display:block;font-size:.74rem;color:var(--muted);margin-top:3px}
+.dash h4{margin:16px 0 8px;font:800 .78rem var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}.dbr{display:grid;grid-template-columns:54px 1fr 56px;gap:8px;align-items:center;margin:5px 0;font-size:.85rem}.dbl{color:var(--muted);font-weight:700;text-align:right;white-space:nowrap}.dbt{display:flex;height:14px;border-radius:7px;background:var(--bg);overflow:hidden}.dbt i{display:block;background:var(--accent)}.dbt i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}.dbt i.v{background:#F2C14E}.dbr b em{font-style:normal;color:var(--muted);font-weight:600}
+.dleg{display:flex;flex-wrap:wrap;gap:14px;font-size:.76rem;color:var(--muted);font-weight:700}.dleg i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:5px;vertical-align:-1px}.dleg i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 2px,transparent 2px 4px)}
+.dtabw{overflow-x:auto}.dtab{width:100%;border-collapse:collapse;font-size:.85rem}.dtab{font-size:.8rem}.dtab th{font-size:.68rem;color:var(--muted);text-align:right;font-weight:800;padding:4px 6px;white-space:nowrap}.dtab th:first-child,.dtab td:first-child{text-align:left;white-space:nowrap}.dtab td{padding:6px;text-align:right;border-top:1px solid var(--line)}
+.dlist{display:flex;flex-direction:column;gap:6px}.dlist>div{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:.88rem}.dlist>div b{white-space:nowrap}.dlist>div span{color:var(--muted);font-size:.8rem;text-align:right}
+.dmeter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 4px}.dmeter i{background:var(--accent)}.dmeter i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}
+.dattn{background:rgba(242,193,78,.14);border:2px solid #F2C14E;border-radius:12px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
 .standchip u{flex:none;font-weight:800;color:var(--accent);text-underline-offset:3px}
 .bonusbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--post-g);color:inherit;border:2px solid var(--edge);border-radius:14px;box-shadow:2px 2px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:16px 0 2px}
 .bonusbar .ems{flex:none;letter-spacing:2px;font-size:1.05rem}.bonusbar b{flex:1;line-height:1.25}.bonusbar b small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
@@ -955,6 +962,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <h2>Organizer</h2>
     <div id="adminGate"></div>
     <div class="stack" id="adminBody">
+      <div class="card stack dash" id="dashCard"></div>
       <div class="card row" style="justify-content:space-between;align-items:center">
         <div style="flex:1;min-width:12rem"><h3 style="margin:0">Show Rudolph’s location</h3><p class="small muted" style="margin:2px 0 0">Off: you play like everyone else, with no spoilers. On: this phone shows where he is, on the map, feed and here. Only affects this device.</p></div>
         <label class="switch"><input type="checkbox" id="revealToggle"><span aria-hidden="true"></span><span class="sr">Show Rudolph’s location</span></label>
@@ -2062,7 +2070,91 @@ function rRules(){const c=seasonCfg();const t=(c.rules||'').trim();
 // iPhone Safari jumps the page to the top of a very tall text box when you tap into it, so it's capped at about half the screen.
 function fitRules(){const el=$('#setRules');if(!el||!el.offsetParent)return;const y=scrollY,cap=Math.round(innerHeight*.5);
   el.style.height='auto';el.style.height=Math.min(el.scrollHeight+4,cap)+'px';if(scrollY!==y)scrollTo(0,y)}
+/* ---------- visits (organizer-only activity) ---------- */
+// Once per person per day, plus which pages they opened that day. Only the organizer can read these.
+const ptDay=t=>new Date((typeof t==='number'?t:Date.parse(t))-8*3600e3).toISOString().slice(0,10);
+const VPAGES={feed:'Home',homes:'Map',log:'Log',leaders:'Trophies',gallery:'Gallery',rules:'Rules'};
+function trackVisit(v){if(S.demo||!S.me||!S.db||!isMember()||!VPAGES[v])return;
+  const day=ptDay(Date.now()),k='rg-v-'+day+'-'+S.me;let seen;try{seen=JSON.parse(localStorage.getItem(k)||'[]')}catch{seen=[]}
+  if(seen.includes(v))return;seen.push(v);try{localStorage.setItem(k,JSON.stringify(seen))}catch{}
+  S.db.doc('visits/'+day+'_'+S.me).set({uid:S.me,home:myHome()?.id||null,day,season:curSeason(),at:firebase.firestore.FieldValue.serverTimestamp(),pages:{[v]:true}},{merge:true})
+    .catch(()=>{try{localStorage.setItem(k,JSON.stringify(seen.filter(x=>x!==v)))}catch{}})}
+/* ---------- activity dashboard ---------- */
+async function loadDash(force){if(S.demo||!isOrg()||!S.db)return;const now=Date.now();
+  if(!force&&S.dashAt&&now-S.dashAt<5*60e3)return;S.dashAt=now;
+  const vs=viewSeason();
+  const [v,d]=await Promise.all([S.db.collection('visits').where('season','==',vs).get().then(q=>q.docs.map(x=>x.data())).catch(()=>null),
+    S.db.collection('devices').get().then(q=>q.docs.map(x=>x.data())).catch(()=>null)]);
+  S.dash={visits:v,devices:d,season:vs};render()}
+function dashData(C){const vs=viewSeason(),homes=D().homes,mem=S.members||[],dash=S.dash&&S.dash.season===vs?S.dash:{};
+  const visits=dash.visits,T=tally(C),inS=x=>String(x.season||yearOf(x.at))===vs;
+  const start=gameStart(),end=gameEnd()||Date.now(),d0=ptDay(start||Date.now());const days=[];
+  for(let t=Date.parse(d0+'T12:00:00Z');ptDay(t-8*3600e3+8*3600e3)<=ptDay(Math.min(end,Date.now()))&&days.length<40;t+=864e5)days.push(ptDay(t+8*3600e3-8*3600e3));
+  const dayOfIdx=x=>ptDay(x);
+  const steals=C.items.filter(it=>!it.gap&&it.ev.kind==='steal'),gaps=C.items.filter(it=>it.gap);
+  const perDay=days.map(d=>({d,logged:steals.filter(it=>dayOfIdx(it.ev.at)===d).length,gaps:gaps.filter(it=>dayOfIdx(it.before)===d).length,
+    people:visits?new Set(visits.filter(v=>v.day===d).map(v=>v.uid)).size:null}));
+  const posts=(D().posts||[]).filter(inS),media=D().media.filter(inS);
+  const feed=days.map(d=>({d,posts:posts.filter(p=>dayOfIdx(p.at)===d).length,photos:media.filter(m=>m.type==='image'&&dayOfIdx(m.at)===d).length,videos:media.filter(m=>m.type!=='image'&&dayOfIdx(m.at)===d).length,
+    people:visits?new Set(visits.filter(v=>v.day===d).map(v=>v.uid)).size:null}));
+  const homeOfUid=Object.fromEntries(mem.map(m=>[m.id,m.homeId]));
+  const reactGiven={};let reactTotal=0;[...posts,...D().events.filter(e=>evSeason(e)===vs),...media].forEach(x=>{const by=x.reactBy||{};
+    Object.values(x.reactions||{}).forEach(arr=>(arr||[]).forEach(u=>{reactTotal++;const h=by[u]||homeOfUid[u];if(h)reactGiven[h]=(reactGiven[h]||0)+1}))});
+  const withPhoto=steals.filter(it=>media.some(m=>m.stealId===it.ev.id)).length;
+  const seq=C.vis.filter(e=>e.to).sort((a,b)=>String(a.at).localeCompare(String(b.at)));let stay=0,stayN=0;
+  for(let i=1;i<seq.length;i++){const g=Date.parse(seq[i].at)-Date.parse(seq[i-1].at);if(g>0&&g<7*864e5){stay+=g;stayN++}}
+  const lastSeen={};(visits||[]).forEach(v=>{const h=v.home||homeOfUid[v.uid];if(h&&(!lastSeen[h]||v.day>lastSeen[h]))lastSeen[h]=v.day});
+  const fam=homes.map(h=>({h,steals:T.took[h.id]||0,posts:posts.filter(p=>p.byHome===h.id).length,media:media.filter(m=>m.byHome===h.id).length,reacts:reactGiven[h.id]||0,
+    people:mem.filter(m=>m.homeId===h.id).length,seen:lastSeen[h.id]||null}));
+  fam.forEach(f=>f.score=f.steals*3+f.posts*2+f.media+f.reacts*.5);
+  const today=ptDay(Date.now()),todayVisits=visits?new Set(visits.filter(v=>v.day===today).map(v=>v.uid)).size:null;
+  const pages=visits?days.map(d=>({d,...Object.fromEntries(Object.keys(VPAGES).map(k=>[k,visits.filter(v=>v.day===d&&v.pages&&v.pages[k]).length]))})):null;
+  const pend=(S.joins||[]).filter(j=>j.status==='pending'&&!mem.some(m=>m.id===j.id)).length;
+  const reports=(S.reports||[]).filter(r=>r.status==='open').length;
+  const vidWait=media.filter(m=>m.type!=='image'&&!m.playId&&!m.playSkip&&(m.playTries||0)<2).length;
+  const noHouse=C.vis.filter(e=>e.kind==='steal'&&(!e.to||(!e.from&&!e.fromNo))).length;
+  return {days,perDay,feed,fam,steals:steals.length,gaps:gaps.length,withPhoto,stay:stayN?stay/stayN:0,reactTotal,todayVisits,pages,pend,reports,vidWait,noHouse,
+    devices:dash.devices?dash.devices.length:null,visitsOk:!!visits,loaded:!!dash.season,
+    signed:homes.filter(h=>mem.some(m=>m.homeId===h.id)).length,people:mem.length,multi:homes.filter(h=>mem.filter(m=>m.homeId===h.id).length>1).length,
+    todaySteals:steals.filter(it=>dayOfIdx(it.ev.at)===today).length,todayMedia:media.filter(m=>dayOfIdx(m.at)===today).length,todayPosts:posts.filter(p=>dayOfIdx(p.at)===today).length}}
+const dDay=d=>{const x=new Date(d+'T12:00:00Z');return x.toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})};
+const seenTxt=d=>!d?'not seen yet':d===ptDay(Date.now())?'on today':d===ptDay(Date.now()-864e5)?'last seen yesterday':`last seen ${dDay(d)}`;
+function rDash(C){const el=$('#dashCard');if(!el)return;if(!isOrg()||S.demo){el.hidden=true;return}el.hidden=false;loadDash();
+  const x=dashData(C),pct=x.steals+x.gaps?Math.round(x.steals/(x.steals+x.gaps)*100):100,quiet=x.fam.filter(f=>!f.steals&&!f.posts&&!f.media&&!f.reacts);
+  const dayN=Math.max(1,x.days.length);
+  el.innerHTML=`<div class="row" style="justify-content:space-between;align-items:baseline"><h3 style="margin:0">📊 Activity</h3><span class="small muted">${gameStart()&&Date.now()>=gameStart()?`Day ${dayN}`:'Before the start'}${x.loaded?'':' · loading…'}</span></div>
+    <div class="big"><div class="k"><span>Families playing</span><b>${D().homes.length}</b><small>${x.signed} signed up · ${D().homes.length-x.signed} added by you</small></div>
+    <div class="k"><span>Steals logged</span><b>${x.steals}</b><small>${x.gaps?`+${x.gaps} unlogged move${x.gaps>1?'s':''} · ${pct}% logged`:'nothing unlogged'}</small></div>
+    <div class="k"><span>On the site today</span><b>${x.todayVisits==null?'—':x.todayVisits}</b><small>${x.todayVisits==null?'starts after the rules update':`people · ${x.todaySteals} steal${x.todaySteals===1?'':'s'} · ${x.todayMedia} photos/videos`}</small></div>
+    <div class="k"><span>Reactions</span><b>${x.reactTotal}</b><small>${x.todayPosts} post${x.todayPosts===1?'':'s'} today</small></div></div>
+    ${x.pend||quiet.length||x.reports?`<div class="dattn"><b>Needs you</b>${x.pend?`<span>🙋 ${x.pend} join request${x.pend>1?'s':''} waiting</span>`:''}${x.reports?`<span>🚩 ${x.reports} open report${x.reports>1?'s':''}</span>`:''}${quiet.length?`<span>💤 ${quiet.length} famil${quiet.length>1?'ies haven’t':'y hasn’t'} logged, posted or reacted yet</span>`:''}</div>`:''}
+    <button class="btn block" type="button" id="dashAll">See all activity</button>`}
+function openDash(){const C=compute(),x=dashData(C),max=Math.max(1,...x.perDay.map(r=>r.logged+r.gaps)),tot=x.steals+x.gaps,pct=tot?Math.round(x.steals/tot*100):100;
+  const quiet=x.fam.filter(f=>!f.steals&&!f.posts&&!f.media&&!f.reacts).sort((a,b)=>String(b.seen||'').localeCompare(String(a.seen||'')));
+  const top=x.fam.filter(f=>f.score>0).sort((a,b)=>b.score-a.score).slice(0,5);
+  const hrs=x.stay/36e5,stay=!x.stay?'—':hrs<1?`${Math.round(x.stay/6e4)}m`:hrs<48?`${Math.floor(hrs)}h ${Math.round((hrs%1)*60)}m`:`${Math.round(hrs/24)} days`;
+  const pmax=x.pages?Math.max(1,...x.pages.flatMap(r=>Object.keys(VPAGES).map(k=>r[k]))):1;
+  const sheet=openSheet(`${shTop('📊 Activity',esc(viewSeason()))}<div class="dash">
+    <h4>Participation</h4><div class="big"><div class="k"><span>Families</span><b>${D().homes.length}</b><small>${x.signed} signed up · ${D().homes.length-x.signed} added by you</small></div>
+      <div class="k"><span>People signed in</span><b>${x.people}</b><small>${x.multi} famil${x.multi===1?'y has':'ies have'} 2+ people</small></div>
+      <div class="k"><span>Alerts on</span><b>${x.devices==null?'—':x.devices}</b><small>${x.devices==null?'shows after the rules update':'phones getting alerts'}</small></div>
+      <div class="k"><span>Join requests</span><b>${x.pend}</b><small>waiting for you</small></div></div>
+    <h4>Steals per day</h4>${x.perDay.length?x.perDay.map(r=>`<div class="dbr"><span class="dbl">${esc(dDay(r.d))}</span><span class="dbt"><i style="width:${r.logged/max*100}%"></i><i class="g" style="width:${r.gaps/max*100}%"></i></span><b>${r.logged}${r.gaps?` <em>+${r.gaps}</em>`:''}</b></div>`).join('')+`<div class="dleg"><span><i></i>Logged</span><span><i class="g"></i>Unlogged move</span></div>`:'<p class="small muted">Nothing yet.</p>'}
+    <h4>Logging</h4><div class="dmeter"><i style="width:${tot?x.steals/tot*100:100}%"></i><i class="g" style="width:${tot?x.gaps/tot*100:0}%"></i></div>
+    <p class="small" style="margin:0">${x.steals} logged · ${x.gaps} unlogged move${x.gaps===1?'':'s'} (${pct}% logged)</p>
+    <div class="big" style="margin-top:10px"><div class="k"><span>With a photo or video</span><b>${x.steals?Math.round(x.withPhoto/x.steals*100):0}%</b><small>${x.withPhoto} of ${x.steals} steals</small></div>
+      <div class="k"><span>Rudolph stays put</span><b>${stay}</b><small>average before the next steal</small></div></div>
+    <h4>Each day</h4><div class="dtabw"><table class="dtab"><tr><th>Day</th><th>On site</th><th>Posts</th><th>Photos</th><th>Videos</th></tr>${x.feed.map(r=>`<tr><td>${esc(dDay(r.d))}</td><td>${r.people==null?'—':r.people}</td><td>${r.posts}</td><td>${r.photos}</td><td>${r.videos}</td></tr>`).join('')}</table></div>
+    <p class="small muted" style="margin:6px 0 0">${x.reactTotal} reactions so far.${x.visitsOk?' “On site” counts people who opened the site that day.':' Visits show once the rules update is deployed.'}</p>
+    ${x.pages?`<h4>Pages opened</h4><p class="small muted" style="margin:0 0 6px">People who opened each page, by day.</p><div class="dtabw"><table class="dtab"><tr><th>Day</th>${Object.values(VPAGES).map(n=>`<th>${esc(n)}</th>`).join('')}</tr>${x.pages.map(r=>`<tr><td>${esc(dDay(r.d))}</td>${Object.keys(VPAGES).map(k=>`<td>${r[k]}</td>`).join('')}</tr>`).join('')}</table></div>`:''}
+    <h4>Most active</h4>${top.length?`<div class="dlist">${top.map(f=>`<div><b>${esc(f.h.family)}</b><span>${f.steals} steal${f.steals===1?'':'s'} · ${f.posts} post${f.posts===1?'':'s'} · ${f.media} photos/videos · ${f.reacts} reactions</span></div>`).join('')}</div>`:'<p class="small muted">Nothing yet.</p>'}
+    <h4>Quiet so far</h4>${quiet.length?`<p class="small muted" style="margin:0 0 6px">No steals, posts or reactions yet. Might need a nudge or help signing in.</p><div class="dlist">${quiet.map(f=>`<div><b>${esc(f.h.family)}</b><span>${f.people?`${f.people} signed in · ${seenTxt(f.seen)}`:'not signed up'}</span></div>`).join('')}</div>`:'<p class="small muted">Every family has done something. 🎉</p>'}
+    <h4>Last seen</h4>${x.visitsOk?`<div class="dlist">${x.fam.filter(f=>f.people).sort((a,b)=>String(b.seen||'').localeCompare(String(a.seen||''))).map(f=>`<div><b>${esc(f.h.family)}</b><span>${seenTxt(f.seen)}</span></div>`).join('')}</div>`:'<p class="small muted">Shows once the rules update is deployed.</p>'}
+    <h4>Housekeeping</h4><div class="dlist"><div><b>Open reports</b><span>${x.reports}</span></div><div><b>Videos waiting for a light copy</b><span>${x.vidWait}</span></div><div><b>Steals with no house picked</b><span>${x.noHouse}</span></div></div>
+    <p class="small muted" style="margin:14px 0 0">Only you can see this. <button type="button" class="linkbtn" id="dashRefresh">Refresh</button></p></div>`);
+  sheet.querySelector('#dashRefresh').addEventListener('click',async()=>{await loadDash(true);openDash()})}
 function rAdmin(C){
+  rDash(C);
   {const t=$('#revealToggle');if(t)t.checked=orgReveal()}
   if(isOrg()&&!S.demo){loadKeeps().catch(()=>{});
     const sel=$('#keepFam'),cur=sel.value,hs=sortHomes(D().homes),sig=hs.map(h=>h.id+h.family).join('|');
@@ -2132,6 +2224,7 @@ function renderNow(){
   if(v==='rules')rRules();
   if(v==='admin')rAdmin(C);
   if(v==='gate')rGate();
+  trackVisit(v);
   if(sheetMap&&sheetMap.redraw)sheetMap.redraw();
 }
 addEventListener('hashchange',()=>{stopReplay(false);S.trailOn=false;S.mapFitted=false;document.querySelectorAll('.map-card.full').forEach(c=>{c.classList.remove('full');const b=c.querySelector('[data-expand]');if(b)b.textContent='⛶ Expand'});document.body.style.overflow='';renderNow();scrollTo(0,0)});
@@ -2763,6 +2856,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-gap]')){const [from,to,after]=el.dataset.gap.split('|');const at=new Date(+new Date(after)+60e3).toISOString();
     if(isOrg()&&!S.demo){openEventForm(null,{kind:'steal',from,to,at});return}
     location.hash='#log';setTimeout(()=>{rLog();$('#unsure').checked=false;$('#other').value=from;$('#when').value=localInput(new Date(at));$('#whenWrap').hidden=false;$('#whenLink').hidden=true;rLog()},30);return}
+  if(t.closest('#dashAll')){openDash();return}
   if(el=t.closest('[data-media]')){const g=el.closest('#gallery')?S.galIds:el.closest('.gallery')?[...el.closest('.gallery').querySelectorAll('[data-media]')].map(b=>b.dataset.media):null;openMedia(el.dataset.media,g);return}
   if(el=t.closest('[data-ev]')){const bt=t.closest('button');if(bt&&bt!==el)return;openEvent(el.dataset.ev);return}
   if(el=t.closest('#homeList [data-home]')){if(t.closest('button'))return;selHome=selHome===el.dataset.home?null:el.dataset.home;renderNow();if(selHome){const h=homeById(selHome),q=hpos(h);if(q)trailMap.focus(q.x,q.y,trailMap.W/2.5);$('#trailMap').scrollIntoView({behavior:'smooth',block:'center'})}return}

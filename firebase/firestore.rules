@@ -177,10 +177,19 @@ service cloud.firestore {
     // devices/{pushToken} = { uid, homeId, ... }. Each phone registers itself for
     // alerts. Only the alert-sending function (which bypasses rules) reads them.
     match /devices/{token} {
+      // The organizer's activity dashboard counts phones with alerts on.
+      allow read: if isOrg();
       allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid;
       allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
     }
 
+    // One record per person per day (and which pages they opened), for the organizer's activity dashboard.
+    match /visits/{id} {
+      allow read: if isOrg();
+      allow create, update: if signedIn() && request.resource.data.uid == request.auth.uid
+        && id == request.resource.data.day + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'home', 'day', 'season', 'at', 'pages']);
+    }
     match /media/{id} {
       allow read: if isMember();
       allow create: if isMember() && request.resource.data.by == request.auth.uid;

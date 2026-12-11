@@ -2082,9 +2082,9 @@ function trackVisit(v){if(S.demo||!S.me||!S.db||!isMember()||!VPAGES[v])return;
 /* ---------- activity dashboard ---------- */
 async function loadDash(force){if(S.demo||!isOrg()||!S.db)return;const now=Date.now();
   if(!force&&S.dashAt&&now-S.dashAt<5*60e3)return;S.dashAt=now;
-  const vs=viewSeason();
-  const [v,d]=await Promise.all([S.db.collection('visits').where('season','==',vs).get().then(q=>q.docs.map(x=>x.data())).catch(()=>null),
-    S.db.collection('devices').get().then(q=>q.docs.map(x=>x.data())).catch(()=>null)]);
+  const vs=viewSeason();const get=f=>{try{return f()}catch(e){return Promise.resolve(null)}};
+  const [v,d]=await Promise.all([get(()=>S.db.collection('visits').where('season','==',vs).get().then(q=>q.docs.map(x=>x.data()))).catch(()=>null),
+    get(()=>S.db.collection('devices').get().then(q=>q.docs.map(x=>x.data()))).catch(()=>null)]);
   S.dash={visits:v,devices:d,season:vs};render()}
 function dashData(C){const vs=viewSeason(),homes=D().homes,mem=S.members||[],dash=S.dash&&S.dash.season===vs?S.dash:{};
   const visits=dash.visits,T=tally(C),inS=x=>String(x.season||yearOf(x.at))===vs;

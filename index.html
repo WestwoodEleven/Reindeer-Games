@@ -1212,8 +1212,14 @@ class MapView{
     s.addEventListener('pointerup',up);s.addEventListener('pointercancel',e=>{this.ptrs.delete(e.pointerId);this.pinch=null});
     s.addEventListener('wheel',e=>{e.preventDefault();const c=this.pt(e);this.zoom(e.deltaY>0?1.15:0.87,c.x,c.y)},{passive:false});
   }
+  // The street map is drawn once and kept; only the pins and trail on top are redrawn. (Rebuilding the big
+  // map image on every frame of the Track Rudolph animation left it blank on iPhones.)
   draw(layers){this.size();this.svg.style.aspectRatio=`${this.W}/${this.H}`;this.apply();
-    this.svg.innerHTML=`<defs><filter id="rg-${this.mode}" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter><marker id="ar-${this.mode}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="m-arrow" d="M0 0L10 5L0 10Z"/></marker></defs>${baseMap(this.W,this.H)}${layers}`}
+    const key=this.W+'x'+this.H;
+    if(this.baseKey!==key||!this.layer||!this.svg.contains(this.layer)){this.baseKey=key;
+      this.svg.innerHTML=`<defs><filter id="rg-${this.mode}" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7"/></filter><marker id="ar-${this.mode}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="m-arrow" d="M0 0L10 5L0 10Z"/></marker></defs>${baseMap(this.W,this.H)}<g class="m-layers"></g>`;
+      this.layer=this.svg.querySelector('.m-layers')}
+    this.layer.innerHTML=layers}
 }
 const P=(h,W,H)=>{const q=hpos(h);return q?{x:q.x*W,y:q.y*H}:{x:W/2,y:H/2}};
 const pinPath=(x,y,cls)=>`<path class="${cls}" d="M${x} ${y}c-5-9-13-14-13-24a13 13 0 1 1 26 0c0 10-8 15-13 24z"/><circle class="m-pin-dot" cx="${x}" cy="${y-24}" r="4.5"/>`;

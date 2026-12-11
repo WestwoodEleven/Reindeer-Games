@@ -92,7 +92,8 @@ async function sendKickoff(season, startId) {
   const ref = db.doc('config/kickoff');
   const claimed = await db.runTransaction(async t => {
     const m = ((await t.get(ref)).data() || {})[season];
-    if (m && m.startId === startId) return false;
+    // Already sent for this season at the start time (no starting house was set): don't send it twice.
+    if (m && (m.startId === startId || String(m.startId).startsWith('time:'))) return false;
     t.set(ref, { [season]: { startId, sentAt: Date.now() } }, { merge: true });
     return true;
   });
@@ -253,7 +254,8 @@ exports.gameOverAlert = onSchedule({ schedule: '* * * * *', timeZone: 'America/L
 async function kickoffCheck(cfg) {
   if (cfg.startAt && Date.now() < cfg.startAt) return; // not time yet
   const st = await latestStart(cfg.season);
-  if (!st) return;
+  // No starting house? The game still begins at the start time: the first logged steal starts the trail.
+  if (!st) { if (cfg.startAt && Date.now() - cfg.startAt <= FRESH) await sendKickoff(cfg.season, 'time:' + cfg.startAt); return; }
   const at = kickoffAt(cfg, st);
   if (Date.now() >= at && Date.now() - at <= FRESH) await sendKickoff(cfg.season, st.id);
 }

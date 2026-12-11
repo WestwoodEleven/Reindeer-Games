@@ -1741,7 +1741,8 @@ function rLog(){
   $('#actingWrap').hidden=!org;
   const hs=sortHomes(D().homes);
   if(org)fillSelect($('#acting'),hs.map(h=>[h.id,`${h.number} · ${h.family}`]));
-  if(!org||!$('#acting').value)$('#acting').value=mh?.id||hs[0]?.id||'';
+  // The organizer logs for their own family unless they pick another one for this steal.
+  if(!org||!S.actingPicked||!$('#acting').value)$('#acting').value=mh?.id||hs[0]?.id||'';
   const acting=$('#acting').value||mh?.id;
   const others=hs.filter(h=>h.id!==acting).map(h=>[h.id,`${h.number} · ${h.family}`]);
   fillSelect($('#other'),[['',''],...others]);
@@ -2596,7 +2597,7 @@ $('#houseList').addEventListener('click',e=>{const b=e.target.closest('[data-pic
   S.logNum=null;if(v==='?'){$('#unsure').checked=true;$('#other').value=''}else if(v.startsWith('n:')){$('#unsure').checked=false;$('#other').value='';S.logNum=v.slice(2)}else{$('#unsure').checked=false;$('#other').value=v}S.logAll=false;$('#otherFind').blur();rLog();scrollTo({top:0,behavior:'smooth'})});
 $('#pickChange').addEventListener('click',()=>{S.logAll=false;S.logNum=null;$('#unsure').checked=false;$('#other').value='';$('#otherFind').value='';rLog();setTimeout(()=>$('#otherFind').focus(),30)});
 $('#whenShow').addEventListener('click',()=>{$('#when').value=localInput(new Date());$('#whenWrap').hidden=false;$('#whenLink').hidden=true;setTimeout(()=>$('#when').focus(),30)});
-$('#acting').addEventListener('change',rLog);
+$('#acting').addEventListener('change',()=>{S.actingPicked=true;rLog()});
 function lateSlot(home){
   const evs=D().events.filter(e=>evSeason(e)===viewSeason()).sort((a,b)=>(b.kind==='start')-(a.kind==='start')||String(a.at).localeCompare(String(b.at))||(a.createdAt||0)-(b.createdAt||0));
   let holder=null,slot=null;
@@ -2644,7 +2645,7 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   });
   if(ok&&stealId){const fs=[...$('#files').files];if(fs.length&&S.assets)await uploadAll(fs,stealId,$('#fileList'));
     toast('Logged! Keep him visible from the street.');
-    $('#logForm').reset();S.logNum=null;$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
+    $('#logForm').reset();S.logNum=null;S.actingPicked=false;$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
   btn.disabled=false;btn.textContent='Log it';
 });
 

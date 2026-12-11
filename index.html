@@ -507,6 +507,11 @@ textarea{min-height:120px;resize:vertical}
 .sheet{position:relative;background:var(--surface);width:100%;max-width:640px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:14px}
 .sheet-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .media-full{width:100%;max-height:60vh;object-fit:contain;border-radius:10px;background:#000;display:block}
+.mswipe{position:relative;touch-action:pan-y}
+.mnav{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.45);color:#fff;font:700 30px/1 var(--f-body);display:grid;place-items:center;cursor:pointer;padding:0 0 4px}
+.mnav.prev{left:8px}.mnav.next{right:8px}
+.mcount{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font:700 .78rem var(--f-body);padding:4px 9px;border-radius:999px}
+.mdots{display:flex;justify-content:center;gap:6px;margin:-2px 0 2px}.mdots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.mdots i.on{background:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgb(0 0 0/.25)}
 @media (prefers-reduced-motion:reduce){.lights i,.status .glow,.logo-tile.on .t1,.logo-tile.on .t2{animation:none}}
 
@@ -2287,13 +2292,19 @@ function openDeleteAccount(){
   });
 }
 async function setBlocks(list){S.blocks=list;render();await W(()=>S.db.doc('blocks/'+S.me).set({ids:list}))}
+// The photos and videos shared together (same post, or same steal), in the order they were added.
+function mediaGroup(m){const k=m.postId?'postId':m.stealId?'stealId':null;if(!k)return [m];
+  return D().media.filter(x=>x[k]===m[k]&&(x.assetId||x.thumbId)&&!blocked(x.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at))||String(a.id).localeCompare(String(b.id)))}
 function openMedia(id){
   const m=D().media.find(x=>x.id===id);if(!m)return;
+  const grp=mediaGroup(m),gi=Math.max(0,grp.findIndex(x=>x.id===m.id)),multi=grp.length>1;
   if(m.type==='image'){if(m.assetId&&!murl(m))needUrl(m.assetId,true).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===m.assetId)el.src=u})}
   else if(m.assetId&&!purl(m))needPlay(m).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===pid(m)&&!el.getAttribute('src'))el.src=u});const e=D().events.find(x=>x.id===m.stealId);const C=compute();
   const byH=homeById(m.byHome);
   const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
-    ${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(pid(m)||'')}" src="${esc(purl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
+    <div class="mswipe">${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(pid(m)||'')}" src="${esc(purl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
+      ${multi?`${gi>0?`<button type="button" class="mnav prev" data-mgo="${esc(grp[gi-1].id)}" aria-label="Previous">‹</button>`:''}${gi<grp.length-1?`<button type="button" class="mnav next" data-mgo="${esc(grp[gi+1].id)}" aria-label="Next">›</button>`:''}<span class="mcount">${gi+1} of ${grp.length}</span>`:''}</div>
+    ${multi?`<div class="mdots" aria-hidden="true">${grp.map((x,i)=>`<i class="${i===gi?'on':''}"></i>`).join('')}</div>`:''}
     ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
     ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${isOrg()&&canWrite()&&!S.demo&&homeById(m.byHome)?(((seasonCfg().trophies||{}).creator||{}).media===m.id?`<button class="btn block" id="mWin" data-on="1">🎬 Content Creator winner · Tap to undo</button>`:`<button class="btn block" id="mWin">🎬 Make this the Content Creator winner</button>`):''}
@@ -2303,7 +2314,18 @@ function openMedia(id){
     if(await trSave('creator',on?{home:null,media:null}:{home:m.byHome,media:m.id},on?'Content Creator cleared':`Content Creator: ${fam(m.byHome)} 🎬`))closeSheet()});
   const d=sh.querySelector('#mDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to remove';return}if(await W(()=>delMedia(m),'Removed'))closeSheet()});
   const sv=sh.querySelector('#mSave');if(sv)sv.addEventListener('click',()=>saveMedia(m,sv));
+  // Swipe left or right (or tap the arrows) to move through the others shared with it.
+  if(multi){const box=sh.querySelector('.mswipe');let x0=null,y0=0;
+    sh.querySelectorAll('[data-mgo]').forEach(b=>b.addEventListener('click',ev=>{ev.stopPropagation();openMedia(b.dataset.mgo)}));
+    box.addEventListener('touchstart',ev=>{const t=ev.touches[0],r=box.getBoundingClientRect();
+      // Leave the video's own controls (along the bottom) alone so scrubbing still works.
+      x0=(m.type!=='image'&&t.clientY>r.bottom-56)?null:t.clientX;y0=t.clientY},{passive:true});
+    box.addEventListener('touchend',ev=>{if(x0==null)return;const t=ev.changedTouches[0],dx=t.clientX-x0,dy=t.clientY-y0;x0=null;
+      if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3){const n=grp[gi+(dx<0?1:-1)];if(n)openMedia(n.id)}},{passive:true})}
 }
+// Arrow keys on a computer do the same.
+document.addEventListener('keydown',e=>{if($('#sheetWrap').hidden||/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName||''))return;
+  const b=$('#sheet').querySelector(e.key==='ArrowRight'?'.mnav.next':e.key==='ArrowLeft'?'.mnav.prev':'.__none');if(b){e.preventDefault();b.click()}});
 // Save a photo or video: the phone's share sheet (Save Image / Save Video) when available, else a download.
 async function saveMedia(m,btn){const url=murl(m)||await needUrl(m.assetId,true);if(!url)return;const label=btn.textContent;btn.disabled=true;btn.textContent='Getting it…';
   try{const r=await fetch(url);if(!r.ok)throw new Error('fetch '+r.status);const blob=await r.blob();

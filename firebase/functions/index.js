@@ -383,8 +383,34 @@ exports.videoPrep = onSchedule({ schedule: 'every 2 minutes', timeZone: 'America
 // Only the family whose logged steal is the newest one (nothing logged since) can post, and only until time
 // is called. The real author is kept in hintAuthors, which only the organizer can read.
 const HINT_ORIGINS = ['https://findrudolph.com', 'https://www.findrudolph.com', 'https://westwoodeleven.github.io'];
-const HINTS_PER_HOLD = 5;
-exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3 }, async (req, res) => {
+const HINTS_PER_HOLD = 5, HINT_PHOTOS = 4, HINT_PHOTO_MAX = 6 * 1024 * 1024;
+// Removes hidden data from a JPEG (EXIF with GPS location, XMP, IPTC, comments), keeping just the picture.
+// The site already re-saves hint photos without it; this is a second safety net.
+function stripJpeg(buf) {
+  if (buf.length < 4 || buf[0] !== 0xFF || buf[1] !== 0xD8) throw new Error('not a jpeg');
+  const out = [buf.subarray(0, 2)]; let i = 2;
+  while (i + 4 <= buf.length) {
+    if (buf[i] !== 0xFF) throw new Error('bad jpeg');
+    const mk = buf[i + 1];
+    if (mk === 0xFF) { i++; continue; }
+    if (mk === 0xDA) { out.push(buf.subarray(i)); return Buffer.concat(out); }
+    const len = buf.readUInt16BE(i + 2), seg = buf.subarray(i, i + 2 + len);
+    if (!(mk === 0xE1 || mk === 0xED || mk === 0xFE || (mk >= 0xE2 && mk <= 0xEF && mk !== 0xEE))) out.push(seg);
+    i += 2 + len;
+  }
+  throw new Error('bad jpeg');
+}
+async function saveHintPhoto(season, b64) {
+  if (typeof b64 !== 'string' || !b64) return null;
+  const buf = stripJpeg(Buffer.from(b64, 'base64'));
+  if (buf.length > HINT_PHOTO_MAX) throw new Error('too big');
+  const crypto = require('crypto'), path = `media/${season}/${crypto.randomUUID()}.jpg`;
+  const { getStorage } = require('firebase-admin/storage');
+  await getStorage().bucket('reindeer-games-6ffcc.firebasestorage.app').file(path).save(buf, { contentType: 'image/jpeg', resumable: false,
+    metadata: { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000', metadata: { by: 'rudolph', firebaseStorageDownloadTokens: crypto.randomUUID() } } });
+  return path;
+}
+exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3, memory: '512MiB' }, async (req, res) => {
   const fail = (code, error) => res.status(code).json({ error });
   if (req.method !== 'POST') return fail(405, 'Use POST.');
   const m = String(req.get('Authorization') || '').match(/^Bearer (.+)$/);
@@ -392,7 +418,8 @@ exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3 }, async (
   let uid;
   try { uid = (await getAuth().verifyIdToken(m[1])).uid; } catch (e) { return fail(401, 'Please sign in again.'); }
   const text = String((req.body && req.body.text) || '').trim().replace(/\s+\n/g, '\n').slice(0, 500);
-  if (!text) return fail(400, 'Write a hint first.');
+  const photos = Array.isArray(req.body && req.body.photos) ? req.body.photos.slice(0, HINT_PHOTOS) : [];
+  if (!text && !photos.length) return fail(400, 'Write a hint or add a photo first.');
   const mem = await db.doc('members/' + uid).get();
   const home = mem.exists && mem.data().homeId;
   if (!home) return fail(403, 'Only families in the game can post hints.');
@@ -407,8 +434,23 @@ exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3 }, async (
   const mine = await db.collection('hintAuthors').where('stealId', '==', last.id).get();
   if (mine.size >= HINTS_PER_HOLD) return fail(429, `That’s ${HINTS_PER_HOLD} hints already. Let them hunt!`);
   const ref = db.collection('posts').doc(), now = new Date();
+  // Photos go up first, credited to Rudolph, so nothing in them points back at the family.
+  const saved = [];
+  try {
+    for (const p of photos) {
+      const assetId = await saveHintPhoto(cfg.season, p && p.data);
+      if (!assetId) continue;
+      const thumbId = await saveHintPhoto(cfg.season, p && p.thumb).catch(() => null);
+      saved.push({ assetId, thumbId });
+    }
+  } catch (e) {
+    console.error('rudolphHint photo', e && e.message);
+    return fail(400, 'One of the photos couldn’t be used. Try a different one.');
+  }
   const batch = db.batch();
   batch.set(ref, { season: cfg.season, by: 'rudolph', byHome: null, rudolph: true, text, at: now.toISOString(), createdAt: now.getTime(), reactions: {} });
+  saved.forEach((s, i) => batch.set(db.collection('media').doc(), { postId: ref.id, stealId: null, season: cfg.season, assetId: s.assetId,
+    ...(s.thumbId ? { thumbId: s.thumbId } : {}), type: 'image', by: 'rudolph', byHome: null, rudolph: true, at: new Date(now.getTime() + i).toISOString() }));
   batch.set(db.doc('hintAuthors/' + ref.id), { uid, home, stealId: last.id, at: now.toISOString() });
   await batch.commit();
   console.log('rudolphHint', ref.id);

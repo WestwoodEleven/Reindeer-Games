@@ -1141,7 +1141,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=12';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=13';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1979,16 +1979,28 @@ const postGone=id=>!(D().posts||[]).some(p=>p.id===id);
 function canHint(){if(S.demo||gameOver())return false;const h=myHome();if(!h)return false;const vs=curSeason();
   const evs=D().events.filter(e=>evSeason(e)===vs&&!e.cfgStart).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   const last=evs[evs.length-1];return !!last&&last.kind==='steal'&&last.to===h.id&&last.byHome===h.id}
+// Re-save a hint photo as a plain JPEG: this drops hidden data like the GPS location phones add to photos.
+async function hintPhoto(f){let src;try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{src=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('That photo couldn’t be opened. Try a different one.'));i.src=URL.createObjectURL(f)})}
+  const out=async max=>{const k=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*k);c.height=Math.round(src.height*k);
+    c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',max>500?.82:.72));
+    return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)})};
+  return {data:await out(1600),thumb:await out(480)}}
 const HINT_URL='https://us-central1-reindeer-games-6ffcc.cloudfunctions.net/rudolphHint';
 function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymous hint')}
   <form class="stack" id="hintForm" novalidate><p class="small" style="margin:0">Your hint shows up in the feed from <b>Rudolph</b>, with no family name. Only the organizer can see who posted it.</p>
     <label class="sr" for="hintText">Hint</label><textarea id="hintText" rows="4" maxlength="500" placeholder="I can hear the ocean from here… 🌊"></textarea>
-    <p class="small muted" style="margin:0">Keep it a hint, not an address! You can post up to 5 while you have him. Text only, since photos could give your house away.</p>
-    <button class="btn primary" type="submit" id="hintSend">Post as Rudolph</button></form>`);
+    <ul class="files" id="hintFiles"></ul>
+    <p class="small muted" style="margin:0">Keep it a hint, not an address! Up to 5 hints while you have him, with up to 4 photos each. Photos are cleaned of hidden location data first. (Photos only, no videos.)</p>
+    <div class="row" style="justify-content:space-between"><label class="btn sm cpphoto"><input type="file" id="hintPhoto" accept="image/*" multiple hidden>📷 Add photos</label>
+    <button class="btn primary" type="submit" id="hintSend">Post as Rudolph</button></div></form>`);
+  const hp=sh.querySelector('#hintPhoto');hp.addEventListener('change',()=>{const fs=[...hp.files].slice(0,4);
+    sh.querySelector('#hintFiles').innerHTML=fs.map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')+(hp.files.length>4?'<li><span class="muted">Only the first 4 will be used.</span></li>':'')});
   setTimeout(()=>sh.querySelector('#hintText').focus(),60);
   sh.querySelector('#hintForm').addEventListener('submit',async e=>{e.preventDefault();const text=sh.querySelector('#hintText').value.trim(),btn=sh.querySelector('#hintSend');
-    if(!text){toast('Write a hint first.');return}btn.disabled=true;btn.textContent='Posting…';
-    try{const tok=await fbAuth.currentUser.getIdToken();const r=await fetch(HINT_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text})});
+    const fs=[...hp.files].filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)).slice(0,4);
+    if(!text&&!fs.length){toast('Write a hint or add a photo first.');return}btn.disabled=true;btn.textContent=fs.length?'Preparing photos…':'Posting…';
+    try{const photos=[];for(const f of fs)photos.push(await hintPhoto(f));btn.textContent='Posting…';
+      const tok=await fbAuth.currentUser.getIdToken();const r=await fetch(HINT_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text,photos})});
       const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t go through. Try again in a moment.');
       closeSheet();toast('Hint posted as Rudolph 🦌');scrollTo({top:0,behavior:'smooth'})}
     catch(err){toast(err&&err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t reach the server. Try again in a moment.');btn.disabled=false;btn.textContent='Post as Rudolph'}})}
@@ -2437,11 +2449,11 @@ function openMedia(id,list){
   if(m.type==='image'){if(m.assetId&&!murl(m))needUrl(m.assetId,true).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===m.assetId)el.src=u})}
   else if(m.assetId&&!purl(m))needPlay(m).then(u=>{const el=document.querySelector('.media-full');if(u&&el&&el.dataset.a===pid(m)&&!el.getAttribute('src'))el.src=u});const e=D().events.find(x=>x.id===m.stealId);const C=compute();
   const byH=homeById(m.byHome);
-  const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
+  const sh=openSheet(`${shTop(e?evTitle(e,C.num.get(e.id)):m.rudolph?'🦌 Rudolph':(byH?esc(byH.family):'Gallery'),esc(fmt(m.at)))}
     <div class="mswipe">${m.type==='image'?`<img class="media-full" data-a="${esc(m.assetId||'')}" src="${esc(murl(m)||turl(m))}" alt="Capture photo">`:`<video class="media-full" data-a="${esc(pid(m)||'')}" src="${esc(purl(m))}" ${m.thumbId&&turl(m)?`poster="${esc(turl(m))}"`:''} controls playsinline></video>`}
       ${multi?`${gi>0?`<button type="button" class="mnav prev" data-mgo="${esc(grp[gi-1].id)}" aria-label="Previous">‹</button>`:''}${gi<grp.length-1?`<button type="button" class="mnav next" data-mgo="${esc(grp[gi+1].id)}" aria-label="Next">›</button>`:''}<span class="mcount">${gi+1} of ${grp.length}</span>`:''}</div>
     ${multi&&grp.length<=12?`<div class="mdots" aria-hidden="true">${grp.map((x,i)=>`<i class="${i===gi?'on':''}"></i>`).join('')}</div>`:''}
-    ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${byH?esc(byH.family):'the organizer'}</p>
+    ${e?`<p>${caseLine(e)}.</p>`:''}${m.caption?`<p>${esc(m.caption)}</p>`:''}<p class="case-meta">Shared by ${m.rudolph?'🦌 Rudolph (an anonymous hint)':byH?esc(byH.family):'the organizer'}</p>
     ${m.assetId?`<button class="btn block" id="mSave">${/iPhone|iPad|Android/.test(navigator.userAgent)?'Save to my phone':'Download'}</button>`:''}
     ${isOrg()&&canWrite()&&!S.demo&&homeById(m.byHome)?(((seasonCfg().trophies||{}).creator||{}).media===m.id?`<button class="btn block" id="mWin" data-on="1">🎬 Content Creator winner · Tap to undo</button>`:`<button class="btn block" id="mWin">🎬 Make this the Content Creator winner</button>`):''}
     ${(isOrg()||m.by===myId())&&canWrite()?`<button class="btn danger" id="mDel">Remove this ${m.type==='image'?'photo':'video'}</button>`:''}

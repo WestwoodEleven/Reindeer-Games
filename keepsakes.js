@@ -270,7 +270,7 @@ function postOf(m) { return m.postId ? D().posts.find(p => p.id === m.postId) : 
 function caption(S_, m) {
   const e = stealOf(m), p = postOf(m);
   if (e) return e.kind === 'start' ? 'Game start' : `Steal ${S_.C.num.get(e.id) || ''} · ${md(e.at)}`;
-  return `${short(p?.byHome || m.byHome)} · ${md(m.at)}`;
+  return `${(m.rudolph ? 'Rudolph' : short(p?.byHome || m.byHome))} · ${md(m.at)}`;
 }
 // The season's best: photos from the most-loved steals first, then the most-loved posts.
 function bestMedia(S_) {
@@ -509,7 +509,7 @@ async function bookFeed(ctx, S_, list, pageNo) {
   for (let i = 0; i < list.length; i++) {
     const { m, img } = list[i], p = postOf(m), x = M + (i % 2) * (cw + 50), y = 380 + Math.floor(i / 2) * (chh + 50);
     photoBox(ctx, img, x, y, cw, chh - 130, 32);
-    fitText(ctx, `${short(p?.byHome || m.byHome)} · ${md(m.at)}`, x, y + chh - 70, cw, 42, s => F.b(s, 700), INK);
+    fitText(ctx, `${(m.rudolph ? 'Rudolph' : short(p?.byHome || m.byHome))} · ${md(m.at)}`, x, y + chh - 70, cw, 42, s => F.b(s, 700), INK);
     if (p?.text) { ctx.font = F.b(38, 500); text(ctx, wrap(ctx, p.text, cw, 1)[0], x, y + chh - 18, F.b(38, 500), MUTED); }
   }
   text(ctx, String(pageNo), PG / 2, PG - 70, F.m(36, 500), '#8a7a6a', 'center');
@@ -629,10 +629,10 @@ function fileList(S_, { family = false } = {}) {
       const n = S_.C.num.get(e.id), base = clean(e.kind === 'start' ? `00 ${stealWho(e)} – ${md(e.at)}` : `Steal ${pad2(n)} – ${stealWho(e)} – ${md(e.at)}`);
       out.push({ dir: 'Steals', name: uniq('Steals', base, extOf(m.assetId)), path: m.assetId, at: m.at });
     } else if (p) {
-      const base = clean(`${mdPad(m.at)} – ${short(p.byHome || m.byHome)}${p.text ? ' – ' + snip(p.text, 40) : ''}`);
+      const base = clean(`${mdPad(m.at)} – ${(m.rudolph ? 'Rudolph' : short(p.byHome || m.byHome))}${p.text ? ' – ' + snip(p.text, 40) : ''}`);
       out.push({ dir: 'Feed', name: uniq('Feed', base, extOf(m.assetId)), path: m.assetId, at: m.at });
     } else {
-      const base = clean(`${mdPad(m.at)} – ${short(m.byHome)}`);
+      const base = clean(`${mdPad(m.at)} – ${m.rudolph ? 'Rudolph' : short(m.byHome)}`);
       out.push({ dir: 'Gallery', name: uniq('Gallery', base, extOf(m.assetId)), path: m.assetId, at: m.at });
     }
   }

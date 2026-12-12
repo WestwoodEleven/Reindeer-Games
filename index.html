@@ -268,6 +268,17 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .fthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px;margin-top:6px}
 .fthumbs button{position:relative;aspect-ratio:1;max-width:100%;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer}
 .fthumbs img,.fthumbs video{width:100%;height:100%;object-fit:cover;display:block}
+.fthumbs.fm{display:grid;gap:3px;margin:10px 0 4px;border-radius:14px;overflow:hidden;grid-template-columns:1fr 1fr}
+.fthumbs.fm button{aspect-ratio:auto;border-radius:0;max-width:none;height:100%;min-height:0}
+.fthumbs.fm.n1{grid-template-columns:1fr}.fthumbs.fm.n1 button{aspect-ratio:var(--ar,4/3);background:#000}
+.fthumbs.fm.n1 .blur{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(18px) brightness(.7)}
+.fthumbs.fm.n1 img,.fthumbs.fm.n1 video{position:relative;object-fit:contain}
+.fthumbs.fm.n2 button{aspect-ratio:4/5}
+.fthumbs.fm.n3{grid-template-rows:1fr 1fr;aspect-ratio:1}.fthumbs.fm.n3 button:first-child{grid-row:span 2}
+.fthumbs.fm.n4 button{aspect-ratio:1}
+.fthumbs.fm .more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.5);color:#fff;font:400 1.8rem var(--f-display)}
+.fthumbs.fm .bigplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid #fff;display:grid;place-items:center;color:#fff;font-size:26px;padding-left:5px}
+.fthumbs.fm .play{left:10px;bottom:10px;font-size:.72rem;padding:3px 8px}
 .fthumbs .play{position:absolute;left:4px;bottom:4px;font:600 .6rem var(--f-mono);background:var(--nose);color:#fff;border-radius:5px;padding:1px 5px}
 .freacts{display:flex;gap:6px;flex-wrap:wrap}
 .freacts .fadd{font-weight:700;color:var(--muted)}
@@ -2042,8 +2053,14 @@ function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymou
       const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t go through. Try again in a moment.');
       closeSheet();toast('Hint posted as Rudolph 🦌');scrollTo({top:0,behavior:'smooth'})}
     catch(err){toast(err&&err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t reach the server. Try again in a moment.');btn.disabled=false;btn.textContent='Post as Rudolph'}})}
+// Shape of a single feed photo/video, remembered so the feed doesn't jump when it redraws.
+S.ar=S.ar||{};const fmClamp=r=>Math.min(16/9,Math.max(4/5,r)).toFixed(4);
+function fmAr(el){const w=el.naturalWidth||el.videoWidth,h=el.naturalHeight||el.videoHeight;if(!w||!h)return;const r=w/h,id=el.dataset.mid;
+  if(id)S.ar[id]=r;const b=el.closest('button');if(b)b.style.setProperty('--ar',fmClamp(r))}
 function rFeed(C){
   {const t=$('#cpText');if(t)t.maxLength=isOrg()?3000:1000}
+  requestAnimationFrame(()=>document.querySelectorAll('#feedList .fthumbs.n1 img[data-full]').forEach(img=>{const a=img.dataset.full;if(!a||S.urls[a]&&img.src===S.urls[a])return;
+    needUrl(a).then(u=>{if(u&&img.isConnected&&img.src!==u)img.src=u})}));
   $('#hintCard').innerHTML=canHint()?`<button type="button" class="hintcard" data-hint><span class="e">🦌</span><span><b>You have Rudolph!</b><small>Drop an anonymous hint as Rudolph. Nobody will know it’s you.</small></span><u>Post a hint</u></button>`:'';
   const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae)){S.feedStale=true;return}
   S.feedStale=false;
@@ -2066,7 +2083,13 @@ function rFeed(C){
   // Posts and steals share one red/green alternation; steals use the bold version of their color.
   const tints=new Map();items.filter(it=>it.k==='post'||it.k==='photo'||((it.k==='steal'||it.k==='sealed')&&it.e.kind==='steal')).reverse().forEach((it,i)=>{const c=i%2?'tr':'tg';tints.set(it,c);if(it.p)S.postTint[it.p.id]=c});
   const sc=it=>tints.get(it)==='tr'?'sred':'sgrn';
-  const thumbs=ms=>ms.length?`<div class="fthumbs">${ms.slice(0,4).map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`:'';
+  // Photos and videos fill the post's width: one shows at its own shape (never cropped), 2–4+ make a grid.
+  const thumbs=ms=>{if(!ms.length)return '';const n=Math.min(ms.length,4),extra=ms.length-4;
+    if(n===1){const m=ms[0],t=turl(m)||murl(m),ar=S.ar[m.id];
+      const inner=m.type==='image'?`<img data-full="${esc(m.assetId||'')}" data-mid="${esc(m.id)}" src="${esc(murl(m)||t)}" alt="" decoding="async" onload="fmAr(this)">`
+        :(m.thumbId?`<img data-mid="${esc(m.id)}" src="${esc(t)}" alt="" decoding="async" onload="fmAr(this)">`:`<video data-a="${esc(m.assetId||'')}" data-v data-mid="${esc(m.id)}" src="${esc(murl(m))}${murl(m)?'#t=0.1':''}" preload="metadata" muted playsinline onloadedmetadata="fmAr(this)"></video>`)+'<span class="bigplay" aria-hidden="true">▶</span><span class="play">VIDEO</span>';
+      return `<div class="fthumbs fm n1"><button data-media="${esc(m.id)}" aria-label="Open ${m.type}" style="--ar:${ar?fmClamp(ar):'4/3'}">${t?`<span class="blur" style="background-image:url('${esc(t)}')"></span>`:''}${inner}</button></div>`}
+    return `<div class="fthumbs fm n${n}">${ms.slice(0,4).map((m,i)=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}${i===3&&extra>0?`<span class="more">+${extra}</span>`:''}</button>`).join('')}</div>`};
   const fam=h=>h?esc(h.family):'The organizer';
   S.feedLimit=S.feedLimit||25;const more=items.length-S.feedLimit;
   const rItem=it=>{

@@ -1987,7 +1987,7 @@ async function hintPhoto(f){let src;try{src=await createImageBitmap(f,{imageOrie
   return {data:await out(1600),thumb:await out(480)}}
 const HINT_URL='https://us-central1-reindeer-games-6ffcc.cloudfunctions.net/rudolphHint';
 function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymous hint')}
-  <form class="stack" id="hintForm" novalidate><p class="small" style="margin:0">Your hint shows up in the feed from <b>Rudolph</b>, with no family name. Only the organizer can see who posted it.</p>
+  <form class="stack" id="hintForm" novalidate><p class="small" style="margin:0">Your hint shows up in the feed from <b>Rudolph</b>, with no family name.</p>
     <label class="sr" for="hintText">Hint</label><textarea id="hintText" rows="4" maxlength="500" placeholder="I can hear the ocean from here… 🌊"></textarea>
     <ul class="files" id="hintFiles"></ul>
     <p class="small muted" style="margin:0">Keep it a hint, not an address! Up to 5 hints while you have him, with up to 4 photos each. Photos are cleaned of hidden location data first. (Photos only, no videos.)</p>

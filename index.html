@@ -2043,6 +2043,7 @@ function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymou
       closeSheet();toast('Hint posted as Rudolph 🦌');scrollTo({top:0,behavior:'smooth'})}
     catch(err){toast(err&&err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t reach the server. Try again in a moment.');btn.disabled=false;btn.textContent='Post as Rudolph'}})}
 function rFeed(C){
+  {const t=$('#cpText');if(t)t.maxLength=isOrg()?3000:1000}
   $('#hintCard').innerHTML=canHint()?`<button type="button" class="hintcard" data-hint><span class="e">🦌</span><span><b>You have Rudolph!</b><small>Drop an anonymous hint as Rudolph. Nobody will know it’s you.</small></span><u>Post a hint</u></button>`:'';
   const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae)){S.feedStale=true;return}
   S.feedStale=false;
@@ -2968,7 +2969,7 @@ $('#composer').addEventListener('submit',async e=>{e.preventDefault();
 // Pop-up composer, opened from the floating "Say something…" bar.
 function openQuickPost(photo){if(S.demo){toast('The example game doesn’t save changes.');return}
   const sh=openSheet(`${shTop('New post','Reindeer Feed')}
-    <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="1000" placeholder="Say something to the neighborhood…"></textarea>
+    <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="${isOrg()?3000:1000}" placeholder="Say something to the neighborhood…"></textarea>
       <ul class="files" id="qpFiles"></ul>
       <button type="button" class="linkbtn" id="qpPoll" style="text-align:left;width:fit-content">📊 Make a poll</button>
       ${isOrg()?`<label class="annc"><input type="checkbox" id="qpRud"><span><b>🦌 Post as Rudolph</b><small>Shows as Rudolph, with no family name. Photos only, no videos. Only you see this option.</small></span></label>`:''}

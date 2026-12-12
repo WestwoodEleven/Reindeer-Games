@@ -422,7 +422,9 @@ exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3, memory: '
   let isOrg = false;
   for (const id of ids) if ((await db.doc('organizers/' + id).get()).exists) isOrg = true;
   const announce = isOrg && !!(req.body && req.body.announce);
-  const text = String((req.body && req.body.text) || '').trim().replace(/\s+\n/g, '\n').slice(0, 500);
+  // Hints are short; the organizer's posts as Rudolph (like rule updates) can be longer.
+  const text = String((req.body && req.body.text) || '').trim().replace(/[ \t]+\n/g, '\n').slice(0, isOrg ? 3000 : 500);
+
   const photos = Array.isArray(req.body && req.body.photos) ? req.body.photos.slice(0, HINT_PHOTOS) : [];
   if (!text && !photos.length) return fail(400, 'Write a hint or add a photo first.');
   const mem = await db.doc('members/' + uid).get();

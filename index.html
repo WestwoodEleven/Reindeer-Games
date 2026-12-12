@@ -670,6 +670,7 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .dlist{display:flex;flex-direction:column;gap:6px}.dlist>div{display:flex;justify-content:space-between;gap:8px;background:var(--bg);border-radius:10px;padding:8px 10px;font-size:.88rem}.dlist>div b{white-space:nowrap}.dlist>div span{color:var(--muted);font-size:.8rem;text-align:right}
 .dmeter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 4px}.dmeter i{background:var(--accent)}.dmeter i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}
 .dattn{background:rgba(242,193,78,.14);border:2px solid #F2C14E;border-radius:12px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
+.sbtag{display:inline-block;font:800 .68rem var(--f-body);letter-spacing:.04em;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
 .standchip u{flex:none;font-weight:800;color:var(--accent);text-underline-offset:3px}
 .bonusbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--post-g);color:inherit;border:2px solid var(--edge);border-radius:14px;box-shadow:2px 2px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:16px 0 2px}
 .bonusbar .ems{flex:none;letter-spacing:2px;font-size:1.05rem}.bonusbar b{flex:1;line-height:1.25}.bonusbar b small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
@@ -883,7 +884,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="trh"><span>📊 Steals leaderboard</span><span></span></div>
     <div class="sb" id="scoreboard"></div>
     <div id="sbMore"></div>
-    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Forgot to log a steal? You still get it once someone logs taking him from you.</p>
+    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Forgot to log a steal? You still get it once someone logs taking him from you. Steal-backs are logged but earn no point.</p>
   </section>
 
   <!-- LOG -->
@@ -1376,7 +1377,7 @@ function rTimeline(C){
   [...C.items].reverse().forEach(it=>{
     if(it.gap){h+=`<li class="case gap"><div class="case-n">?</div><div><p><b>Unlogged move.</b> Rudolph left ${famB(it.from,1)} and later turned up at ${famB(it.to,1)}.</p>${(canWrite()&&!isPast())||isOrg()?`<button class="btn sm" data-gap="${esc(it.from)}|${esc(it.to)}|${esc(it.after)}">Fill in the missing steal</button>`:''}</div></li>`;return}
     const e=it.ev,n=mediaFor(e.id).length;
-    h+=`<li class="case" data-ev="${esc(e.id)}"><div class="case-n">${C.num.get(e.id)}</div><div><p>${caseLine(e)}</p><p class="case-meta">${esc(fmt(e.at))}${n?` · ${n} ${n>1?'files':'file'}`:''}</p>${e.note&&!blocked(e.by)?`<p class="small">“${esc(e.note)}”</p>`:''}${thumbs(e.id)}${claimBtn(e)}</div></li>`;
+    h+=`<li class="case" data-ev="${esc(e.id)}"><div class="case-n">${C.num.get(e.id)}</div><div><p>${caseLine(e)}${backTag(C,e)}</p><p class="case-meta">${esc(fmt(e.at))}${n?` · ${n} ${n>1?'files':'file'}`:''}</p>${e.note&&!blocked(e.by)?`<p class="small">“${esc(e.note)}”</p>`:''}${thumbs(e.id)}${claimBtn(e)}</div></li>`;
   });
   {const all=h.match(/<li class="case[\s\S]*?<\/li>(?=<li class="case|$)/g)||[];const LIM=6;
    if(all.length>LIM+2&&!S.tlAll)h=all.slice(0,LIM).join('')+`<li class="lmore"><button class="btn block" data-listall="steals">Show all ${all.length} steals</button></li>`;
@@ -1448,9 +1449,16 @@ function rBoard(C){
 // Steals per family. An unlogged move counts too: if a steal is logged from a house that wasn't the
 // last known holder, that house must have stolen him without logging it, so they get one steal for it
 // (and the family he left gets one "robbed"). Only counted once it's no longer sealed (C.items uses C.vis).
-function tally(C){const took={},lost={};const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
-  C.items.forEach(it=>{if(it.gap){up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){up(took,it.ev.to);up(lost,it.ev.from)}});
+// No steal-backs: taking Rudolph right back from the family that just took him from you is logged, but earns no
+// point. Only checked between two logged steals in a row (an unlogged move in between means we can't be sure).
+function stealBacks(C){if(C._backs)return C._backs;const b=new Set();let prev=null;
+  C.items.forEach(it=>{if(!it.gap&&it.ev.kind==='steal'&&prev&&!prev.gap&&prev.ev.kind==='steal'&&prev.ev.from&&prev.ev.to
+    &&it.ev.from===prev.ev.to&&it.ev.to===prev.ev.from)b.add(it.ev.id);prev=it});
+  return C._backs=b}
+function tally(C){const took={},lost={},backs=stealBacks(C);const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
+  C.items.forEach(it=>{if(it.gap){up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){if(!backs.has(it.ev.id))up(took,it.ev.to);up(lost,it.ev.from)}});
   return {took,lost}}
+const backTag=(C,e)=>C&&C.items&&stealBacks(C).has(e.id)?' <span class="sbtag">Steal-back · no point</span>':'';
 function wins(C){
   const {took}=tally(C);
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
@@ -1994,7 +2002,7 @@ function rFeed(C){
       ${e.from&&e.from===myHome()?.id&&S.assets&&canWrite()?`<button class="linkbtn" data-ev="${esc(e.id)}" style="color:#fff;padding:0;align-self:flex-start">Add your photos or videos</button>`:''}
       ${reactsHtml(e)}<div class="lockr">🔒 Replies open once he’s stolen again.</div></div>`}
     if(it.k==='steal'&&it.e.kind==='steal'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><button class="fwho-n" data-ev="${esc(e.id)}"><span class="sbadge">${sn.get(e.id)}</span><b>Steal ${sn.get(e.id)}</b></button><span>${esc(ago(e.at))}</span></div>
-      <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
+      <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}${backTag(C,e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}

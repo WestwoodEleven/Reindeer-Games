@@ -2235,6 +2235,12 @@ function renderNow(){
   try{trackVisit(v)}catch(e){} // never let activity tracking get in the way of the page
   if(sheetMap&&sheetMap.redraw)sheetMap.redraw();
 }
+// iOS 26 Safari bug: after the keyboard closes (and sometimes when the address bar slides back), fixed bars like
+// the bottom menu can float mid-screen. Nudging the scroll by a pixel makes Safari put them back.
+if(window.visualViewport&&/iP(hone|ad|od)/.test(navigator.userAgent)){let lastH=visualViewport.height,t=0;
+  const nudge=()=>{clearTimeout(t);t=setTimeout(()=>requestAnimationFrame(()=>{const y=scrollY;scrollTo(scrollX,y+1);scrollTo(scrollX,y)}),120)};
+  visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>lastH+80)nudge();lastH=h});
+  document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]'))nudge()})}
 addEventListener('hashchange',()=>{stopReplay(false);S.trailOn=false;S.mapFitted=false;document.querySelectorAll('.map-card.full').forEach(c=>{c.classList.remove('full');const b=c.querySelector('[data-expand]');if(b)b.textContent='⛶ Expand'});document.body.style.overflow='';renderNow();scrollTo(0,0)});
 
 /* ---------- writes ---------- */

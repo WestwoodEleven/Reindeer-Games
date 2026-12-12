@@ -1478,6 +1478,19 @@ function pointRules(C){if(C._pr)return C._pr;const no=new Map(),last={},pairs=ne
 function tally(C){const took={},lost={},no=pointRules(C);const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
   C.items.forEach(it=>{if(it.gap){if(!no.has(it))up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){if(!no.has(it.ev.id))up(took,it.ev.to);up(lost,it.ev.from)}});
   return {took,lost}}
+// Right after a family logs a steal that earns no point, tell them why (once).
+function checkLoggedPoint(){const k=S.ptCheck;if(!k)return;if(Date.now()>k.until){S.ptCheck=null;return}
+  const e=D().events.find(x=>x.id===k.id);if(!e||!$('#sheetWrap').hidden)return;
+  const C=compute();if(!C.items.some(it=>!it.gap&&it.ev.id===e.id))return;S.ptCheck=null;
+  const why=pointRules(C).get(e.id);if(!why)return;
+  let body='';
+  if(why==='back')body=`You took Rudolph right back from ${esc(mid(fam(e.from)))}, who just took him from you. Steal-backs are logged, but they don’t earn a point.`;
+  else if(why==='cool'){const no=pointRules(C);const prev=C.items.filter(it=>!it.gap&&it.ev.kind==='steal'&&it.ev.to===e.to&&it.ev.id!==e.id&&!no.has(it.ev.id)&&Date.parse(it.ev.at)<=Date.parse(e.at)).pop();
+    const nxt=prev?Date.parse(prev.ev.at)+COOLDOWN:null;
+    body=`Your family already earned a point less than 2 hours ago. Each family can earn one point every 2 hours.${nxt?` Your next steal can score after <b>${esc(new Date(nxt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}</b>.`:''}`}
+  else body=`Your family already scored off ${esc(mid(fam(e.from)))} today. You can score off them again tomorrow, or off any other family now.`;
+  openSheet(`${shTop('Logged! No point for this one','Steal logged')}<div class="stack"><p style="margin:0">${body}</p>
+    <p class="small muted" style="margin:0">The steal still counts on the map and in the steal log, with a “no point” label.</p><button class="btn primary" type="button" data-close>Got it</button></div>`)}
 const backTag=(C,e)=>{if(!C||!C.items)return '';const w=pointRules(C).get(e.id);return w?` <span class="sbtag" title="${w==='cool'?'Within 2 hours of their last point':w==='pair'?'Each family can score off the same family once a day':'Taken right back from the family that just took him'}">${NOPT[w]} · no point</span>`:''};
 function wins(C){
   const {took}=tally(C);
@@ -2267,6 +2280,7 @@ const VIEWS=['homes','leaders','log','feed','gallery','rules','admin'];
 function route(){let v=location.hash.slice(1);if(v==='join'){v='homes';setTimeout(()=>openHomeForm('join'),0)}if(!VIEWS.includes(v))v='feed';return v}
 let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderNow()})}
 function renderNow(){
+  setTimeout(checkLoggedPoint,0);
   let v=route();const C=compute();
   if(v!=='rules')S.backTo=v;
   const gated=!isMember();if(gated)v='gate';
@@ -2802,7 +2816,7 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
     S.lastCreated=created;
   });
   if(ok&&stealId){const fs=[...$('#files').files];if(fs.length&&S.assets)await uploadAll(fs,stealId,$('#fileList'));
-    toast('Logged! Keep him visible from the street.');
+    toast('Logged! Keep him visible from the street.');S.ptCheck={id:stealId,until:Date.now()+20000};
     $('#logForm').reset();S.logNum=null;S.actingPicked=false;$('#other').value='';$('#unsure').checked=false;$('#otherFind').value='';$('#when').value='';$('#whenWrap').hidden=true;$('#whenLink').hidden=false;rLog();$('#fileList').innerHTML='';location.hash='#feed'}
   btn.disabled=false;btn.textContent='Log it';
 });

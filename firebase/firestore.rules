@@ -183,6 +183,10 @@ service cloud.firestore {
       allow delete: if signedIn() && (resource == null || resource.data.uid == request.auth.uid);
     }
 
+    // Who wrote each anonymous Rudolph hint. Written only by the server; only the organizer can read it.
+    match /hintAuthors/{id} {
+      allow read: if isOrg();
+    }
     // One record per person per day (and which pages they opened), for the organizer's activity dashboard.
     match /visits/{id} {
       allow read: if isOrg();

@@ -3,6 +3,7 @@
 // taken FROM, never the house that has him now.
 const { onDocumentCreated } = require('firebase-functions/v2/firestore');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
+const { onRequest } = require('firebase-functions/v2/https');
 const { initializeApp } = require('firebase-admin/app');
 const { getFirestore } = require('firebase-admin/firestore');
 const { getMessaging } = require('firebase-admin/messaging');
@@ -374,4 +375,42 @@ exports.videoPrep = onSchedule({ schedule: 'every 2 minutes', timeZone: 'America
       await d.ref.update({ playLock: null }).catch(() => {});
     }
   }
+});
+
+// ---------- Anonymous hints from Rudolph ----------
+// Whoever has Rudolph can post a hint as "🦌 Rudolph". It has to be written here, on the server: a post the
+// site wrote itself would carry the author's name in its data, which would give away where Rudolph is.
+// Only the family whose logged steal is the newest one (nothing logged since) can post, and only until time
+// is called. The real author is kept in hintAuthors, which only the organizer can read.
+const HINT_ORIGINS = ['https://findrudolph.com', 'https://www.findrudolph.com', 'https://westwoodeleven.github.io'];
+const HINTS_PER_HOLD = 5;
+exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3 }, async (req, res) => {
+  const fail = (code, error) => res.status(code).json({ error });
+  if (req.method !== 'POST') return fail(405, 'Use POST.');
+  const m = String(req.get('Authorization') || '').match(/^Bearer (.+)$/);
+  if (!m) return fail(401, 'Sign in first.');
+  let uid;
+  try { uid = (await getAuth().verifyIdToken(m[1])).uid; } catch (e) { return fail(401, 'Please sign in again.'); }
+  const text = String((req.body && req.body.text) || '').trim().replace(/\s+\n/g, '\n').slice(0, 500);
+  if (!text) return fail(400, 'Write a hint first.');
+  const mem = await db.doc('members/' + uid).get();
+  const home = mem.exists && mem.data().homeId;
+  if (!home) return fail(403, 'Only families in the game can post hints.');
+  const cfg = await gameConfig();
+  if (!cfg) return fail(400, 'The game isn’t set up yet.');
+  if (cfg.endAt && Date.now() >= cfg.endAt) return fail(403, 'Time has been called. No more hints!');
+  const evs = (await db.collection('steals').where('season', '==', cfg.season).get()).docs
+    .map(d => ({ id: d.id, ...d.data() })).filter(e => e.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  const last = evs[evs.length - 1];
+  if (!last || last.kind !== 'steal' || last.to !== home || last.byHome !== home)
+    return fail(403, 'Only the family that logged taking Rudolph, with no steal logged since, can post hints as Rudolph.');
+  const mine = await db.collection('hintAuthors').where('stealId', '==', last.id).get();
+  if (mine.size >= HINTS_PER_HOLD) return fail(429, `That’s ${HINTS_PER_HOLD} hints already. Let them hunt!`);
+  const ref = db.collection('posts').doc(), now = new Date();
+  const batch = db.batch();
+  batch.set(ref, { season: cfg.season, by: 'rudolph', byHome: null, rudolph: true, text, at: now.toISOString(), createdAt: now.getTime(), reactions: {} });
+  batch.set(db.doc('hintAuthors/' + ref.id), { uid, home, stealId: last.id, at: now.toISOString() });
+  await batch.commit();
+  console.log('rudolphHint', ref.id);
+  res.json({ ok: true, id: ref.id });
 });

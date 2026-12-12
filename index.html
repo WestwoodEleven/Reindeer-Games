@@ -671,6 +671,11 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .dmeter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 4px}.dmeter i{background:var(--accent)}.dmeter i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}
 .dattn{background:rgba(242,193,78,.14);border:2px solid #F2C14E;border-radius:12px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
 .sbtag{display:inline-block;font:800 .68rem var(--f-body);letter-spacing:.04em;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:4px;vertical-align:2px;white-space:nowrap}
+.hintcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#F2C14E;color:#2B1A12;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:12px 14px;font:inherit;cursor:pointer;margin-bottom:12px}
+.hintcard .e{font-size:30px;flex:none}.hintcard b{display:block;font:400 1.05rem/1.15 var(--f-display)}.hintcard small{display:block;font-weight:600;font-size:.82rem;margin-top:2px}.hintcard u{flex:none;font-weight:800}
+.rudav{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#F2C14E;border:2px solid var(--edge);font-size:18px;flex:none}
+.hinttag{display:inline-block;font:800 .66rem var(--f-body);letter-spacing:.06em;text-transform:uppercase;background:#F2C14E;color:#2B1A12;border-radius:999px;padding:2px 7px;margin-left:6px;vertical-align:2px}
+.fpost.rudolph{box-shadow:inset 0 0 0 3px #F2C14E}
 .standchip u{flex:none;font-weight:800;color:var(--accent);text-underline-offset:3px}
 .bonusbar{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--post-g);color:inherit;border:2px solid var(--edge);border-radius:14px;box-shadow:2px 2px 0 var(--edge);padding:12px 14px;font:inherit;cursor:pointer;margin:16px 0 2px}
 .bonusbar .ems{flex:none;letter-spacing:2px;font-size:1.05rem}.bonusbar b{flex:1;line-height:1.25}.bonusbar b small{display:block;font-weight:500;color:var(--muted);font-size:.8rem}
@@ -922,6 +927,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 </div>
     <div class="aban" id="pushCard" hidden></div>
     <div id="feedAll">
+      <div id="hintCard"></div>
       <form class="card stack" id="composer" novalidate>
         <label class="sr" for="cpText">Message</label>
         <textarea id="cpText" maxlength="1000" placeholder="Say something to the neighborhood…" rows="2"></textarea>
@@ -1941,7 +1947,7 @@ function openReplyMenu(id){const r=(D().replies||[]).find(x=>x.id===id);if(!r)re
     if(await W(()=>col('replies').doc(r.id).delete(),'Reply deleted'))closeSheet()})}
 function openThread(id){const p=(D().posts||[]).find(x=>x.id===id);if(!p)return;const h=homeById(p.byHome);
   S.thread=id;
-  const sh=openSheet(`${shTop('Replies',h?esc(h.family):'Post')}${p.text?`<p class="ftext thpost">${esc(p.text)}</p>`:''}
+  const sh=openSheet(`${shTop('Replies',p.rudolph?'🦌 Rudolph':h?esc(h.family):'Post')}${p.text?`<p class="ftext thpost">${esc(p.text)}</p>`:''}
     <div class="thlist" id="thList"></div>
     ${canReply()?`<form id="thForm" class="thform" novalidate><label class="sr" for="thIn">Write a reply</label><textarea id="thIn" rows="1" maxlength="500" placeholder="Write a reply…" enterkeyhint="send"></textarea><button class="btn red" type="submit">Send</button></form>`:''}`);
   renderThread();
@@ -1968,7 +1974,26 @@ function repliesHtml(pid){const rs=repliesFor(pid);if(!rs.length&&!canReply())re
     :canReply()?`<button class="freplybtn" data-repbox="${id}">${rs.length?'Reply…':'Be the first to reply…'}</button>`:'';
   return `<div class="freplies">${rs.length>2?`<button class="linkbtn fmorer" data-repmore="${id}">${open?'Show fewer':`View all ${rs.length} replies`}</button>`:''}${shown.map((r,k)=>replyLine(r,open||S.repBox===pid,replyTint(pid,off+k))).join('')}${box}</div>`}
 const postGone=id=>!(D().posts||[]).some(p=>p.id===id);
+// Rudolph's current holder can post anonymous hints as "🦌 Rudolph": their family logged the newest steal
+// (nothing logged since) and time hasn't been called. The server checks the same thing and posts it.
+function canHint(){if(S.demo||gameOver())return false;const h=myHome();if(!h)return false;const vs=curSeason();
+  const evs=D().events.filter(e=>evSeason(e)===vs&&!e.cfgStart).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  const last=evs[evs.length-1];return !!last&&last.kind==='steal'&&last.to===h.id&&last.byHome===h.id}
+const HINT_URL='https://us-central1-reindeer-games-6ffcc.cloudfunctions.net/rudolphHint';
+function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymous hint')}
+  <form class="stack" id="hintForm" novalidate><p class="small" style="margin:0">Your hint shows up in the feed from <b>Rudolph</b>, with no family name. Only the organizer can see who posted it.</p>
+    <label class="sr" for="hintText">Hint</label><textarea id="hintText" rows="4" maxlength="500" placeholder="I can hear the ocean from here… 🌊"></textarea>
+    <p class="small muted" style="margin:0">Keep it a hint, not an address! You can post up to 5 while you have him. Text only, since photos could give your house away.</p>
+    <button class="btn primary" type="submit" id="hintSend">Post as Rudolph</button></form>`);
+  setTimeout(()=>sh.querySelector('#hintText').focus(),60);
+  sh.querySelector('#hintForm').addEventListener('submit',async e=>{e.preventDefault();const text=sh.querySelector('#hintText').value.trim(),btn=sh.querySelector('#hintSend');
+    if(!text){toast('Write a hint first.');return}btn.disabled=true;btn.textContent='Posting…';
+    try{const tok=await fbAuth.currentUser.getIdToken();const r=await fetch(HINT_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text})});
+      const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t go through. Try again in a moment.');
+      closeSheet();toast('Hint posted as Rudolph 🦌');scrollTo({top:0,behavior:'smooth'})}
+    catch(err){toast(err&&err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t reach the server. Try again in a moment.');btn.disabled=false;btn.textContent='Post as Rudolph'}})}
 function rFeed(C){
+  $('#hintCard').innerHTML=canHint()?`<button type="button" class="hintcard" data-hint><span class="e">🦌</span><span><b>You have Rudolph!</b><small>Drop an anonymous hint as Rudolph. Nobody will know it’s you.</small></span><u>Post a hint</u></button>`:'';
   const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae)){S.feedStale=true;return}
   S.feedStale=false;
   const vs=viewSeason(),canPost=!S.demo&&canWrite()&&(!isPast()||isOrg());
@@ -2007,7 +2032,7 @@ function rFeed(C){
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by)).sort(byAdded);const mine=p.by===S.me;
-    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
+    return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}${p.rudolph?' rudolph':''}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${p.rudolph?`<span class="fwho-n"><span class="rudav" aria-hidden="true">🦌</span><b>Rudolph<span class="hinttag">Hint</span></b></span>`:h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
   const finale=finaleHtml(C);
   $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
@@ -2809,8 +2834,10 @@ document.addEventListener('click',async e=>{
     await W(()=>col('replies').doc(el.dataset.rdel).delete(),'Reply deleted');return}
   if(el=t.closest('[data-reactpick]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;openReactPicker(el.dataset.reactpick);return}
   if(el=t.closest('[data-postmenu]')){const p=(D().posts||[]).find(x=>x.id===el.dataset.postmenu);if(!p)return;const h=homeById(p.byHome),mine=p.by===S.me;
-    const sh=openSheet(`${shTop(h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}
+    const sh=openSheet(`${shTop(p.rudolph?'🦌 Rudolph':h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${p.rudolph&&isOrg()?`<p class="small muted" id="hintWho" style="margin:0">Only you can see who posted this…</p>`:''}
       ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${isOrg()?`<button id="pPin">${p.pinned?'Unpin from the top':'📌 Pin to top'}</button>`:''}${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}</div>`:''}`);
+    if(p.rudolph&&isOrg()&&S.db)S.db.doc('hintAuthors/'+p.id).get().then(d=>{const w=sh.querySelector('#hintWho');if(!w)return;const a=d.exists?d.data():null;
+      w.textContent=a?`Only you can see this: posted by ${fam(a.home)}.`:'Couldn’t find who posted this.'}).catch(()=>{const w=sh.querySelector('#hintWho');if(w)w.textContent='Couldn’t load who posted this.'});
     const pp=sh.querySelector('#pPin');if(pp)pp.addEventListener('click',async()=>{if(await W(()=>col('posts').doc(p.id).update(p.pinned?{pinned:false}:{pinned:true,pinnedAt:Date.now()}),p.pinned?'Unpinned':'Pinned to the top'))closeSheet()});
     const d=sh.querySelector('#pDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
       if(await W(async()=>{await delRepliesOf(p.id);for(const m of D().media.filter(x=>x.postId===p.id))await delMedia(m);await col('posts').doc(p.id).delete()},'Post deleted'))closeSheet()});
@@ -2871,6 +2898,7 @@ document.addEventListener('click',async e=>{
     if(isOrg()&&!S.demo){openEventForm(null,{kind:'steal',from,to,at});return}
     location.hash='#log';setTimeout(()=>{rLog();$('#unsure').checked=false;$('#other').value=from;$('#when').value=localInput(new Date(at));$('#whenWrap').hidden=false;$('#whenLink').hidden=true;rLog()},30);return}
   if(t.closest('#dashAll')){openDash();return}
+  if(t.closest('[data-hint]')){openHint();return}
   if(el=t.closest('[data-media]')){const g=el.closest('#gallery')?S.galIds:el.closest('.gallery')?[...el.closest('.gallery').querySelectorAll('[data-media]')].map(b=>b.dataset.media):null;openMedia(el.dataset.media,g);return}
   if(el=t.closest('[data-ev]')){const bt=t.closest('button');if(bt&&bt!==el)return;openEvent(el.dataset.ev);return}
   if(el=t.closest('#homeList [data-home]')){if(t.closest('button'))return;selHome=selHome===el.dataset.home?null:el.dataset.home;renderNow();if(selHome){const h=homeById(selHome),q=hpos(h);if(q)trailMap.focus(q.x,q.y,trailMap.W/2.5);$('#trailMap').scrollIntoView({behavior:'smooth',block:'center'})}return}

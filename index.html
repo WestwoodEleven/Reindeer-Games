@@ -889,7 +889,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="trh"><span>📊 Steals leaderboard</span><span></span></div>
     <div class="sb" id="scoreboard"></div>
     <div id="sbMore"></div>
-    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Forgot to log a steal? You still get it once someone logs taking him from you. Steal-backs are logged but earn no point.</p>
+    <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Forgot to log a steal? You still get it once someone logs taking him from you. Steal-backs, steals within 2 hours of your last point, and a second steal from the same family on the same day are logged but earn no point.</p>
   </section>
 
   <!-- LOG -->
@@ -1455,16 +1455,30 @@ function rBoard(C){
 // Steals per family. An unlogged move counts too: if a steal is logged from a house that wasn't the
 // last known holder, that house must have stolen him without logging it, so they get one steal for it
 // (and the family he left gets one "robbed"). Only counted once it's no longer sealed (C.items uses C.vis).
-// No steal-backs: taking Rudolph right back from the family that just took him from you is logged, but earns no
-// point. Only checked between two logged steals in a row (an unlogged move in between means we can't be sure).
-function stealBacks(C){if(C._backs)return C._backs;const b=new Set();let prev=null;
-  C.items.forEach(it=>{if(!it.gap&&it.ev.kind==='steal'&&prev&&!prev.gap&&prev.ev.kind==='steal'&&prev.ev.from&&prev.ev.to
-    &&it.ev.from===prev.ev.to&&it.ev.to===prev.ev.from)b.add(it.ev.id);prev=it});
-  return C._backs=b}
-function tally(C){const took={},lost={},backs=stealBacks(C);const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
-  C.items.forEach(it=>{if(it.gap){up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){if(!backs.has(it.ev.id))up(took,it.ev.to);up(lost,it.ev.from)}});
+// Point rules. Every steal is logged and shown, but these earn no point (labeled in the steal log and feed):
+//  • Steal-back: taking Rudolph right back from the family that just took him from you. Only checked between two
+//    logged steals in a row (an unlogged move in between means we can't be sure).
+//  • Too soon: within 2 hours of that family's last point.
+//  • Same family again: each family scores off any one family once per day (Pacific time).
+// An unlogged move (inferred) follows the same rules, using the latest time it could have happened, so it only
+// loses its point when it surely broke a rule. Applies to past steals too, since points are worked out from the log.
+const COOLDOWN=2*36e5;
+const NOPT={back:'Steal-back',cool:'Too soon',pair:'Already scored off them today'};
+function pointRules(C){if(C._pr)return C._pr;const no=new Map(),last={},pairs=new Set();let prev=null;
+  C.items.forEach(it=>{const ev=it.gap?null:it.ev;
+    if(ev&&ev.kind!=='steal'){prev=it;return}
+    const to=it.gap?it.to:ev.to,from=it.gap?it.from:ev.from,t=Date.parse(it.gap?it.before:ev.at);let why=null;
+    if(!to){prev=it;return}
+    if(ev&&prev&&!prev.gap&&prev.ev.kind==='steal'&&prev.ev.from&&prev.ev.to&&ev.from===prev.ev.to&&ev.to===prev.ev.from)why='back';
+    else if(last[to]!=null&&t-last[to]<COOLDOWN)why='cool';
+    else if(from&&pairs.has(to+'|'+from+'|'+ptDay(t)))why='pair';
+    if(why)no.set(it.gap?it:ev.id,why);else{last[to]=t;if(from)pairs.add(to+'|'+from+'|'+ptDay(t))}
+    prev=it});
+  return C._pr=no}
+function tally(C){const took={},lost={},no=pointRules(C);const up=(o,k)=>{if(k)o[k]=(o[k]||0)+1};
+  C.items.forEach(it=>{if(it.gap){if(!no.has(it))up(took,it.to);up(lost,it.from)}else if(it.ev.kind==='steal'){if(!no.has(it.ev.id))up(took,it.ev.to);up(lost,it.ev.from)}});
   return {took,lost}}
-const backTag=(C,e)=>C&&C.items&&stealBacks(C).has(e.id)?' <span class="sbtag">Steal-back · no point</span>':'';
+const backTag=(C,e)=>{if(!C||!C.items)return '';const w=pointRules(C).get(e.id);return w?` <span class="sbtag" title="${w==='cool'?'Within 2 hours of their last point':w==='pair'?'Each family can score off the same family once a day':'Taken right back from the family that just took him'}">${NOPT[w]} · no point</span>`:''};
 function wins(C){
   const {took}=tally(C);
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;

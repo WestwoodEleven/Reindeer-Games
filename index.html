@@ -2012,6 +2012,17 @@ async function hintPhoto(f){let src;try{src=await createImageBitmap(f,{imageOrie
     c.getContext('2d').drawImage(src,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',max>500?.82:.72));
     return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result).split(',')[1]);fr.onerror=rej;fr.readAsDataURL(b)})};
   return {data:await out(1600),thumb:await out(480)}}
+// The organizer can post as Rudolph any time (optionally as an announcement); same server path as hints.
+async function postAsRudolph(text,files,btn,announce){const fs=files.filter(f=>/^image\//.test(f.type)||/\.(heic|heif|jpe?g|png|webp)$/i.test(f.name)).slice(0,4);
+  if(!text&&!fs.length){toast('Write something or add a photo first.');return false}
+  if(files.length>fs.length)toast('Videos can’t be posted as Rudolph. Posting the photos only.');
+  const lbl=btn.textContent;btn.disabled=true;btn.textContent=fs.length?'Preparing photos…':'Posting…';
+  try{const photos=[];for(const f of fs)photos.push(await hintPhoto(f));btn.textContent='Posting…';
+    const tok=await fbAuth.currentUser.getIdToken();const r=await fetch(HINT_URL,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({text,photos,announce})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'That didn’t go through. Try again in a moment.');
+    toast(announce?'Posted as Rudolph and pinned 📣':'Posted as Rudolph 🦌');return true}
+  catch(err){toast(err&&err.message&&!/fetch|network/i.test(err.message)?err.message:'Couldn’t reach the server. Try again in a moment.');return false}
+  finally{btn.disabled=false;btn.textContent=lbl}}
 const HINT_URL='https://us-central1-reindeer-games-6ffcc.cloudfunctions.net/rudolphHint';
 function openHint(){const sh=openSheet(`${shTop('🦌 Post as Rudolph','Anonymous hint')}
   <form class="stack" id="hintForm" novalidate><p class="small" style="margin:0">Your hint shows up in the feed from <b>Rudolph</b>, with no family name.</p>
@@ -2877,7 +2888,7 @@ document.addEventListener('click',async e=>{
     const sh=openSheet(`${shTop(p.rudolph?'🦌 Rudolph':h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${p.rudolph&&isOrg()?`<p class="small muted" id="hintWho" style="margin:0">Only you can see who posted this…</p>`:''}
       ${!S.demo&&(mine||isOrg()||canWrite())?`<div class="menu">${isOrg()?`<button id="pPin">${p.pinned?'Unpin from the top':'📌 Pin to top'}</button>`:''}${mine||isOrg()?`<button class="danger" id="pDel">Delete post</button>`:''}</div>`:''}`);
     if(p.rudolph&&isOrg()&&S.db)S.db.doc('hintAuthors/'+p.id).get().then(d=>{const w=sh.querySelector('#hintWho');if(!w)return;const a=d.exists?d.data():null;
-      w.textContent=a?`Only you can see this: posted by ${fam(a.home)}.`:'Couldn’t find who posted this.'}).catch(()=>{const w=sh.querySelector('#hintWho');if(w)w.textContent='Couldn’t load who posted this.'});
+      w.textContent=a?(a.organizer?'Only you can see this: you posted this as organizer.':`Only you can see this: posted by ${fam(a.home)}.`):'Couldn’t find who posted this.'}).catch(()=>{const w=sh.querySelector('#hintWho');if(w)w.textContent='Couldn’t load who posted this.'});
     const pp=sh.querySelector('#pPin');if(pp)pp.addEventListener('click',async()=>{if(await W(()=>col('posts').doc(p.id).update(p.pinned?{pinned:false}:{pinned:true,pinnedAt:Date.now()}),p.pinned?'Unpinned':'Pinned to the top'))closeSheet()});
     const d=sh.querySelector('#pDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
       if(await W(async()=>{await delRepliesOf(p.id);for(const m of D().media.filter(x=>x.postId===p.id))await delMedia(m);await col('posts').doc(p.id).delete()},'Post deleted'))closeSheet()});
@@ -2960,12 +2971,14 @@ function openQuickPost(photo){if(S.demo){toast('The example game doesn’t save 
     <form class="stack" id="qpForm" novalidate><label class="sr" for="qpText">Message</label><textarea id="qpText" rows="4" maxlength="1000" placeholder="Say something to the neighborhood…"></textarea>
       <ul class="files" id="qpFiles"></ul>
       <button type="button" class="linkbtn" id="qpPoll" style="text-align:left;width:fit-content">📊 Make a poll</button>
+      ${isOrg()?`<label class="annc"><input type="checkbox" id="qpRud"><span><b>🦌 Post as Rudolph</b><small>Shows as Rudolph, with no family name. Photos only, no videos. Only you see this option.</small></span></label>`:''}
       ${isOrg()?`<label class="annc"><input type="checkbox" id="qpAnn"><span><b>📣 Announcement</b><small>Pin it to the top of the feed and send an alert to everyone. Only you see this option.</small></span></label>`:''}
       <div class="row" style="justify-content:space-between">${S.assets?`<label class="btn primary sm cpphoto"><input type="file" id="qpPhoto" accept="image/*,video/*" multiple hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Add photo or video</label>`:'<span></span>'}<button class="btn red sm" type="submit" id="qpSend">Post</button></div></form>`);
   const ph=sh.querySelector('#qpPhoto');if(ph)ph.addEventListener('change',()=>{sh.querySelector('#qpFiles').innerHTML=[...ph.files].map(f=>`<li><span>${esc(f.name)}</span><span class="mono">${(f.size/1048576).toFixed(1)} MB</span></li>`).join('')});
   sh.querySelector('#qpPoll').addEventListener('click',()=>openPollMaker());
   if(photo&&ph)ph.click();else setTimeout(()=>sh.querySelector('#qpText').focus(),60);
   sh.querySelector('#qpForm').addEventListener('submit',async e=>{e.preventDefault();
+    if(sh.querySelector('#qpRud')?.checked){if(await postAsRudolph(sh.querySelector('#qpText').value.trim(),ph?[...ph.files]:[],sh.querySelector('#qpSend'),!!sh.querySelector('#qpAnn')?.checked)){closeSheet();scrollTo({top:0,behavior:'smooth'})}return}
     if(await sendPost(sh.querySelector('#qpText').value.trim(),ph?[...ph.files]:[],sh.querySelector('#qpSend'),sh.querySelector('#qpFiles'),!!sh.querySelector('#qpAnn')?.checked)){closeSheet();scrollTo({top:0,behavior:'smooth'})}})}
 // Show the floating bar only on Home, once the top composer has scrolled out of view.
 // The "Say something" bar stays fixed at the bottom of Home, just above the raised Log a steal button.

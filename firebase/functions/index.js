@@ -415,24 +415,32 @@ exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3, memory: '
   if (req.method !== 'POST') return fail(405, 'Use POST.');
   const m = String(req.get('Authorization') || '').match(/^Bearer (.+)$/);
   if (!m) return fail(401, 'Sign in first.');
-  let uid;
-  try { uid = (await getAuth().verifyIdToken(m[1])).uid; } catch (e) { return fail(401, 'Please sign in again.'); }
+  let uid, tok;
+  try { tok = await getAuth().verifyIdToken(m[1]); uid = tok.uid; } catch (e) { return fail(401, 'Please sign in again.'); }
+  // The organizer can post as Rudolph any time (announcements too), without being the holder.
+  const ids = [tok.email && tok.email_verified ? String(tok.email).toLowerCase() : null, tok.phone_number || null].filter(Boolean);
+  let isOrg = false;
+  for (const id of ids) if ((await db.doc('organizers/' + id).get()).exists) isOrg = true;
+  const announce = isOrg && !!(req.body && req.body.announce);
   const text = String((req.body && req.body.text) || '').trim().replace(/\s+\n/g, '\n').slice(0, 500);
   const photos = Array.isArray(req.body && req.body.photos) ? req.body.photos.slice(0, HINT_PHOTOS) : [];
   if (!text && !photos.length) return fail(400, 'Write a hint or add a photo first.');
   const mem = await db.doc('members/' + uid).get();
-  const home = mem.exists && mem.data().homeId;
-  if (!home) return fail(403, 'Only families in the game can post hints.');
+  const home = (mem.exists && mem.data().homeId) || null;
+  if (!home && !isOrg) return fail(403, 'Only families in the game can post hints.');
   const cfg = await gameConfig();
   if (!cfg) return fail(400, 'The game isn’t set up yet.');
+  let last = null;
+  if (!isOrg) {
   if (cfg.endAt && Date.now() >= cfg.endAt) return fail(403, 'Time has been called. No more hints!');
   const evs = (await db.collection('steals').where('season', '==', cfg.season).get()).docs
     .map(d => ({ id: d.id, ...d.data() })).filter(e => e.at).sort((a, b) => String(a.at).localeCompare(String(b.at)));
-  const last = evs[evs.length - 1];
+  last = evs[evs.length - 1];
   if (!last || last.kind !== 'steal' || last.to !== home || last.byHome !== home)
     return fail(403, 'Only the family that logged taking Rudolph, with no steal logged since, can post hints as Rudolph.');
   const mine = await db.collection('hintAuthors').where('stealId', '==', last.id).get();
   if (mine.size >= HINTS_PER_HOLD) return fail(429, `That’s ${HINTS_PER_HOLD} hints already. Let them hunt!`);
+  }
   const ref = db.collection('posts').doc(), now = new Date();
   // Photos go up first, credited to Rudolph, so nothing in them points back at the family.
   const saved = [];
@@ -448,10 +456,11 @@ exports.rudolphHint = onRequest({ cors: HINT_ORIGINS, maxInstances: 3, memory: '
     return fail(400, 'One of the photos couldn’t be used. Try a different one.');
   }
   const batch = db.batch();
-  batch.set(ref, { season: cfg.season, by: 'rudolph', byHome: null, rudolph: true, text, at: now.toISOString(), createdAt: now.getTime(), reactions: {} });
+  batch.set(ref, { season: cfg.season, by: 'rudolph', byHome: null, rudolph: true, text, at: now.toISOString(), createdAt: now.getTime(), reactions: {},
+    ...(announce ? { announce: true, pinned: true, pinnedAt: now.getTime() } : {}) });
   saved.forEach((s, i) => batch.set(db.collection('media').doc(), { postId: ref.id, stealId: null, season: cfg.season, assetId: s.assetId,
     ...(s.thumbId ? { thumbId: s.thumbId } : {}), type: 'image', by: 'rudolph', byHome: null, rudolph: true, at: new Date(now.getTime() + i).toISOString() }));
-  batch.set(db.doc('hintAuthors/' + ref.id), { uid, home, stealId: last.id, at: now.toISOString() });
+  batch.set(db.doc('hintAuthors/' + ref.id), { uid, home, stealId: last ? last.id : 'organizer', ...(isOrg ? { organizer: true } : {}), at: now.toISOString() });
   await batch.commit();
   console.log('rudolphHint', ref.id);
   res.json({ ok: true, id: ref.id });

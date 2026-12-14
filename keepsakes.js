@@ -42,10 +42,13 @@ function season() {
   // Same counting as the leaderboard: an unlogged move counts as a steal for the house he turned up at.
   const T = tally(C), took = new Map(Object.entries(T.took)), lost = new Map(Object.entries(T.lost));
   const rank = [...took].sort((a, b) => b[1] - a[1]);
-  // The four big trophies, same as the Trophy Room (fin = Grand Prize).
+  // The two big trophies, same as the Trophy Room (fin = Grand Prize).
   const W = wins(C), top = W.top, winners = W.most, fin = W.final, finalSet = W.finalSet, treat = W.treat, creator = W.creator;
   const media = galleryList(C).slice().reverse(); // oldest first
-  const sup = ((supCompute(C) || {}).out) || [], hm = hmOn();
+  // Honorable mentions: Tastiest Treats and Content Creator (picked winners) first, then the fun ones if switched on.
+  const picks = [[treat, '🍪', 'Tastiest Treats'], [creator, '🎬', 'Content Creator']].filter(([t]) => t && t.id)
+    .map(([t, em, title]) => ({ em, title, ids: [t.id], val: HOWTXT[t.how] || '', pick: true }));
+  const sup = [...picks, ...(((supCompute(C) || {}).out) || [])], hm = sup.length > 0;
   const times = C.vis.map(e => +new Date(e.at)).filter(Boolean);
   const gs = gameStart() || (times.length ? Math.min(...times) : Date.now());
   const ge = gameEnd() || (times.length ? Math.max(...times) : Date.now());
@@ -66,15 +69,12 @@ function champsTxt(S_) {
   if (w.length === 2) return `${famN(w[0])} & ${theN(w[1])}`;
   return `A ${w.length}-way tie`;
 }
-// The four big trophies, in order: [emoji, LABEL, winner name, short line].
+// The two big trophies, in order: [emoji, LABEL, winner name, short line].
 const HOWTXT = { vote: 'By neighborhood vote', committee: 'Rudolph Committee pick' };
 function trophies(S_) {
-  const v = (t, desc) => t.id ? [famN(t.id), HOWTXT[t.how] || desc] : ['TBD', 'To be announced'];
   return [
     ['🏁', 'GRAND PRIZE', S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced'],
     ['🏆', 'MOST STEALS', champsTxt(S_) || 'Nobody', S_.top ? `${plural(S_.top, 'steal')}${S_.winners.length > 1 ? ' each' : ''}` : 'No steals were logged'],
-    ['🍪', 'TASTIEST TREATS', ...v(S_.treat, 'Best desserts for a Rudolph thief')],
-    ['🎬', 'CONTENT CREATOR', ...v(S_.creator, 'Best photo or video')],
   ];
 }
 // Places after the winners, e.g. "2. The Pruitts" and "3. Seven families tied".
@@ -305,11 +305,17 @@ async function poster() {
   box(ctx, 108, cy, cw, chh, 40, GRN, INK, 10, 12);
   text(ctx, `🏆 ${S_.vs} WINNERS`, 160, cy + 84, F.m(44), 'rgba(255,255,255,.92)');
   trophies(S_).forEach(([em, lab, name, sub], i) => {
-    const y = cy + 120 + i * 128;
-    if (i) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(160, y - 6, cw - 104, 3); }
-    fitText(ctx, `${em} ${lab} · ${sub}`, 160, y + 38, cw - 104, 30, s => F.m(s), '#CFE7D6');
-    fitText(ctx, name.toUpperCase(), 160, y + 106, cw - 104, 62, F.d, '#fff');
+    const y = cy + 124 + i * 190;
+    if (i) { ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(160, y - 14, cw - 104, 3); }
+    fitText(ctx, `${em} ${lab} · ${sub}`, 160, y + 40, cw - 104, 34, s => F.m(s), '#CFE7D6');
+    fitText(ctx, name.toUpperCase(), 160, y + 128, cw - 104, 84, F.d, '#fff');
   });
+  const pk = S_.sup.filter(x => x.pick);
+  if (pk.length) {
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.fillRect(160, cy + 494, cw - 104, 3);
+    text(ctx, 'HONORABLE MENTIONS', 160, cy + 540, F.m(28), '#CFE7D6');
+    fitText(ctx, pk.map(x => `${x.em} ${x.title}: ${famN(x.ids[0])}`).join('  ·  '), 160, cy + 594, cw - 104, 40, s => F.b(s, 700), '#fff');
+  }
   // four highlight photos (or the numbers, when there aren't enough)
   const gx = 1300, gw = 992, cell = { w: (gw - 20) / 2, h: (chh - 20) / 2 };
   const shots = await loadSome(bestMedia(S_), 4);
@@ -350,7 +356,7 @@ function cardStats(S_, id) {
     n, nums, fromFams, byFams, robbed: robbed.length, best, place, tied,
     most: S_.top > 0 && S_.winners.includes(id), final: !!S_.fin && S_.fin === id,
     treat: S_.treat.id === id, creator: S_.creator.id === id,
-    get champ() { return this.most || this.final || this.treat || this.creator; },
+    get champ() { return this.most || this.final; },
     started: S_.start?.to === id, finished: S_.fin === id,
     sup: S_.sup.find(x => (x.ids || []).includes(id)) || null,
     shared: S_.media.filter(m => m.byHome === id).length,
@@ -370,12 +376,11 @@ async function seasonCard(id) {
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); dots(ctx, W, H, 44, 2.6, 'rgba(255,255,255,.07)');
   await logo(ctx, 64, 64, 76);
   text(ctx, `YOUR ${S_.vs} REINDEER GAMES`, 164, 114, F.m(30), 'rgba(255,255,255,.95)');
-  const won = [st.final && ['🏁', 'Grand Prize'], st.most && ['🏆', 'Most steals'], st.treat && ['🍪', 'Tastiest Treats'], st.creator && ['🎬', 'Content Creator']].filter(Boolean);
-  const kick = won.length > 1 ? `${won.map(w => w[0]).join('')} ${S_.vs} ${['', '', 'double', 'triple', 'quadruple'][won.length]} winner!` : won.length ? `${won[0][0]} ${S_.vs} winner: ${won[0][1]}` : 'Your season, by the numbers';
+  const won = [st.final && ['🏁', 'Grand Prize'], st.most && ['🏆', 'Most steals']].filter(Boolean);
+  const kick = won.length > 1 ? `${won.map(w => w[0]).join('')} ${S_.vs} ${'double'} winner!` : won.length ? `${won[0][0]} ${S_.vs} winner: ${won[0][1]}` : 'Your season, by the numbers';
   text(ctx, kick, 64, 238, F.b(40, 700), 'rgba(255,255,255,.92)');
   fitText(ctx, famN(id).toUpperCase(), 64, 372, W - 128, 124, F.d, '#fff');
   const pill = st.final ? 'Rudolph was at your house when time was called' : st.most ? (S_.winners.length > 1 ? `Tied for the most steals (${S_.winners.length}-way tie)` : 'Most steals in Emerald Bay')
-    : st.treat ? 'The tastiest treats in Emerald Bay 🍪' : st.creator ? 'The best photo or video of the season 🎬'
     : st.started ? '★ Rudolph started at your house' : st.finished ? '🦌 Rudolph finished at your house' : '';
   let y0 = 440;
   if (pill) { ctx.font = F.b(34, 700); const pw = Math.min(W - 128, ctx.measureText(pill).width + 56); box(ctx, 64, 410, pw, 70, 35, CREAM); fitText(ctx, pill, 92, 457, pw - 56, 34, s => F.b(s, 700), INK); y0 = 520; }
@@ -431,12 +436,12 @@ function bookSeason(ctx, S_) {
   box(ctx, M, 470, PG - 2 * M, 400, 50, GRN, INK, 10, 12);
   const half = (PG - 2 * M) / 2;
   trophies(S_).forEach(([em, lab, name, sub], i) => {
-    const cx = M + half * (i % 2) + half / 2, y = 470 + (i > 1 ? 200 : 0);
+    const cx = M + half * (i % 2) + half / 2, y = 570;
     text(ctx, `${em} ${lab}`, cx, y + 62, F.m(36), 'rgba(255,255,255,.92)', 'center');
     fitText(ctx, name.toUpperCase(), cx, y + 132, half - 100, 64, F.d, '#fff', 'center');
     fitText(ctx, sub, cx, y + 178, half - 100, 34, s => F.b(s, 700), '#fff', 'center');
   });
-  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(PG / 2 - 2, 500, 4, 340); ctx.fillRect(M + 60, 668, PG - 2 * M - 120, 4);
+  ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(PG / 2 - 2, 510, 4, 320);
   // standings (left) and superlatives (right)
   text(ctx, 'STANDINGS', M, 1020, F.d(70), INK);
   let y = 1120; let place = 1; let col = 0;

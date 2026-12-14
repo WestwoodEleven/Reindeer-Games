@@ -409,6 +409,7 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .supc{border:2px solid var(--edge);border-radius:14px;box-shadow:2px 2px 0 var(--edge);padding:20px 11px 11px;display:flex;flex-direction:column;gap:3px;min-width:0}
 .supc.tr{background:var(--post-r)}.supc.tg{background:var(--post-g)}.supc.tg::before{background-color:var(--stripe-g)}
 .supc.me{box-shadow:2px 2px 0 var(--edge),inset 0 0 0 3px #F2C14E}
+.supc .linkbtn.bwgo{background:none;border:0;padding:4px 0 0;text-align:left;font:700 .74rem var(--f-body);color:var(--ink);text-decoration:underline;cursor:pointer}
 .supt{font:600 .64rem/1.35 var(--f-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
 .supem{font-size:.95rem;letter-spacing:0;vertical-align:-1px}
 .supc b{font-size:.98rem;line-height:1.2;overflow-wrap:anywhere}
@@ -1037,7 +1038,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
         <p class="small muted" id="crNote" style="margin:0"></p>
         <p class="small muted" style="margin:6px 0 0">Tip: to let everyone vote, make a poll in the feed, then pick the winner here.</p>
-        <label style="display:flex;flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show honorable mentions</b><br><span class="small muted">Fun extras like First Steal and Longest Streak. Hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
+        <label style="display:flex;flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show the fun honorable mentions</b><br><span class="small muted">Extras like First Steal and Longest Streak. Tastiest Treats and Content Creator always show. The rest stay hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
       </div>
       <div class="card stack" id="keepCard">
         <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
@@ -1523,14 +1524,9 @@ function bigWinsHtml(C,inFinale){
   const fin=W.finalSet;
   const fc=fin?`<b>${esc(shortFam(W.final))}</b><i>Had Rudolph when time was called</i>`
     :isPast()?`<b>Not entered</b><i>No Grand Prize winner was recorded</i>`:`<b>TBD</b><i>Whoever has Rudolph when time is called</i>`;
-  const vt=(k,em,label,desc)=>{const t=W[k],won=!!t.id,how=t.how&&HOW[t.how];
-    const body=won?`<b>${esc(shortFam(t.id))}</b><i>${desc}</i>${how?`<span class="bwhow">${how}</span>`:''}${t.media&&D().media.some(m=>m.id===t.media)?`<button type="button" class="bwgo linkbtn" data-media="${esc(t.media)}">See the winning shot ›</button>`:''}`
-      :isPast()?`<b>Not entered</b><i>${desc}</i>`:`<b>TBD</b><i>${desc}</i>${how?`<span class="bwhow">Decided by ${t.how==='vote'?'neighborhood vote':'the Rudolph Committee'}</span>`:''}`;
-    return `<div class="bwc ${won?'gold':'tbd'}${won&&t.id===mine?' me':''}"><span class="e">${em}</span><small>${label}</small>${body}</div>`};
-  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The four big trophies'}</span><span></span></div>`}
+  return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
     <div class="bw"><div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>GRAND PRIZE</small>${fc}</div>
-    <button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button>
-    ${vt('treat','🍪','TASTIEST TREATS','Best desserts left for a Rudolph thief')}${vt('creator','🎬','CONTENT CREATOR','Best photo or video')}</div>`;
+    <button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button></div>`;
 }
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
@@ -1604,18 +1600,26 @@ function supComputeAll(C){
   return {steals,out,houses,miles,avg,names};
 }
 // Honorable mentions: one bar under the two big trophies; the cards open in a sheet.
+// Tastiest Treats and Content Creator: picked by vote or the Rudolph Committee, always listed first.
+const PICKS=[['treat','🍪','Tastiest Treats','Best desserts left for a Rudolph thief'],['creator','🎬','Content Creator','Best photo or video']];
+function pickCard(W,[k,em,title,desc],i,mine){const t=W[k]||{},won=!!t.id,me=won&&t.id===mine;
+  const v=won?(HOW[t.how]||''):isPast()?'Not entered':t.how?`Decided by ${t.how==='vote'?'neighborhood vote':'the Rudolph Committee'}`:'To be announced';
+  const shot=won&&t.media&&D().media.some(m=>m.id===t.media)?`<button type="button" class="bwgo linkbtn" data-media="${esc(t.media)}">See the winning shot ›</button>`:'';
+  return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${title} <span class="supem">${em}</span></span><b>${won?esc(shortFam(t.id)):'TBD'}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(v)}</span><small>${desc}</small>${shot}</div>`}
 function bonusCards(C){
-  const mine=myHome()?.id;const R=supCompute(C);if(!R)return '';const {out,names}=R;
-  return `<div class="supgrid">${out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has an honorable mention">Next best</span>':''}</div>`}).join('')}</div>`}
+  const mine=myHome()?.id,W=wins(C),R=supCompute(C);
+  const picked=PICKS.map((p,i)=>pickCard(W,p,i,mine)).join('');
+  const fun=R?R.out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||R.names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has an honorable mention">Next best</span>':''}</div>`}).join(''):'';
+  return `<div class="supgrid">${picked}${fun}</div>`}
 function rBonus(C){
-  if(!hmOn()){$('#bonusBar').innerHTML='';return}
-  const R=supCompute(C),mine=myHome()?.id;
-  if(!R){$('#bonusBar').innerHTML=`<button type="button" class="bonusbar" disabled><span class="ems">🎖️</span><b>Honorable mentions<small>They show up once a few steals are logged.</small></b></button>`;return}
-  const mineA=R.out.find(a=>a.ids.includes(mine)),n=R.out.length;
-  $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineA?' me':''}" data-bonus><span class="ems">${R.out.slice(0,4).map(a=>a.em).join('')}</span><b>${n} honorable mention${n===1?'':'s'}${mineA?`<small>You won ${esc(mineA.title)} ${mineA.em}</small>`:''}</b><u>See them</u></button>`}
-function openBonus(){const C=compute();
-  openSheet(`${shTop('🎖️ Honorable mentions',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">One per family. If a family already won one, it goes to the next best.</p>${bonusCards(C)||'<p class="muted">They show up once a few steals are logged.</p>'}
-    <p class="small muted" style="text-align:center;margin:14px 0 0">The newest steal joins the stats once he moves again. Distances are approximate.</p>`)}
+  const R=supCompute(C),mine=myHome()?.id,W=wins(C);
+  const mineP=PICKS.find(([k])=>W[k]&&W[k].id&&W[k].id===mine),mineA=R&&R.out.find(a=>a.ids.includes(mine));
+  const n=2+(R?R.out.length:0),ems=['🍪','🎬',...(R?R.out.slice(0,2).map(a=>a.em):[])].join('');
+  const sub=mineP?`You won ${mineP[2]} ${mineP[1]}`:mineA?`You won ${esc(mineA.title)} ${mineA.em}`:!hmOn()?'Tastiest Treats &amp; Content Creator · more after the game':'';
+  $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineP||mineA?' me':''}" data-bonus><span class="ems">${ems}</span><b>${n} honorable mentions${sub?`<small>${sub}</small>`:''}</b><u>See them</u></button>`}
+function openBonus(){const C=compute(),on=hmOn();
+  openSheet(`${shTop('🎖️ Honorable mentions',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">${on?'Tastiest Treats and Content Creator are picked by neighborhood vote or the Rudolph Committee. The rest are one per family: if a family already won one, it goes to the next best.':'Tastiest Treats and Content Creator are picked by neighborhood vote or the Rudolph Committee. More fun awards show up after the game.'}</p>${bonusCards(C)}
+    ${on?'<p class="small muted" style="text-align:center;margin:14px 0 0">The newest steal joins the stats once he moves again. Distances are approximate.</p>':''}`)}
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.
 function avatar(h,size=''){if(!h)return '';const nm=String(h.family||'').replace(/^The\s+/i,'');
@@ -1836,7 +1840,7 @@ function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
-  // The four big trophies, same as the Trophy Room.
+  // The two big trophies, same as the Trophy Room.
   const W=wins(C),total=C.vis.filter(e=>e.kind==='steal').length,fin=W.final;
   const key='rg-final-'+viewSeason();
   if(!S.finalMode){let seen=false;try{seen=!!localStorage.getItem(key);localStorage.setItem(key,'1')}catch{}S.finalMode=seen?'mini':'full'}

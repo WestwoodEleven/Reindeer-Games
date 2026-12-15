@@ -683,6 +683,9 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .dmeter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 4px}.dmeter i{background:var(--accent)}.dmeter i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}
 .dattn{background:rgba(242,193,78,.14);border:2px solid #F2C14E;border-radius:12px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
 .sbtag{display:inline-block;font:800 .74rem/1.3 var(--f-body);letter-spacing:.02em;color:#2B1A12;background:#F2C14E;border:1.5px solid #2B1A12;border-radius:999px;padding:2px 9px;margin-left:4px;vertical-align:3px;white-space:nowrap;text-shadow:none}
+.brA{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:11px 14px;margin-bottom:12px}
+.brA .e{font-size:28px;flex:none}.brA .tx{flex:1;min-width:0}.brA b{display:block;font:400 1.08rem/1.15 var(--f-display);color:#F2C14E}.brA small{display:block;font-size:.8rem;font-weight:700;opacity:.92;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brA u{flex:none;font-weight:800;font-size:.88rem;color:#fff}
+.brprev{font-size:.78rem;font-weight:800;background:#F2C14E;color:#2B1A12;border-radius:999px;padding:3px 10px;display:inline-block;margin-bottom:6px}
 .br{background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
 .br .t{font:400 1.3rem/1.1 var(--f-display);color:#F2C14E}.br .w{font-size:.88rem;font-weight:600;opacity:.92}.br .prev{font-size:.78rem;font-weight:800;background:#F2C14E;color:#2B1A12;border-radius:999px;padding:3px 10px;align-self:flex-start}
 .br .n{display:flex;gap:8px}.br .n div{flex:1;background:rgba(0,0,0,.25);border-radius:12px;padding:8px 10px}.br .n b{display:block;font:400 1.5rem/1 var(--f-display)}.br .n span{font-size:.74rem;opacity:.85;font-weight:700}
@@ -1565,10 +1568,9 @@ let brShown=null;
 function rBrunch(){const st=brState(),org=isOrg();brShown=st;const el=$('#brunchCard');if(!el)return;
   if(!(st==='open'||(org&&st==='soon'))){el.innerHTML='';return}
   const b=brCfg(),L=brList(),me=brMine();
-  el.innerHTML=`<div class="br">${st==='soon'?`<span class="prev">Only you can see this · goes up ${esc(brWhen(b.showAt))}</span>`:''}<div class="t">🥞 Potluck brunch</div><div class="w">${esc(brWhen(b.at))}, right after time is called. Bring something to share!</div>
-    <div class="n"><div><b>${L.length}</b><span>${L.length===1?'family':'families'}</span></div><div><b>${brPeople(L)}</b><span>people coming</span></div></div>
-    ${me?`<div class="me">✅ You’re in: <b>${me.n} ${+me.n===1?'person':'people'}</b>${me.bring?`, bringing <b>${esc(me.bring)}</b>`:''}</div><button class="btn" type="button" data-brunch>Edit or see the sign-up sheet</button>`
-      :`<button class="btn primary" type="button" data-brunch>Open the sign-up sheet</button>`}</div>`}
+  const o={timeZone:'America/Los_Angeles'},d=new Date(b.at),short=`${d.toLocaleDateString('en-US',{...o,weekday:'short'})} ${d.toLocaleTimeString('en-US',{...o,hour:'numeric',minute:'2-digit'}).replace(':00','')}`;
+  const sub=me?`✅ You’re in · ${+me.n} ${+me.n===1?'person':'people'}${me.bring?` · ${esc(me.bring)}`:''}`:`${short} · ${L.length} ${L.length===1?'family':'families'} · ${brPeople(L)} ${brPeople(L)===1?'person':'people'}`;
+  el.innerHTML=`${st==='soon'?`<div class="brprev">Only you can see this · goes up ${esc(brWhen(b.showAt))}</div>`:''}<button type="button" class="brA" data-brunch><span class="e">🥞</span><span class="tx"><b>Potluck brunch</b><small>${sub}</small></span><u>${me?'Edit ›':'Sign up ›'}</u></button>`}
 // Show or hide the card on time without waiting for other changes.
 setInterval(()=>{try{if(S.ready&&brState()!==brShown)render()}catch(e){}},30e3);
 function openBrunch(refresh,editId){const b=brCfg(),L=brList(),org=isOrg(),h=myHome();

@@ -1054,11 +1054,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <label style="display:flex;flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show the fun honorable mentions</b><br><span class="small muted">Extras like First Steal and Longest Streak. Tastiest Treats and Content Creator always show. The rest stay hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
       </div>
       <div class="card stack" id="brCard">
-        <h3>🥞 Brunch sign-up sheet</h3>
-        <p class="small muted" style="margin:0">A card at the top of the feed where families RSVP and say what they’re bringing. Everyone gets one alert when it goes up. It disappears on its own a few hours after brunch.</p>
-        <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="brOn" style="width:22px;height:22px;flex:none"><span><b>Show the brunch sign-up sheet</b></span></label>
+        <h3>🏖️ Beach Potluck sign-up sheet</h3>
+        <p class="small muted" style="margin:0">A card at the top of the feed where families RSVP and say what they’re bringing. Everyone gets one alert when it goes up. It disappears on its own a few hours after the potluck.</p>
+        <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="brOn" style="width:22px;height:22px;flex:none"><span><b>Show the Beach Potluck sign-up sheet</b></span></label>
         <label class="field" style="margin:0"><span>Show starting (optional, Pacific time). Leave blank to show it right away.</span><input type="datetime-local" id="brShow"></label>
-        <label class="field" style="margin:0"><span>Brunch time</span><input type="datetime-local" id="brAt"></label>
+        <label class="field" style="margin:0"><span>Potluck time</span><input type="datetime-local" id="brAt"></label>
         <p class="small muted" id="brNote" style="margin:0"></p>
         <div><button class="btn sm" type="button" data-brunch>Open the sign-up sheet</button></div>
       </div>
@@ -1570,7 +1570,7 @@ function rBrunch(){const st=brState(),org=isOrg();brShown=st;const el=$('#brunch
   const b=brCfg(),L=brList(),me=brMine();
   const o={timeZone:'America/Los_Angeles'},d=new Date(b.at),short=`${d.toLocaleDateString('en-US',{...o,weekday:'short'})} ${d.toLocaleTimeString('en-US',{...o,hour:'numeric',minute:'2-digit'}).replace(':00','')}`;
   const sub=me?`✅ You’re in · ${+me.n} ${+me.n===1?'person':'people'}${me.bring?` · ${esc(me.bring)}`:''}`:`${short} · ${L.length} ${L.length===1?'family':'families'} · ${brPeople(L)} ${brPeople(L)===1?'person':'people'}`;
-  el.innerHTML=`${st==='soon'?`<div class="brprev">Only you can see this · goes up ${esc(brWhen(b.showAt))}</div>`:''}<button type="button" class="brA" data-brunch><span class="e">🥞</span><span class="tx"><b>Potluck brunch</b><small>${sub}</small></span><u>${me?'Edit ›':'Sign up ›'}</u></button>`}
+  el.innerHTML=`${st==='soon'?`<div class="brprev">Only you can see this · goes up ${esc(brWhen(b.showAt))}</div>`:''}<button type="button" class="brA" data-brunch><span class="e">🏖️</span><span class="tx"><b>Beach Potluck</b><small>${sub}</small></span><u>${me?'Edit ›':'Sign up ›'}</u></button>`}
 // Show or hide the card on time without waiting for other changes.
 setInterval(()=>{try{if(S.ready&&brState()!==brShown)render()}catch(e){}},30e3);
 function openBrunch(refresh,editId){const b=brCfg(),L=brList(),org=isOrg(),h=myHome();
@@ -1584,7 +1584,7 @@ function openBrunch(refresh,editId){const b=brCfg(),L=brList(),org=isOrg(),h=myH
     <button class="btn primary block" type="submit">Save</button>
     ${ed?`<p style="text-align:center;margin:10px 0 0"><button type="button" class="linkbtn" data-brdel="${esc(ed.id)}">${editId?'Remove this sign-up':'Can’t make it? Remove me'}</button></p>`:'<p class="small muted" style="text-align:center;margin:8px 0 0">You can change it anytime.</p>'}</form>`
     :`<p class="muted">Join the game to sign up.</p>`;
-  openSheet(`<div class="brsheet">${shTop(editId===''?'🥞 Add a neighbor':editId?'🥞 Edit a sign-up':'🥞 Brunch sign-up sheet',esc(brWhen(b.at)))}${form}${brListHtml(L,org)}</div>`)}
+  openSheet(`<div class="brsheet">${shTop(editId===''?'🏖️ Add a neighbor':editId?'🏖️ Edit a sign-up':'🏖️ Beach Potluck sign-up sheet',esc(brWhen(b.at)))}${form}${brListHtml(L,org)}</div>`)}
 function brListHtml(L,org){const mk=brKey();
   return `<div class="bl"><h5><span>Who’s coming</span><span>${L.length} ${L.length===1?'family':'families'} · ${brPeople(L)} ${brPeople(L)===1?'person':'people'}</span></h5>
     ${L.length?L.map(x=>`<div class="it${x.id===mk?' mine':''}"><b>${esc(x.name)}${x.id===mk?' <span class="you">You</span>':''}</b><em>${+x.n} ${+x.n===1?'person':'people'}</em><span>${x.bring?esc(x.bring):'<i>Not sure yet</i>'}</span>${org&&x.id!==mk?`<span class="orgx"><button type="button" class="linkbtn" data-bred="${esc(x.id)}">Edit</button><button type="button" class="linkbtn" data-brdel="${esc(x.id)}">Remove</button></span>`:''}</div>`).join('')
@@ -1600,17 +1600,17 @@ $('#sheet').addEventListener('submit',async e=>{if(e.target.id!=='brForm')return
   if(!name){toast('Add a name first');return}
   const id=e.target.dataset.id||`${y}_x${Date.now().toString(36)}`;const old=brList().find(x=>x.id===id);
   const doc={name:name.slice(0,60),n,bring:bring.slice(0,120),season:y,home:old?old.home||null:(id===brKey()&&h?h.id:null),by:old?old.by:S.me,at:old?old.at:new Date().toISOString()};
-  if(await W(()=>S.db.doc('brunch/'+id).set(doc),old?'Saved':'You’re on the sign-up sheet! 🥞'))openBrunch()});
+  if(await W(()=>S.db.doc('brunch/'+id).set(doc),old?'Saved':'You’re on the sign-up sheet! 🏖️'))openBrunch()});
 async function brSave(patch,msg){return W(()=>S.db.doc('config/game').set({seasons:{[curSeason()]:{brunch:patch}}},{merge:true}),msg)}
 $('#brOn').addEventListener('change',async e=>{const on=e.target.checked;
-  if(!await brSave(on?{on:true,onAt:Date.now()}:{on:false},on?'Brunch sign-up sheet is on':'Brunch sign-up sheet is hidden'))e.target.checked=!on;renderNow()});
+  if(!await brSave(on?{on:true,onAt:Date.now()}:{on:false},on?'Beach Potluck sign-up sheet is on':'Beach Potluck sign-up sheet is hidden'))e.target.checked=!on;renderNow()});
 $('#brShow').addEventListener('change',async e=>{const v=e.target.value?ptParse(e.target.value):null;await brSave({showAt:v},v?`It goes up ${brWhen(v)}`:'It shows right away when on');renderNow()});
-$('#brAt').addEventListener('change',async e=>{const v=ptParse(e.target.value);if(!v)return;await brSave({at:v},`Brunch time: ${brWhen(v)}`);renderNow()});
+$('#brAt').addEventListener('change',async e=>{const v=ptParse(e.target.value);if(!v)return;await brSave({at:v},`Potluck time: ${brWhen(v)}`);renderNow()});
 function rBrunchAdmin(){if(!$('#brCard'))return;const b=brCfg(),st=brState(),L=brList();
   if(document.activeElement!==$('#brOn'))$('#brOn').checked=!!b.on;
   if(document.activeElement!==$('#brShow'))$('#brShow').value=ptInput(b.showAt);
   if(document.activeElement!==$('#brAt'))$('#brAt').value=ptInput(b.at);
-  $('#brNote').textContent=(st==='open'?'✅ Showing in the feed now.':st==='soon'?`⏰ Goes up ${brWhen(b.showAt)}. You can see a preview in the feed.`:st==='over'?'Brunch is over, so the card is hidden.':'Hidden.')+(L.length?` ${L.length} ${L.length===1?'family':'families'}, ${brPeople(L)} people signed up.`:'')}
+  $('#brNote').textContent=(st==='open'?'✅ Showing in the feed now.':st==='soon'?`⏰ Goes up ${brWhen(b.showAt)}. You can see a preview in the feed.`:st==='over'?'The potluck is over, so the card is hidden.':'Hidden.')+(L.length?` ${L.length} ${L.length===1?'family':'families'}, ${brPeople(L)} people signed up.`:'')}
 /* ---------- superlatives ---------- */
 const MAP_MI=0.95; // rough height of the Emerald Bay map in miles
 function milesBetween(a,b){const p=hpos(homeById(a)),q=hpos(homeById(b));if(!p||!q)return null;

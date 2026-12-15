@@ -194,6 +194,19 @@ service cloud.firestore {
         && id == request.resource.data.day + '_' + request.auth.uid
         && request.resource.data.keys().hasOnly(['uid', 'home', 'day', 'season', 'at', 'pages']);
     }
+    // Brunch sign-ups: brunch/{season}_{homeId}. Each family edits only its own; the organizer can add or edit anyone.
+    function brunchOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'n', 'bring', 'season', 'home', 'by', 'at'])
+        && shortText(d.name, 60) && d.n is int && d.n >= 1 && d.n <= 30
+        && d.bring is string && d.bring.size() <= 120 && d.season is string;
+    }
+    match /brunch/{id} {
+      allow read: if isMember();
+      allow create, update: if brunchOk() && (isOrg()
+        || (isMember() && request.resource.data.home == myHome() && id == request.resource.data.season + '_' + myHome()));
+      allow delete: if isOrg() || (isMember() && resource.data.home == myHome());
+    }
     match /media/{id} {
       allow read: if isMember();
       allow create: if isMember() && request.resource.data.by == request.auth.uid;

@@ -74,7 +74,7 @@ async function gameConfig() {
   const season = String(c.current || new Date().getFullYear());
   const sc = (c.seasons || {})[season] || (c.start || c.end ? { start: c.start, end: c.end, startTime: c.startTime, endTime: c.endTime } : {});
   // No end time: the game ends when the organizer calls time (calledAt).
-  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: sc.calledAt ? Number(sc.calledAt) : null, finalCapture: sc.finalCapture || null };
+  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: sc.calledAt ? Number(sc.calledAt) : null, finalCapture: sc.finalCapture || null, brunch: sc.brunch || null };
 }
 
 // The game kicks off at the organizer's start time, or when Rudolph's starting house is set, whichever is later.
@@ -250,7 +250,27 @@ exports.gameOverAlert = onSchedule({ schedule: '* * * * *', timeZone: 'America/L
   if (!cfg) return;
   await kickoffCheck(cfg);
   await finaleCheck(cfg);
+  await brunchCheck(cfg);
 });
+
+// Brunch sign-up: one alert per season, when the organizer's card goes up (right away, or at the "show starting" time).
+async function brunchCheck({ season, brunch }) {
+  if (!brunch || !brunch.on) return;
+  const now = Date.now();
+  const at = Number(brunch.at) || Date.parse(`${season}-12-20T10:00:00-08:00`);
+  const upAt = Math.max(Number(brunch.showAt) || 0, Number(brunch.onAt) || 0);
+  if (now < upAt || now - upAt > FRESH || now >= at) return;
+  const ref = db.doc('config/brunchAlert');
+  const claimed = await db.runTransaction(async t => {
+    if (((await t.get(ref)).data() || {})[season]) return false;
+    t.set(ref, { [season]: { sentAt: now } }, { merge: true });
+    return true;
+  });
+  if (!claimed) return;
+  const o = { timeZone: 'America/Los_Angeles' }, d = new Date(at);
+  const when = `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', '')}`;
+  await sendAll({ title: '\ud83e\udd5e Brunch sign-up is open!', body: `Potluck brunch is ${when}, right after time is called. RSVP and tell us what you\u2019re bringing.`, link: '#feed' });
+}
 
 async function kickoffCheck(cfg) {
   if (cfg.startAt && Date.now() < cfg.startAt) return; // not time yet

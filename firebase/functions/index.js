@@ -269,7 +269,7 @@ async function brunchCheck({ season, brunch }) {
   if (!claimed) return;
   const o = { timeZone: 'America/Los_Angeles' }, d = new Date(at);
   const when = `${d.toLocaleDateString('en-US', { ...o, weekday: 'long', month: 'short', day: 'numeric' })} at ${d.toLocaleTimeString('en-US', { ...o, hour: 'numeric', minute: '2-digit' }).replace(':00', '')}`;
-  await sendAll({ title: '\ud83e\udd5e Brunch sign-up is open!', body: `Potluck brunch is ${when}, right after time is called. RSVP and tell us what you\u2019re bringing.`, link: '#feed' });
+  await sendAll({ title: '\ud83e\udd5e Brunch sign-up sheet is open!', body: `Potluck brunch is ${when}, right after time is called. RSVP and tell us what you\u2019re bringing.`, link: '#feed' });
 }
 
 async function kickoffCheck(cfg) {

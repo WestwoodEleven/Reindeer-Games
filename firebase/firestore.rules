@@ -153,7 +153,9 @@ service cloud.firestore {
     match /replies/{id} {
       allow read: if isMember();
       allow create: if isMember() && request.resource.data.by == request.auth.uid
-        && shortText(request.resource.data.text, 500)
+        && (shortText(request.resource.data.text, 500)
+            || (request.resource.data.text == '' && request.resource.data.media is int
+                && request.resource.data.media >= 1 && request.resource.data.media <= 4))
         && request.resource.data.postId is string
         && (exists(/databases/$(database)/documents/posts/$(request.resource.data.postId))
             || exists(/databases/$(database)/documents/steals/$(request.resource.data.postId)));

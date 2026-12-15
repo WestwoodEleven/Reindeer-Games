@@ -618,6 +618,9 @@ textarea{min-height:120px;resize:vertical}
 .frh small{display:inline!important;margin:0!important}
 .frh small::before{content:"· "}
 .frt{display:block;margin-top:2px}
+.frmedia{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.frmedia button{width:86px;height:86px;border-radius:10px;overflow:hidden;padding:0;border:1.5px solid var(--edge);background:#000;position:relative;cursor:pointer}.frmedia img{width:100%;height:100%;object-fit:cover;display:block}
+.frwait{font-size:.8rem;font-weight:700;color:var(--muted);align-self:center}
+.frpick{flex:none;display:grid;place-items:center;min-width:40px;height:40px;padding:0 8px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);font-size:1.05rem;font-weight:800;cursor:pointer;color:var(--ink);box-sizing:border-box}.frpick.on{background:#F2C14E;color:#2B1A12}
 
 .freacts .fwhor{font-size:.85rem;padding:4px 4px;align-self:center;color:inherit;opacity:.85;background:none!important;border:0!important;box-shadow:none!important;min-height:0;text-decoration:underline}
 .rwho{display:flex;gap:12px;align-items:flex-start;padding:10px 0;font-size:1.0625rem;line-height:1.4}
@@ -1921,7 +1924,7 @@ function rLog(){
   $('#dropLbl').hidden=!S.assets;$('#noUpload').hidden=!!S.assets;
 }
 function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
-  return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+  return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
   // The two big trophies, same as the Trophy Room.
@@ -1942,7 +1945,7 @@ function finaleHtml(C){if(!gameOver())return'';
     ${keeps}<div class="fbtns">${galleryList(C).length>1?'<button class="btn red block" data-final="slides">▶ Play the season slideshow</button>':''}<button class="btn block" data-final="sup">See the Trophy Room</button><button class="linkbtn" data-final="mini">Hide</button></div></div>`}
 function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
-  const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg());
   S.galMedia=ms;$('#galPlay').hidden=ms.length<2;$('#galDl').hidden=S.demo||!ms.length;
   if(ms.length&&!S.demo)loadKeeps().catch(()=>{}); // ready for "Download all" (picking a folder has to happen right on the tap)
@@ -2062,7 +2065,32 @@ const repliesFor=id=>(D().replies||[]).filter(r=>r.postId===id&&!blocked(r.by)).
 const canReply=()=>S.demo||(canWrite()&&(!isPast()||isOrg()));
 function replyLine(r,full,tc=''){const h=homeById(r.byHome),mine=r.by===S.me;
   const more=!S.demo&&(mine||isOrg())?`<button class="frmore" data-repmenu="${esc(r.id)}" aria-label="More options for this reply">⋯</button>`:'';
-  return `<div class="frep ${tc}">${more}<div class="frh"><b>${h?esc(h.family):'The organizer'}</b>${mine?' <span class="you">You</span>':''}<small>${esc(ago(r.at))}</small></div><div class="frt">${esc(r.text)}</div></div>`}
+  return `<div class="frep ${tc}">${more}<div class="frh"><b>${h?esc(h.family):'The organizer'}</b>${mine?' <span class="you">You</span>':''}<small>${esc(ago(r.at))}</small></div>${r.text?`<div class="frt">${esc(r.text)}</div>`:''}${repMediaHtml(r)}</div>`}
+// Photos and videos on a reply: small tiles; tap to open full screen and swipe through them.
+const replyGone=id=>!(D().replies||[]).some(r=>r.id===id);
+const replyMedia=id=>D().media.filter(m=>m.replyId===id&&!blocked(m.by)).sort(byAdded);
+function repMediaHtml(r){const ms=replyMedia(r.id),want=+r.media||0;
+  const wait=want>ms.length&&Date.now()-(r.createdAt||0)<15*6e4?`<span class="frwait">📷 Uploading ${want-ms.length===1?'1 more':want-ms.length+' more'}…</span>`:'';
+  if(!ms.length&&!wait)return '';
+  return `<div class="frmedia">${ms.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}${wait}</div>`}
+// Picking photos or videos for a reply (kept in memory so feed updates don't lose them).
+S.repFiles={};
+const MAXREP=4;
+function repPick(key){const f=S.repFiles[key]||[];
+  return `<label class="frpick${f.length?' on':''}" aria-label="Add photos or videos"><input type="file" accept="image/*,video/*" multiple hidden data-reppick="${esc(key)}">📷${f.length?` ${f.length}`:''}</label>`}
+document.addEventListener('change',e=>{const k=e.target&&e.target.dataset&&e.target.dataset.reppick;if(k===undefined)return;
+  const fs=[...e.target.files];e.target.value='';if(!fs.length)return;
+  const all=[...(S.repFiles[k]||[]),...fs];if(all.length>MAXREP)toast(`Up to ${MAXREP} photos or videos per reply`);
+  S.repPicking=0;S.repFiles[k]=all.slice(0,MAXREP);const lab=e.target.closest('.frpick'),form=lab&&lab.closest('form');
+  if(lab)lab.outerHTML=repPick(k);const ta=form&&form.querySelector('textarea');if(ta)ta.placeholder='Add a caption (optional)…'});
+// Save a reply, then upload its photos and videos (the upload bar shows progress).
+async function sendReply(id,text){const files=S.repFiles[id]||[];if(!text&&!files.length)return false;
+  if(files.length&&!S.assets){toast('Photos aren’t available right now. Try again in a moment.');return false}
+  const p=(D().posts||[]).find(x=>x.id===id);let rid=null;
+  const ok=await W(async()=>{const r=await col('replies').add({postId:id,season:(p&&p.season)||viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now(),...(files.length?{media:files.length}:{})});rid=r.id});
+  if(!ok)return false;delete S.repFiles[id];
+  if(files.length)uploadAll(files,null,document.createElement('ul'),{replyId:rid,replyTo:id})
+  return true}
 function openReplyMenu(id){const r=(D().replies||[]).find(x=>x.id===id);if(!r)return;const h=homeById(r.byHome),mine=r.by===S.me;
   const sh=openSheet(`${shTop('Reply',h?esc(h.family):'The organizer')}
     <p class="ftext thpost">${esc(r.text)}</p>
@@ -2070,33 +2098,34 @@ function openReplyMenu(id){const r=(D().replies||[]).find(x=>x.id===id);if(!r)re
       ${mine||isOrg()?`<button class="danger" id="rmDel">Delete reply</button>`:''}
     </div>`);
   const d=sh.querySelector('#rmDel');if(d)d.addEventListener('click',async()=>{if(!d.dataset.armed){d.dataset.armed=1;d.textContent='Tap again to delete';return}
-    if(await W(()=>col('replies').doc(r.id).delete(),'Reply deleted'))closeSheet()})}
+    if(await W(()=>delReply(r),'Reply deleted'))closeSheet()})}
+async function delReply(r){for(const m of replyMedia(r.id))await delMedia(m).catch(()=>{});await col('replies').doc(r.id).delete()}
 function openThread(id){const p=(D().posts||[]).find(x=>x.id===id);if(!p)return;const h=homeById(p.byHome);
   S.thread=id;
   const sh=openSheet(`${shTop('Replies',p.rudolph?'🦌 Rudolph':h?esc(h.family):'Post')}${p.text?`<p class="ftext thpost">${esc(p.text)}</p>`:''}
     <div class="thlist" id="thList"></div>
-    ${canReply()?`<form id="thForm" class="thform" novalidate><label class="sr" for="thIn">Write a reply</label><textarea id="thIn" rows="1" maxlength="500" placeholder="Write a reply…" enterkeyhint="send"></textarea><button class="btn red" type="submit">Send</button></form>`:''}`);
+    ${canReply()?`<form id="thForm" class="thform" novalidate><label class="sr" for="thIn">Write a reply</label>${S.assets?repPick(id):''}<textarea id="thIn" rows="1" maxlength="500" placeholder="Write a reply…" enterkeyhint="send"></textarea><button class="btn red" type="submit">Send</button></form>`:''}`);
   renderThread();
   const f=sh.querySelector('#thForm');if(!f)return;const inp=f.querySelector('#thIn');
   const grow=()=>{inp.style.height='auto';inp.style.height=Math.min(inp.scrollHeight,140)+'px'};inp.addEventListener('input',grow);
   inp.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
-  f.addEventListener('submit',async e=>{e.preventDefault();const text=inp.value.trim();if(!text)return;
+  f.addEventListener('submit',async e=>{e.preventDefault();const text=inp.value.trim();if(!text&&!(S.repFiles[id]||[]).length)return;
     if(S.demo){toast('The example game doesn’t save changes.');return}
-    const btn=f.querySelector('button');btn.disabled=true;
-    const ok=await W(()=>col('replies').add({postId:id,season:p.season||viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now()}));
-    btn.disabled=false;if(ok){inp.value='';grow()}});
+    const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+    const ok=await sendReply(id,text);
+    btn.disabled=false;if(ok){inp.value='';inp.placeholder='Write a reply…';grow();const pk=f.querySelector('.frpick');if(pk)pk.outerHTML=repPick(id)}});
 }
 function renderThread(){const l=$('#thList');if(!S.thread||!l||$('#sheetWrap').hidden){S.thread=null;return}
   if(postGone(S.thread)&&!S.demo){l.innerHTML='<p class="muted small">This post was deleted.</p>';return}
   const rs=repliesFor(S.thread);
   l.innerHTML=rs.length?rs.map((r,i)=>replyLine(r,true,replyTint(S.thread,i))).join(''):'<p class="muted small" style="margin:0">No replies yet. Start the conversation.</p>';
   l.scrollTop=l.scrollHeight}
-async function delRepliesOf(postId){for(const r of (D().replies||[]).filter(x=>x.postId===postId))await col('replies').doc(r.id).delete().catch(()=>{})}
+async function delRepliesOf(postId){for(const r of (D().replies||[]).filter(x=>x.postId===postId))await delReply(r).catch(()=>{})}
 function reactsHtml(o){const tl=reactTally(o);const ems=[...new Set([...DEFAULT_REACTS,...Object.keys(tl).sort((a,b)=>tl[b].n-tl[a].n)])].slice(0,10);
   return `<div class="freacts">${ems.map(em=>{const x=tl[em]||{n:0,mine:false};return `<button class="${x.mine?'on':''}" data-react="${esc(o.id)}|${esc(em)}" aria-label="React ${esc(em)}">${em}${x.n?` ${x.n}`:''}</button>`}).join('')}<button class="fadd" data-reactpick="${esc(o.id)}" aria-label="Add a different reaction">＋</button>${Object.keys(tl).length?`<button class="linkbtn fwhor" data-reactwho="${esc(o.id)}">Who reacted?</button>`:''}</div>`}
 function repliesHtml(pid){const rs=repliesFor(pid);if(!rs.length&&!canReply())return'';
   const open=S.repOpen.has(pid),shown=open?rs:rs.slice(-2),off=rs.length-shown.length,id=esc(pid);
-  const box=S.repBox===pid?`<form class="irep" data-irep="${id}"><label class="sr" for="irep-${id}">Write a reply</label><textarea id="irep-${id}" rows="1" maxlength="500" placeholder="Write a reply…" enterkeyhint="send">${esc(S.repDraft[pid]||'')}</textarea><button class="btn red sm" type="submit">Send</button></form>`
+  const box=S.repBox===pid?`<form class="irep" data-irep="${id}"><label class="sr" for="irep-${id}">Write a reply</label>${S.assets?repPick(pid):''}<textarea id="irep-${id}" rows="1" maxlength="500" placeholder="${(S.repFiles[pid]||[]).length?'Add a caption (optional)…':'Write a reply…'}" enterkeyhint="send">${esc(S.repDraft[pid]||'')}</textarea><button class="btn red sm" type="submit">Send</button></form>`
     :canReply()?`<button class="freplybtn" data-repbox="${id}">${rs.length?'Reply…':'Be the first to reply…'}</button>`:'';
   return `<div class="freplies">${rs.length>2?`<button class="linkbtn fmorer" data-repmore="${id}">${open?'Show fewer':`View all ${rs.length} replies`}</button>`:''}${shown.map((r,k)=>replyLine(r,open||S.repBox===pid,replyTint(pid,off+k))).join('')}${box}</div>`}
 const postGone=id=>!(D().posts||[]).some(p=>p.id===id);
@@ -2151,7 +2180,7 @@ function rFeed(C){
     needUrl(a).then(u=>{if(u&&img.isConnected&&img.src!==u)img.src=u})}));
   rBrunch();
   $('#hintCard').innerHTML=canHint()?`<button type="button" class="hintcard" data-hint><span class="e">🦌</span><span><b>You have Rudolph!</b><small>Drop an anonymous hint as Rudolph. Nobody will know it’s you.</small></span><u>Post a hint</u></button>`:'';
-  const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae)){S.feedStale=true;return}
+  const ae=document.activeElement;if((ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae))||Date.now()-(S.repPicking||0)<90e3){S.feedStale=true;return}
   S.feedStale=false;
   const vs=viewSeason(),canPost=!S.demo&&canWrite()&&(!isPast()||isOrg());
   $('#composer').hidden=true;S.canPost=canPost;$('#cpPhotoLbl').hidden=!S.assets;
@@ -2161,7 +2190,7 @@ function rFeed(C){
   pins.sort((a,b)=>(b.p.pinnedAt||0)-(a.p.pinnedAt||0)||String(b.t).localeCompare(String(a.t)));
   for(const e of C.vis)items.push({t:e.at,k:'steal',e});
   if(C.hidden)items.push({t:C.hidden.at,k:'sealed',e:C.hidden});
-  for(const m of D().media)if(!m.stealId&&!m.postId&&(S.demo||String(m.season||yearOf(m.at))===vs)&&!blocked(m.by))items.push({t:m.at,k:'photo',m});
+  for(const m of D().media)if(!m.stealId&&!m.postId&&!m.replyId&&(S.demo||String(m.season||yearOf(m.at))===vs)&&!blocked(m.by))items.push({t:m.at,k:'photo',m});
   // The game start always sits just before the first steal, even if it was set (or its time entered) later.
   {const st=items.find(it=>(it.k==='steal'||it.k==='sealed')&&it.e.kind==='start');
    const first=items.filter(it=>(it.k==='steal'||it.k==='sealed')&&it.e.kind!=='start').map(it=>String(it.t)).sort()[0];
@@ -2596,7 +2625,7 @@ function openDeleteAccount(){
 }
 async function setBlocks(list){S.blocks=list;render();await W(()=>S.db.doc('blocks/'+S.me).set({ids:list}))}
 // The photos and videos shared together (same post, or same steal), in the order they were added.
-function mediaGroup(m){const k=m.postId?'postId':m.stealId?'stealId':null;if(!k)return [m];
+function mediaGroup(m){const k=m.replyId?'replyId':m.postId?'postId':m.stealId?'stealId':null;if(!k)return [m];
   return D().media.filter(x=>x[k]===m[k]&&!blocked(x.by)).sort(byAdded)}
 function openMedia(id,list){
   const m=D().media.find(x=>x.id===id);if(!m)return;
@@ -2792,13 +2821,16 @@ addEventListener('scroll',()=>{const row=[...document.querySelectorAll('.feedhea
 // Inline replies: keep drafts, Enter sends, and catch up on feed updates after typing.
 document.addEventListener('input',e=>{const f=e.target.closest&&e.target.closest('.irep');if(!f)return;S.repDraft[f.dataset.irep]=e.target.value;e.target.style.height='auto';e.target.style.height=Math.min(e.target.scrollHeight,140)+'px'});
 document.addEventListener('keydown',e=>{const f=e.target.closest&&e.target.closest('.irep');if(f&&e.key==='Enter'&&!e.shiftKey){e.preventDefault();f.requestSubmit()}});
-document.addEventListener('focusout',e=>{if(!(e.target.closest&&e.target.closest('.irep')))return;setTimeout(()=>{const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep'))return;
-  if(!(S.repDraft[S.repBox]||'').trim())S.repBox=null;if(S.feedStale||!S.repBox)render()},250)});
+// While the photo picker is open, hold feed updates so the reply box (and the picked files) aren't redrawn away.
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.irep .frpick'))S.repPicking=Date.now()},true);
+addEventListener('focus',()=>{if(S.repPicking)setTimeout(()=>{S.repPicking=0;if(S.feedStale)render()},800)});
+document.addEventListener('focusout',e=>{if(!(e.target.closest&&e.target.closest('.irep')))return;setTimeout(()=>{if(Date.now()-(S.repPicking||0)<90e3)return;const ae=document.activeElement;if(ae&&ae.closest&&ae.closest('.irep'))return;
+  if(!(S.repDraft[S.repBox]||'').trim()&&!(S.repFiles[S.repBox]||[]).length)S.repBox=null;if(S.feedStale||!S.repBox)render()},250)});
 document.addEventListener('submit',async e=>{const f=e.target.closest&&e.target.closest('.irep');if(!f)return;e.preventDefault();
-  const id=f.dataset.irep,ta=f.querySelector('textarea'),text=ta.value.trim();if(!text)return;
+  const id=f.dataset.irep,ta=f.querySelector('textarea'),text=ta.value.trim();if(!text&&!(S.repFiles[id]||[]).length)return;
   if(S.demo){toast('The example game doesn’t save changes.');return}
-  const p=(D().posts||[]).find(x=>x.id===id);const btn=f.querySelector('button');btn.disabled=true;
-  const ok=await W(()=>col('replies').add({postId:id,season:(p&&p.season)||viewSeason(),by:S.me,byHome:myHome()?.id||null,text,at:new Date().toISOString(),createdAt:Date.now()}));
+  const btn=f.querySelector('button[type=submit]');btn.disabled=true;
+  const ok=await sendReply(id,text);
   btn.disabled=false;if(ok){S.repDraft[id]='';S.repBox=null;ta.blur();renderNow()}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='revealToggle'){try{e.target.checked?localStorage.setItem('rg-reveal','1'):localStorage.removeItem('rg-reveal')}catch{}
   toast(e.target.checked?'Spoilers on for this device':'Spoilers off. You see what everyone sees.');render()}});
@@ -2999,7 +3031,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-theme-set]')){setTheme(el.dataset.themeSet);el.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el));return}
   if(el=t.closest('[data-repmenu]')){openReplyMenu(el.dataset.repmenu);return}
   if(el=t.closest('[data-rdel]')){if(!el.dataset.armed){el.dataset.armed=1;el.textContent='Tap again to delete';return}
-    await W(()=>col('replies').doc(el.dataset.rdel).delete(),'Reply deleted');return}
+    {const r=(D().replies||[]).find(x=>x.id===el.dataset.rdel);await W(()=>r?delReply(r):col('replies').doc(el.dataset.rdel).delete(),'Reply deleted')}return}
   if(el=t.closest('[data-reactpick]')){if(S.demo){toast('The example game doesn’t save changes.');return}if(!canWrite())return;openReactPicker(el.dataset.reactpick);return}
   if(el=t.closest('[data-postmenu]')){const p=(D().posts||[]).find(x=>x.id===el.dataset.postmenu);if(!p)return;const h=homeById(p.byHome),mine=p.by===S.me;
     const sh=openSheet(`${shTop(p.rudolph?'🦌 Rudolph':h?esc(h.family):'Post',esc(fmt(p.at)))}${p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${p.rudolph&&isOrg()?`<p class="small muted" id="hintWho" style="margin:0">Only you can see who posted this…</p>`:''}
@@ -3014,7 +3046,7 @@ document.addEventListener('click',async e=>{
   if(el=t.closest('[data-rdismiss]')){await W(()=>col('reports').doc(el.dataset.rdismiss).update({status:'dismissed'}),'Dismissed');return}
   if(el=t.closest('[data-rremove]')){if(!el.dataset.armed){el.dataset.armed=1;el.textContent='Tap to confirm';return}
     const r=S.reports.find(x=>x.id===el.dataset.rremove);if(!r)return;
-    await W(async()=>{if(r.type==='media'){const m=D().media.find(x=>x.id===r.targetId);if(m)await delMedia(m)}else if(r.type==='post'){await delRepliesOf(r.targetId);for(const m of D().media.filter(x=>x.postId===r.targetId))await delMedia(m);await col('posts').doc(r.targetId).delete()}else if(r.type==='reply'){await col('replies').doc(r.targetId).delete()}else await col('steals').doc(r.targetId).update({note:''});
+    await W(async()=>{if(r.type==='media'){const m=D().media.find(x=>x.id===r.targetId);if(m)await delMedia(m)}else if(r.type==='post'){await delRepliesOf(r.targetId);for(const m of D().media.filter(x=>x.postId===r.targetId))await delMedia(m);await col('posts').doc(r.targetId).delete()}else if(r.type==='reply'){const rr=(D().replies||[]).find(x=>x.id===r.targetId);if(rr)await delReply(rr);else await col('replies').doc(r.targetId).delete()}else await col('steals').doc(r.targetId).update({note:''});
       await col('reports').doc(r.id).update({status:'removed'})},'Removed');return}
   if(el=t.closest('[data-report]')){const [type,id]=el.dataset.report.split('|');openReport(type,id);return}
   if(el=t.closest('[data-block]')){const [uid,fam]=el.dataset.block.split('|');

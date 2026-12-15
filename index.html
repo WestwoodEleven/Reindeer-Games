@@ -2191,6 +2191,7 @@ function rFeed(C){
       ${reactsHtml(e)}<div class="lockr">🔒 Replies open once he’s stolen again.</div></div>`}
     if(it.k==='steal'&&it.e.kind==='steal'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><button class="fwho-n" data-ev="${esc(e.id)}"><span class="sbadge">${sn.get(e.id)}</span><b>Steal ${sn.get(e.id)}</b></button><span>${esc(ago(e.at))}</span></div>
       <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}${backTag(C,e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
+      ${stealInvolved(e)&&S.assets&&canWrite()&&(!isPast()||isOrg())?`<button class="linkbtn" data-ev="${esc(e.id)}" style="color:#fff;padding:0;align-self:flex-start">Add your photos or videos</button>`:''}
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}
@@ -2498,6 +2499,8 @@ function openHomeForm(mode,id){
 }
 
 /* ---------- event detail / edit ---------- */
+// Once a steal is revealed, the stealer, the family he was taken from and the organizer can all add footage.
+function stealInvolved(e){const mh=myHome()?.id;return isOrg()||e.by===myId()||(!!mh&&(e.from===mh||e.to===mh||e.byHome===mh))}
 function openEvent(id){
   const e=D().events.find(x=>x.id===id);if(!e)return;const C=compute();
   if(e===C.hidden){
@@ -2507,7 +2510,7 @@ function openEvent(id){
         <label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>They appear in the Reindeer Feed once he moves again.</small></label><ul class="files" id="evFileList"></ul>`);
       const f=sh.querySelector('#evFiles');f.addEventListener('change',async()=>{await uploadAll([...f.files],id,$('#evFileList'));f.value=''});return}
     toast('This one is sealed until the next steal.');return}
-  const ms=mediaFor(id),involved=canSee(e)&&(isOrg()||e.by===myId()||[e.from,e.to].includes(myHome()?.id));
+  const ms=mediaFor(id),involved=stealInvolved(e);
   const byHome=homeById(e.byHome)||homeById(S.members.find(m=>m.id===e.by)?.homeId)||D().homes.find(h=>h.ownerId&&h.ownerId===e.by);
   const sh=openSheet(`${shTop(evTitle(e,C.num.get(id)),esc(fmt(e.at)))}
     <p>${caseLine(e)}.</p>

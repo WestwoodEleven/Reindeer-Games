@@ -370,6 +370,8 @@ main{padding-block:16px calc(96px + env(safe-area-inset-bottom,0px))}
 .m-pin.mine{fill:var(--nose)}
 .m-pin-dot{fill:var(--surface);pointer-events:none}
 .m-dot{fill:var(--accent);stroke:var(--surface);stroke-width:2.5;opacity:.85}
+.m-pot-bg{fill:#F2C14E;stroke:#2B1A12;stroke-width:2.5}.m-pot-e{font-size:22px;text-anchor:middle;dominant-baseline:central}.m-pot-glow{fill:#F2C14E;opacity:.35}
+.m-pot-tag{fill:#1D5C3A;stroke:#2B1A12;stroke-width:2}.m-pot-t{fill:#fff;font:800 13px var(--f-body),system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .m-tag{fill:var(--nose);stroke:var(--surface);stroke-width:2}
 .m-tag.mine{stroke:var(--ink);stroke-width:2.5}
 .m-tag.faint{opacity:.85}
@@ -1300,6 +1302,11 @@ function arc(a,b,cls,mk,idx){
   return {d:`<path class="${cls}" d="M${s.x} ${s.y}Q${cx} ${cy} ${e.x} ${e.y}"${mk?` marker-end="url(#${mk})"`:''}/>`,mx:.25*s.x+.5*cx+.25*e.x,my:.25*s.y+.5*cy+.25*e.y,s,e,c:{x:cx,y:cy},cls,mk};
 }
 let trailMap,sheetMap,selHome=null;
+// Beach Potluck marker on Main Beach, just above beach spots 6 and 7. Shows while the sign-up sheet is up.
+const POTLUCK={x:.724,y:.572};
+function potluckPin(m){let st;try{st=brState()}catch(e){return ''}if(!(st==='open'||(st==='soon'&&isOrg())))return '';
+  const x=POTLUCK.x*m.W,y=POTLUCK.y*m.H;
+  return `<g data-potluck style="cursor:pointer"><circle class="m-pot-glow" cx="${x}" cy="${y}" r="26"/><circle class="m-pot-bg" cx="${x}" cy="${y}" r="17"/><text class="m-pot-e" x="${x}" y="${y+1}">🏖️</text><rect class="m-pot-tag" x="${x-60}" y="${y+21}" width="120" height="22" rx="11"/><text class="m-pot-t" x="${x}" y="${y+32}">Beach Potluck</text><circle cx="${x}" cy="${y+10}" r="36" fill="transparent"/></g>`}
 const lerp=(p,q,t)=>({x:p.x+(q.x-p.x)*t,y:p.y+(q.y-p.y)*t});
 function partial(r,t){if(t>=1)return r.d;const p1=lerp(r.s,r.c,t),p2=lerp(lerp(r.s,r.c,t),lerp(r.c,r.e,t),t);
   return {d:`<path class="${r.cls}" d="M${r.s.x} ${r.s.y}Q${p1.x} ${p1.y} ${p2.x} ${p2.y}"${r.mk?` marker-end="url(#${r.mk})"`:''}/>`,at:p2}}
@@ -1322,7 +1329,7 @@ function drawTrail(){
   if(!R){const sh=C.seen&&homeById(C.seen.home);
     if(sh&&hpos(sh)){const {x,y}=P(sh,m.W,m.H);seen=`<circle class="m-seen" cx="${x}" cy="${y}" r="40"/><circle class="m-seen-c" cx="${x}" cy="${y}" r="9"/><text class="m-seen-t" x="${x+30}" y="${y-30}">${C.seen.left?'TAKEN FROM HERE':(C.hidden?'LAST CONFIRMED':'RUDOLPH')}</text>`}}
   const mk=marker?`<circle class="m-rd-glow" cx="${marker.x}" cy="${marker.y}" r="18" filter="url(#rg-${m.mode})"/><circle class="m-rd" cx="${marker.x}" cy="${marker.y}" r="10"/>`:'';
-  m.draw(pins(m,{sel:selHome})+out+seen+badges+land+mk);
+  m.draw(potluckPin(m)+pins(m,{sel:selHome})+out+seen+badges+land+mk);
   if(!R){const rb=$('#replayBtn');rb.hidden=!C.items.length;rb.textContent=S.trailOn?'Hide trail':'🦌 Track Rudolph';rb.classList.toggle('play',!S.trailOn)}
   // First look at the Map: zoom to fit the playing houses.
   if(!S.mapFitted&&!R&&!$('#v-homes').hidden){const ps=D().homes.map(h=>hpos(h)).filter(Boolean);
@@ -3257,6 +3264,7 @@ function makeDemo(){
 /* ---------- boot ---------- */
 trailMap=new MapView($('#trailMap'),'trail');
 trailMap.onTap=(p,t)=>{const ev=t&&t.closest&&t.closest('[data-ev]');if(ev){openEvent(ev.dataset.ev);return}
+  if(t&&t.closest&&t.closest('[data-potluck]')){openBrunch();return}
   const g=t&&t.closest&&t.closest('[data-home]');selHome=g?g.dataset.home:null;renderNow();};
 // Tapping a house pin shows a small bubble on the map with a link to the family's profile.
 function placePinBubble(){const box=$('#trailMap')?.parentElement;if(!box)return;let bub=box.querySelector('.pbub');

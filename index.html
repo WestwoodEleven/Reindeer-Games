@@ -504,6 +504,7 @@ textarea{min-height:120px;resize:vertical}
 .empty .btn{margin-top:12px}
 
 /* tab bar */
+.tabs,.cbar,.toast{translate:0 var(--iosfix,0px)}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--surface);border-top:2px solid var(--edge);padding-bottom:env(safe-area-inset-bottom,0px)}
 .tabs .wrap{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;padding-block:6px}
 .tabs a{display:flex;flex-direction:column;align-items:center;gap:3px;text-decoration:none;color:var(--muted);font-size:.85rem;font-weight:700;padding:5px 0;margin:0 3px;border-radius:12px}
@@ -2465,6 +2466,17 @@ if(window.visualViewport&&/iP(hone|ad|od)/.test(navigator.userAgent)){let lastH=
   const nudge=()=>{clearTimeout(t);t=setTimeout(()=>requestAnimationFrame(()=>{const y=scrollY;scrollTo(scrollX,y+1);scrollTo(scrollX,y)}),120)};
   visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>lastH+80)nudge();lastH=h});
   document.addEventListener('focusout',e=>{if(e.target.matches&&e.target.matches('input,textarea,select,[contenteditable]'))nudge()})}
+// Backstop (iOS 26, mostly the Home Screen app): if the bottom menu ends up floating above the bottom of the
+// screen for any reason, measure the gap and slide the bottom bars back down. Never moves them up.
+if(window.visualViewport&&/iP(hone|ad|od)/.test(navigator.userAgent)){let shift=0,q=0;
+  const fix=()=>{q=0;const nav=document.querySelector('.tabs');if(!nav||!nav.getClientRects().length)return;
+    const vv=visualViewport,bottom=vv.offsetTop+vv.height,natural=nav.getBoundingClientRect().bottom-shift;
+    let want=Math.round(bottom-natural);if(want<3||want>500)want=0;
+    if(Math.abs(want-shift)>1){shift=want;document.documentElement.style.setProperty('--iosfix',shift+'px')}};
+  const soon=()=>{if(!q)q=requestAnimationFrame(fix)};
+  addEventListener('scroll',soon,{passive:true});addEventListener('resize',soon);visualViewport.addEventListener('resize',soon);visualViewport.addEventListener('scroll',soon);
+  addEventListener('pageshow',soon);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(soon,300)});
+  document.addEventListener('touchend',()=>setTimeout(soon,400),{passive:true});setInterval(soon,2000)}
 addEventListener('hashchange',()=>{stopReplay(false);S.trailOn=false;S.mapFitted=false;document.querySelectorAll('.map-card.full').forEach(c=>{c.classList.remove('full');const b=c.querySelector('[data-expand]');if(b)b.textContent='⛶ Expand'});document.body.style.overflow='';renderNow();scrollTo(0,0)});
 
 /* ---------- writes ---------- */

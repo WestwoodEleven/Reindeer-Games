@@ -1680,6 +1680,10 @@ function supComputeAll(C){
       if(!ids.length)continue;ids.forEach(id=>taken.add(id));
       out.push({title:c.title,em:c.em,ids,label:x.label,val:x.val,sub:x.sub,next:i>0});break}
   }
+  // The Centurion Award: always goes to the family that logged Steal 100 (it doesn't count toward one-per-family).
+  {const e=C.evs.find(x=>x.kind==='steal'&&C.num.get(x.id)===100&&vis.has(x.id)),h=e&&(e.byHome||e.to);
+    if(h)out.unshift({title:'The Centurion Award',em:'💯',ids:[h],val:`Steal 100 · ${new Date(e.at).toLocaleDateString([],{month:'short',day:'numeric'})}`,sub:'Logged the 100th steal of the game'});
+    else if(!isPast())out.unshift({title:'The Centurion Award',em:'💯',ids:[],label:'Up for grabs',val:`${steals.length} of 100 steals so far`,sub:'Goes to the family that logs Steal 100'})}
   // Totals.
   const houses=new Set(all.filter(e=>vis.has(e.id)&&e.to).map(e=>e.to)).size;
   const miles=steals.reduce((t,e)=>t+(e.from&&e.to?(milesBetween(e.from,e.to)||0):0),0);

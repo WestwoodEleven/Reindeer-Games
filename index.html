@@ -1231,6 +1231,7 @@ function errMsg(e){
   if(c==='too_large')return'That file is over 500 MB. Trim the video and try again.';
   if(c==='storage/quota-exceeded')return'Photo storage is full. Ask the organizer.';
   if(c==='unavailable')return'Can’t reach the game right now. Check your connection.';
+  if(c==='failed-precondition')return'That didn’t go through. Tap it again. If it keeps happening, reload the page.';
   if(c==='unsupported_type')return'That file type isn’t supported. Use a photo, MP4 or MOV video.';
   if(c==='quota_or_state'||c==='quota_exceeded')return'Storage is full. Ask the organizer to clear old uploads.';
   if(c==='rate_limited'||c==='resource_exhausted')return'Too many uploads at once. Wait a moment and try again.';
@@ -3418,8 +3419,10 @@ document.addEventListener('click',async e=>{
   if(!window.firebase||!CFG.apiKey||!CFG.projectId){S.notConfigured=true;S.authReady=true;renderNow();return}
   firebase.initializeApp(CFG);
   fbAuth=firebase.auth();S.db=firebase.firestore();fbStore=firebase.storage();S.assets=assetShim;
-  // Keep a copy of the game on this phone so it opens instantly, even with weak signal.
-  try{await S.db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('offline copy off',e&&e.code)}
+  // Keep a copy of the game on this device so it opens instantly, even with weak signal. Not on iPhones/iPads:
+  // Safari can lose that saved copy when the phone sleeps, and then every save fails ("failed-precondition").
+  const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  if(!iOS)try{await S.db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('offline copy off',e&&e.code)}
   if(fbAuth.isSignInWithEmailLink(location.href)){let em='';try{em=localStorage.getItem('rg-email')||''}catch{}
     if(em)await finishLink(em);else{S.needEmail=true}}
   fbAuth.onAuthStateChanged(user=>{

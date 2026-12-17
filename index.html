@@ -2447,7 +2447,23 @@ function rAdmin(C){
 /* ---------- routing / render ---------- */
 const VIEWS=['homes','leaders','log','feed','gallery','rules','admin'];
 function route(){let v=location.hash.slice(1);if(v==='join'){v='homes';setTimeout(()=>openHomeForm('join'),0)}if(!VIEWS.includes(v))v='feed';return v}
-let raf=0;function render(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderNow()})}
+let raf=0;function render(){snapSoon();if(raf)return;raf=requestAnimationFrame(()=>{raf=0;renderNow()})}
+/* ---------- quick start ----------
+   Saves a small copy of the game (and the photo links) on this device, shows it instantly next time,
+   then live data replaces it a moment later. Plain localStorage, so Safari's offline-copy bug can't bite. */
+const SNAP='rg-snap-1';let snapT=0;
+function snapSoon(){if(snapT||S.demo)return;snapT=setTimeout(()=>{snapT=0;saveSnap()},4000)}
+function saveSnap(){try{if(!S.me||!S.ready||!mainOn||S.demo)return;
+  const L=S.live,base={v:1,at:Date.now(),me:S.me,email:S.email,name:S.name,phone:S.phone,isOwner:S.isOwner,memberDoc:S.memberDoc,memberHome:S.memberHome,myJoin:S.myJoin||null,pwJoin:!!S.pwJoin,
+    live:{config:L.config,homes:L.homes,media:L.media,posts:L.posts,replies:L.replies,brunch:L.brunch||[]},raw:S.rawEvents||[]};
+  try{localStorage.setItem(SNAP,JSON.stringify({...base,urls:S.urls}))}
+  catch(e){try{localStorage.setItem(SNAP,JSON.stringify(base))}catch(e2){localStorage.removeItem(SNAP)}}}catch(e){}}
+function loadSnap(){try{const d=JSON.parse(localStorage.getItem(SNAP)||'null');if(!d||d.v!==1||!d.me||Date.now()-d.at>14*864e5)return false;
+  Object.assign(S,{me:d.me,email:d.email||'',name:d.name||'',phone:d.phone||'',isOwner:!!d.isOwner,memberDoc:!!d.memberDoc,memberHome:d.memberHome||null,myJoin:d.myJoin,pwJoin:!!d.pwJoin});
+  S.live={config:{},homes:[],events:[],media:[],posts:[],replies:[],brunch:[],...d.live};S.rawEvents=d.raw||[];S.urls={...(d.urls||{})};
+  linkNums();S.fromSnap=true;S.authReady=true;S.ready=true;return true}catch(e){return false}}
+const dropSnap=()=>{try{localStorage.removeItem(SNAP)}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(snapT);snapT=0;saveSnap()}});
 function renderNow(){
   setTimeout(checkLoggedPoint,0);
   let v=route();const C=compute();
@@ -3356,7 +3372,7 @@ function signedOut(){unsubAll();S.me=null;S.email='';S.isOwner=false;S.memberDoc
 function watchUser(user){
   const db=S.db;let seen={org:false,mem:false,join:false};
   const check=()=>{if(!(seen.org&&seen.mem&&seen.join))return;
-    if(isOrg()||S.memberDoc)startMain();else{S.ready=true;render()}};
+    if(isOrg()||S.memberDoc)startMain();else{dropSnap();S.ready=true;render()}};
   const em=(user.email||'').toLowerCase()||user.phoneNumber||'';
   if(!em){S.isOwner=false;seen.org=true}else
   subs.push(db.doc('organizers/'+em).onSnapshot(d=>{const was=S.isOwner;S.isOwner=d.exists;seen.org=true;if(was!==S.isOwner&&mainOn){unsubAll();watchUser(user);return}check();render()},()=>{seen.org=true;check()}));
@@ -3414,7 +3430,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('[data-join-edit]')){S.editJoin=true;renderNow();return}
   if(e.target.closest('[data-signin-start]')){S.needEmail=false;S.sentTo='';S.phoneTo='';history.replaceState(null,'',linkUrl());renderNow();return}
   if(e.target.closest('[data-phone-reset]')){S.phoneTo='';smsConfirm=null;resetRecaptcha();renderNow();return}
-  if(e.target.closest('[data-signout]')&&fbAuth){await pushForget();await fbAuth.signOut();S.needEmail=false;S.sentTo='';S.phoneTo='';closeSheet();history.replaceState(null,'',linkUrl());toast('Signed out');renderNow();scrollTo(0,0)}
+  if(e.target.closest('[data-signout]')&&fbAuth){dropSnap();await pushForget();await fbAuth.signOut();S.needEmail=false;S.sentTo='';S.phoneTo='';closeSheet();history.replaceState(null,'',linkUrl());toast('Signed out');renderNow();scrollTo(0,0)}
 });
 (async()=>{
   if(!window.firebase||!CFG.apiKey||!CFG.projectId){S.notConfigured=true;S.authReady=true;renderNow();return}
@@ -3424,11 +3440,15 @@ document.addEventListener('click',async e=>{
   // Safari can lose that saved copy when the phone sleeps, and then every save fails ("failed-precondition").
   const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(!iOS)try{await S.db.enablePersistence({synchronizeTabs:true})}catch(e){console.warn('offline copy off',e&&e.code)}
+  if(!fbAuth.isSignInWithEmailLink(location.href)&&loadSnap())renderNow();
   if(fbAuth.isSignInWithEmailLink(location.href)){let em='';try{em=localStorage.getItem('rg-email')||''}catch{}
     if(em)await finishLink(em);else{S.needEmail=true}}
   fbAuth.onAuthStateChanged(user=>{
     S.authReady=true;
-    if(!user){signedOut();render();return}
+    if(!user){if(S.fromSnap)dropSnap();S.fromSnap=false;signedOut();render();return}
+    // Quick start: we're already showing this person's saved copy; now connect for live data.
+    if(S.fromSnap&&user.uid===S.me){S.fromSnap=false;watchUser(user);render();return}
+    if(S.fromSnap){S.fromSnap=false;dropSnap()}
     if(user.uid===S.me)return;
     signedOut();S.me=user.uid;S.email=user.email||'';S.name=user.displayName||'';S.phone=user.phoneNumber||'';S.sentTo='';S.phoneTo='';
     watchUser(user);render();

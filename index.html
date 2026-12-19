@@ -1631,11 +1631,11 @@ async function startJudge(code){
   if(!items.length){msg('No photos or videos yet.');return}
   const urls={},want={};let active=0;const q=[];
   const getUrl=p=>p?(urls[p]?Promise.resolve(urls[p]):want[p]||(want[p]=new Promise(res=>{q.push([p,res]);pump()}))):Promise.resolve('');
-  function pump(){while(active<6&&q.length){const [p,res]=q.shift();active++;st.ref(p).getDownloadURL().then(u=>{urls[p]=u;res(u)}).catch(()=>res('')).finally(()=>{active--;pump()})}}
+  const why={};function pump(){while(active<6&&q.length){const [p,res]=q.shift();active++;st.ref(p).getDownloadURL().then(u=>{urls[p]=u;res(u)}).catch(e=>{why[p]=(e&&e.code||'error').replace('storage/','');res('')}).finally(()=>{active--;pump()})}}
   const banner=()=>pick?`<div class="jmsg gold">★ You picked one! It’s saved. You can change your pick anytime while this link is on.</div>`
     :`<div class="jmsg">Pick the best photo or video of the game: ${items.length} to choose from. Tap one to see it big, then tap <b>Pick this one</b>. Names are hidden so it’s fair.</div>`;
   function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt${m.id===pick?' on':''}" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumbId||m.assetId)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
-    box.querySelectorAll('img[data-p]').forEach(im=>getUrl(im.dataset.p).then(u=>{if(u)im.src=u}))}
+    box.querySelectorAll('img[data-p]').forEach(im=>getUrl(im.dataset.p).then(u=>{if(u){im.src=u;im.onerror=()=>{im.insertAdjacentHTML('afterend','<span class="pl" style="left:5px;right:auto">⚠️ image</span>')}}else im.insertAdjacentHTML('afterend',`<span class="pl" style="left:5px;right:auto">🔒 ${esc(why[im.dataset.p]||'?')}</span>`)}))}
   grid();
   let cur=0;
   async function view(i){cur=(i+items.length)%items.length;const m=items[cur];let v=document.getElementById('jv');if(!v){v=document.createElement('div');v.id='jv';document.body.appendChild(v)}

@@ -1585,7 +1585,23 @@ const JUDGE_DAYS=3;
 const judgeUrl=c=>`${location.origin}${location.pathname}?judge=${c}`;
 function liveJudgeLink(){const y=viewSeason();return (S.jLinks||[]).filter(l=>l.active&&l.until>Date.now()&&String(l.season)===y).sort((a,b)=>b.at-a.at)[0]||null}
 function judgePickFor(l){return l?(S.judges||[]).filter(j=>j.code===l.id&&j.pick).sort((a,b)=>(b.pickAt||0)-(a.pickAt||0))[0]||null:null}
-let jApplied='';
+let jApplied='',jBuilding=false,jT=0;
+// Photos the judge sees: this season's family photos and videos (no Rudolph hints, nothing deleted).
+function judgeMedia(){const y=viewSeason();return D().media.filter(m=>String(m.season)===y&&!m.rudolph&&homeById(m.byHome)&&(m.type==='image'||m.type==='video')&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}
+const judgeSig=ms=>ms.map(m=>m.id+(m.playId?'+':'')).join(',').length+':'+ms.length+':'+(ms[0]||{}).id+':'+(ms.at(-1)||{}).id;
+// The judge has no access to the game's files, so the organizer's site looks up each photo's viewing link
+// (the same kind the Gallery uses) and saves the list into the judge link. Re-done when photos change.
+function judgeSyncSoon(){clearTimeout(jT);jT=setTimeout(judgeSync,3000)}
+async function judgeSync(){try{if(!isOrg()||S.demo||jBuilding)return;const l=liveJudgeLink();if(!l)return;
+  const ms=judgeMedia(),sig=judgeSig(ms);if(l.sig===sig&&l.items)return;
+  jBuilding=true;S.jProg={done:0,of:ms.length};render();
+  const items=[];for(let i=0;i<ms.length;i+=6){await Promise.all(ms.slice(i,i+6).map(async m=>{
+      const full=await needUrl(m.assetId),thumb=m.thumbId?await needUrl(m.thumbId):full,play=m.type==='video'&&m.playId?await needUrl(m.playId):'';
+      if(full)items.push({id:m.id,type:m.type,thumb:thumb||full,full,...(play?{play}:{}),at:String(m.at||'')})}));
+    S.jProg={done:Math.min(i+6,ms.length),of:ms.length};render()}
+  items.sort((a,b)=>a.at.localeCompare(b.at));
+  await S.db.doc('judgeLinks/'+l.id).set({items:items.map(({at,...x})=>x),sig,itemsAt:Date.now()},{merge:true})}
+  catch(e){console.warn('judge list',e)}finally{jBuilding=false;S.jProg=null;render()}}
 async function applyJudgePick(){try{if(!isOrg()||S.demo)return;const l=liveJudgeLink(),j=judgePickFor(l);if(!j)return;
   const key=j.pick+'|'+j.pickAt;if(jApplied===key)return;const m=D().media.find(x=>x.id===j.pick);if(!m||!homeById(m.byHome))return;
   const cur=(seasonCfg().trophies||{}).creator||{};jApplied=key;
@@ -1597,6 +1613,7 @@ function rJudgeAdmin(){const el=$('#judgeBox');if(!el)return;const l=liveJudgeLi
   if(m&&!u)needUrl(m.thumbId||m.assetId).then(()=>render());
   el.innerHTML=`<b>🧑‍⚖️ Guest judge link</b><div class="jlink">${esc(judgeUrl(l.id))}</div>
     <div class="row" style="gap:8px"><button class="btn sm primary" type="button" data-jshare="${esc(l.id)}">Share the link</button><button class="btn sm" type="button" data-joff="${esc(l.id)}">Turn off</button></div>
+    ${S.jProg?`<p class="small" style="margin:0">⏳ Getting the photos ready for the judge… ${S.jProg.done} of ${S.jProg.of}. Keep this page open a moment.</p>`:l.items?`<p class="small muted" style="margin:0">${l.items.length} photos and videos ready for the judge.</p>`:''}
     ${m?`<div class="jpick">${u?`<img src="${esc(u)}" alt="">`:''}<p class="small" style="margin:0"><b>The judge picked a ${m.type==='video'?'video':'photo'} by ${esc(fam(m.byHome))}.</b> It’s set as the Content Creator winner. They can still change it while the link is on.</p></div>`
       :`<p class="small muted" style="margin:0">No pick yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
@@ -1614,8 +1631,8 @@ async function startJudge(code){
   const head=`<div class="jh"><b>🎬 Content Creator judge</b><small>Reindeer Games · Emerald Bay</small></div>`;
   const msg=(t,cls='')=>{box.innerHTML=head+`<div class="jmsg ${cls}">${t}</div>`};
   msg('Loading the photos…');
-  let app,auth,db,st;
-  try{app=firebase.initializeApp(CFG,'judge');auth=app.auth();db=app.firestore();st=app.storage()}catch(e){msg('Couldn’t start. Reload the page.');return}
+  let app,auth,db;
+  try{app=firebase.initializeApp(CFG,'judge');auth=app.auth();db=app.firestore()}catch(e){msg('Couldn’t start. Reload the page.');return}
   const signIn=async()=>{await auth.signInAnonymously();return auth.currentUser.uid};
   let uid;try{await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});uid=auth.currentUser?auth.currentUser.uid:await signIn()}
   catch(e){msg(e&&e.code==='auth/operation-not-allowed'?'This judge link isn’t switched on yet. Ask the organizer to turn on guest sign-in.':'Couldn’t connect. Check your signal and reload.');return}
@@ -1625,23 +1642,19 @@ async function startJudge(code){
   if(jd&&jd.exists&&jd.data().code!==code){await auth.signOut();uid=await signIn();jref=db.doc('judges/'+uid);jd=null}
   try{if(!jd||!jd.exists)await jref.set({code,at:Date.now()})}catch(e){msg('Couldn’t open this judge link. Ask the organizer for a new one.');return}
   let pick=jd&&jd.exists?jd.data().pick||null:null;
-  let items=[];try{items=(await db.collection('media').get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){msg('Couldn’t load the photos. Reload to try again.');return}
-  items=items.filter(m=>String(m.season)===String(link.season)&&!m.rudolph&&m.byHome&&(m.type==='image'||m.type==='video'))
-    .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-  if(!items.length){msg('No photos or videos yet.');return}
-  const urls={},want={};let active=0;const q=[];
-  const getUrl=p=>p?(urls[p]?Promise.resolve(urls[p]):want[p]||(want[p]=new Promise(res=>{q.push([p,res]);pump()}))):Promise.resolve('');
-  const why={};function pump(){while(active<6&&q.length){const [p,res]=q.shift();active++;st.ref(p).getDownloadURL().then(u=>{urls[p]=u;res(u)}).catch(e=>{why[p]=(e&&e.code||'error').replace('storage/','');res('')}).finally(()=>{active--;pump()})}}
+  let items=(link.items||[]).filter(m=>m&&m.full);
+  if(!items.length){msg('The photos are still being gathered. Try again in a few minutes.');return}
+  const getUrl=p=>Promise.resolve(p||'');
   const banner=()=>pick?`<div class="jmsg gold">★ You picked one! It’s saved. You can change your pick anytime while this link is on.</div>`
     :`<div class="jmsg">Pick the best photo or video of the game: ${items.length} to choose from. Tap one to see it big, then tap <b>Pick this one</b>. Names are hidden so it’s fair.</div>`;
-  function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt${m.id===pick?' on':''}" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumbId||m.assetId)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
-    box.querySelectorAll('img[data-p]').forEach(im=>getUrl(im.dataset.p).then(u=>{if(u){im.src=u;im.onerror=()=>{im.insertAdjacentHTML('afterend','<span class="pl" style="left:5px;right:auto">⚠️ image</span>')}}else im.insertAdjacentHTML('afterend',`<span class="pl" style="left:5px;right:auto">🔒 ${esc(why[im.dataset.p]||'?')}</span>`)}))}
+  function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt${m.id===pick?' on':''}" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumb)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
+    box.querySelectorAll('img[data-p]').forEach(im=>{im.loading='lazy';im.src=im.dataset.p})}
   grid();
   let cur=0;
   async function view(i){cur=(i+items.length)%items.length;const m=items[cur];let v=document.getElementById('jv');if(!v){v=document.createElement('div');v.id='jv';document.body.appendChild(v)}
     v.innerHTML=`<div class="jvm"><div class="jvc"><button data-jx>✕ Close</button><span>${cur+1} of ${items.length}</span></div><div class="small" style="opacity:.7">Loading…</div></div>
       <div class="jvb"><button data-jn="-1" aria-label="Previous">‹</button><button class="go" data-jp>${m.id===pick?'★ Your pick':'Pick this one'}</button><button data-jn="1" aria-label="Next">›</button></div>`;
-    const src=await getUrl(m.type==='video'?(m.playId||m.assetId):m.assetId);if(cur!==items.indexOf(m))return;
+    const src=m.type==='video'?(m.play||m.full):m.full;if(cur!==items.indexOf(m))return;
     const holder=v.querySelector('.jvm>div:last-child');if(!src){holder.textContent='Couldn’t load this one.';return}
     holder.outerHTML=m.type==='video'?`<video src="${esc(src)}" controls playsinline autoplay></video>`:`<img src="${esc(src)}" alt="">`}
   box.addEventListener('click',e=>{const b=e.target.closest('[data-ji]');if(b)view(+b.dataset.ji)});
@@ -3454,12 +3467,12 @@ function startMain(){
   subs.push(db.doc('config/game').onSnapshot(d=>{S.live.config=d.exists?{...d.data()}:{};linkNums();done()},err));
   subs.push(db.collection('homes').onSnapshot(q=>{S.live.homes=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done();syncIndex()},err));
   subs.push(db.collection('steals').onSnapshot(q=>{S.rawEvents=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done()},err));
-  subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done()},err));
+  subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done();if(S.isOwner)judgeSyncSoon()},err));
   if(S.isOwner)subs.push(db.collection('houseIndex').onSnapshot(q=>{S.houseIdx=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncIndex()},err));
   if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));
   if(S.isOwner)subs.push(db.collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   if(S.isOwner)subs.push(db.collection('joins').onSnapshot(q=>{S.joins=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
-  if(S.isOwner)subs.push(db.collection('judgeLinks').onSnapshot(q=>{S.jLinks=q.docs.map(d=>({...d.data(),id:d.id}));render();applyJudgePick()},()=>{}));
+  if(S.isOwner)subs.push(db.collection('judgeLinks').onSnapshot(q=>{S.jLinks=q.docs.map(d=>({...d.data(),id:d.id}));render();applyJudgePick();judgeSyncSoon()},()=>{}));
   if(S.isOwner)subs.push(db.collection('judges').onSnapshot(q=>{S.judges=q.docs.map(d=>({...d.data(),id:d.id}));render();applyJudgePick()},()=>{}));
 }
 function signedOut(){unsubAll();S.me=null;S.email='';S.isOwner=false;S.memberDoc=false;S.memberHome=null;S.members=[];S.blocks=[];S.reports=[];S.ready=false;S.myJoin=undefined;S.joins=[];S.live={config:{},homes:[],events:[],media:[],posts:[],replies:[],brunch:[]};S.urls={}}

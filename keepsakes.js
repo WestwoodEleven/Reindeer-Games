@@ -70,7 +70,7 @@ function champsTxt(S_) {
   return `A ${w.length}-way tie`;
 }
 // The two big trophies, in order: [emoji, LABEL, winner name, short line].
-const HOWTXT = { vote: 'By neighborhood vote', committee: 'Rudolph Committee pick', judge: 'Guest judge’s pick' };
+const HOWTXT = { vote: 'By neighborhood vote', committee: 'Rudolph Committee pick', judge: 'Picked by guest judges' };
 function trophies(S_) {
   return [
     ['🏁', 'GRAND PRIZE', S_.fin ? famN(S_.fin) : 'TBD', S_.fin ? 'Had Rudolph when time was called' : 'To be announced'],

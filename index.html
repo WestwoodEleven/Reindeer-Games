@@ -1067,7 +1067,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="treat"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="treat"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
         <h4 style="margin:10px 0 0">🎬 Content Creator</h4>
         <p class="small muted" style="margin:0">Best photo or video. You can also open the winning photo in the Gallery and tap “Make this the Content Creator winner.”</p>
-        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option><option value="judge">Guest judge</option></select></label></div>
+        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option><option value="judge">Guest judges</option></select></label></div>
         <p class="small muted" id="crNote" style="margin:0"></p>
         <div id="judgeBox" class="jbox"></div>
         <p class="small muted" style="margin:6px 0 0">Tip: to let everyone vote, make a poll in the feed, then pick the winner here.</p>
@@ -1195,7 +1195,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=15';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=16';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1563,7 +1563,7 @@ function wins(C){
   return {took,rank,top,most,final:set?fc:null,finalSet:set,last,treat:pick('treat'),creator:pick('creator')};
 }
 // How a voted trophy was decided, as shown on its card.
-const HOW={vote:'🗳️ Neighborhood vote',committee:'🎖️ Rudolph Committee pick',judge:'🧑‍⚖️ Guest judge’s pick'};
+const HOW={vote:'🗳️ Neighborhood vote',committee:'🎖️ Rudolph Committee pick',judge:'🧑‍⚖️ Picked by guest judges'};
 const shortFam=id=>fam(id).replace(/^The\s+/,'');
 function bigWinsHtml(C,inFinale){
   const W=wins(C),done=keepsOpen(),end=gameEnd(),mine=myHome()?.id;
@@ -1584,7 +1584,7 @@ function bigWinsHtml(C,inFinale){
 const JUDGE_DAYS=3;
 const judgeUrl=c=>`${location.origin}${location.pathname}?judge=${c}`;
 function liveJudgeLink(){const y=viewSeason();return (S.jLinks||[]).filter(l=>l.active&&l.until>Date.now()&&String(l.season)===y).sort((a,b)=>b.at-a.at)[0]||null}
-function judgePickFor(l){return l?(S.judges||[]).filter(j=>j.code===l.id&&j.pick).sort((a,b)=>(b.pickAt||0)-(a.pickAt||0))[0]||null:null}
+function judgePicks(l){return l?(S.judges||[]).filter(j=>j.code===l.id&&j.pick).sort((a,b)=>(a.at||0)-(b.at||0)):[]}
 let jApplied='',jBuilding=false,jT=0;
 // Photos the judge sees: this season's family photos and videos (no Rudolph hints, nothing deleted).
 function judgeMedia(){const y=viewSeason();return D().media.filter(m=>String(m.season)===y&&!m.rudolph&&homeById(m.byHome)&&(m.type==='image'||m.type==='video')&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).sort((a,b)=>String(a.at).localeCompare(String(b.at)))}
@@ -1602,23 +1602,20 @@ async function judgeSync(){try{if(!isOrg()||S.demo||jBuilding)return;const l=liv
   items.sort((a,b)=>a.at.localeCompare(b.at));
   await S.db.doc('judgeLinks/'+l.id).set({items:items.map(({at,...x})=>x),sig,itemsAt:Date.now()},{merge:true})}
   catch(e){console.warn('judge list',e)}finally{jBuilding=false;S.jProg=null;render()}}
-async function applyJudgePick(){try{if(!isOrg()||S.demo)return;const l=liveJudgeLink(),j=judgePickFor(l);if(!j)return;
-  const key=j.pick+'|'+j.pickAt;if(jApplied===key)return;const m=D().media.find(x=>x.id===j.pick);if(!m||!homeById(m.byHome))return;
-  const cur=(seasonCfg().trophies||{}).creator||{};jApplied=key;
-  if(cur.media===m.id&&cur.how==='judge')return;
-  await trSave('creator',{home:m.byHome,media:m.id,how:'judge'},`The judge picked Content Creator: ${fam(m.byHome)} 🎬`)}catch(e){}}
+async function applyJudgePick(){} // picks are shown to the organizer; the winner is entered by hand
 function rJudgeAdmin(){const el=$('#judgeBox');if(!el)return;const l=liveJudgeLink();
-  if(!l){el.innerHTML=`<b>🧑‍⚖️ Guest judge</b><p class="small muted" style="margin:0">Make a private link for someone outside the game to pick Content Creator. They see every family photo and video with no names, and no sign-up needed. Their pick becomes the winner automatically. The link works for ${JUDGE_DAYS} days or until you turn it off.</p><div><button class="btn sm" type="button" data-jmake>Make a judge link</button></div>`;return}
-  const j=judgePickFor(l),m=j&&D().media.find(x=>x.id===j.pick),u=m&&(S.urls[m.thumbId||m.assetId]||'');
-  if(m&&!u)needUrl(m.thumbId||m.assetId).then(()=>render());
+  if(!l){el.innerHTML=`<b>🧑‍⚖️ Guest judge</b><p class="small muted" style="margin:0">Make a private link for judges outside the game. Each judge sees every family photo and video with no names (no sign-up) and picks a favorite. You’ll see every judge’s pick here, then set the winner yourself. The link works for ${JUDGE_DAYS} days or until you turn it off.</p><div><button class="btn sm" type="button" data-jmake>Make a judge link</button></div>`;return}
+  const picks=judgePicks(l).map((j,i)=>({n:i+1,m:D().media.find(x=>x.id===j.pick)})).filter(x=>x.m);
+  picks.forEach(({m})=>{const p=m.thumbId||m.assetId;if(!S.urls[p])needUrl(p).then(()=>render())});
   el.innerHTML=`<b>🧑‍⚖️ Guest judge link</b><div class="jlink">${esc(judgeUrl(l.id))}</div>
     <div class="row" style="gap:8px"><button class="btn sm primary" type="button" data-jshare="${esc(l.id)}">Share the link</button><button class="btn sm" type="button" data-joff="${esc(l.id)}">Turn off</button></div>
-    ${S.jProg?`<p class="small" style="margin:0">⏳ Getting the photos ready for the judge… ${S.jProg.done} of ${S.jProg.of}. Keep this page open a moment.</p>`:l.items?`<p class="small muted" style="margin:0">${l.items.length} photos and videos ready for the judge.</p>`:''}
-    ${m?`<div class="jpick">${u?`<img src="${esc(u)}" alt="">`:''}<p class="small" style="margin:0"><b>The judge picked a ${m.type==='video'?'video':'photo'} by ${esc(fam(m.byHome))}.</b> It’s set as the Content Creator winner. They can still change it while the link is on.</p></div>`
-      :`<p class="small muted" style="margin:0">No pick yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
+    ${S.jProg?`<p class="small" style="margin:0">⏳ Getting the photos ready for the judges… ${S.jProg.done} of ${S.jProg.of}. Keep this page open a moment.</p>`:l.items?`<p class="small muted" style="margin:0">${l.items.length} photos and videos ready. Send the same link to every judge; each gets their own pick.</p>`:''}
+    ${picks.length?`<p class="small" style="margin:4px 0 0"><b>Judges’ favorites</b> (tap to view):</p>${picks.map(({n,m})=>{const u=S.urls[m.thumbId||m.assetId]||'';return `<button type="button" class="jpick linkbtn" data-media="${esc(m.id)}" style="text-align:left;padding:0">${u?`<img src="${esc(u)}" alt="">`:''}<span class="small"><b>Judge ${n}</b> picked a ${m.type==='video'?'video':'photo'} by ${esc(fam(m.byHome))}</span></button>`}).join('')}
+      <p class="small muted" style="margin:0">When they agree on a winner, set it above (Content Creator → family), or open the photo and tap “Make this the Content Creator winner.”</p>`
+      :`<p class="small muted" style="margin:0">No picks yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
   if(t.closest('[data-jmake]')){const a=new Uint8Array(9);crypto.getRandomValues(a);const code=[...a].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36).slice(-3);
-    if(await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.'))trSave('creator',{how:'judge'});return}
+    if(await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.')&&!((seasonCfg().trophies||{}).creator||{}).how)trSave('creator',{how:'judge'});return}
   const sh=t.closest('[data-jshare]');if(sh){const url=judgeUrl(sh.dataset.jshare),text='You’re the judge! 🎬 Pick the best photo or video from Reindeer Games. No sign-up needed:';
     try{if(navigator.share){await navigator.share({title:'Reindeer Games: pick the best photo',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
     try{await navigator.clipboard.writeText(`${text} ${url}`);toast('Link copied. Paste it in a text.')}catch(err){toast('Press and hold the link to copy it')}return}
@@ -1812,7 +1809,7 @@ function supComputeAll(C){
 // Tastiest Treats and Content Creator: picked by vote or the Rudolph Committee, always listed first.
 const PICKS=[['treat','🍪','Tastiest Treats','Best desserts left for a Rudolph thief'],['creator','🎬','Content Creator','Best photo or video']];
 function pickCard(W,[k,em,title,desc],i,mine){const t=W[k]||{},won=!!t.id,me=won&&t.id===mine;
-  const v=won?(HOW[t.how]||''):isPast()?'Not entered':t.how?`Decided by ${({vote:'neighborhood vote',committee:'the Rudolph Committee',judge:'a guest judge'})[t.how]||'the Rudolph Committee'}`:'To be announced';
+  const v=won?(HOW[t.how]||''):isPast()?'Not entered':t.how?`Decided by ${({vote:'neighborhood vote',committee:'the Rudolph Committee',judge:'guest judges'})[t.how]||'the Rudolph Committee'}`:'To be announced';
   const shot=won&&t.media&&D().media.some(m=>m.id===t.media)?`<button type="button" class="bwgo linkbtn" data-media="${esc(t.media)}">See the winning shot ›</button>`:'';
   return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${title} <span class="supem">${em}</span></span><b>${won?esc(shortFam(t.id)):'TBD'}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(v)}</span><small>${desc}</small>${shot}</div>`}
 function bonusCards(C){

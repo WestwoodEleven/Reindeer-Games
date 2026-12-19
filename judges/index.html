@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reindeer Games · Judges’ Gallery</title>
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Reindeer Games">
+<meta property="og:title" content="Reindeer Games · Judges’ Gallery">
+<meta property="og:description" content="Every photo and video from the game. No sign-up needed.">
+<meta property="og:url" content="https://findrudolph.com/judges/">
+<meta property="og:image" content="https://findrudolph.com/og-judges.png?v=1">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Reindeer Games Judges’ Gallery: tap to see every photo.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://findrudolph.com/og-judges.png?v=1">
+<style>body{margin:0;background:#B3122E;color:#fff;font:700 1.1rem system-ui,sans-serif;display:grid;place-items:center;height:100vh;text-align:center}</style>
+</head><body>
+<p>Opening the Judges’ Gallery…</p>
+<script>
+// Forwards to the site's judge view. The code is the part after ?c= (or anything after ?).
+var q=new URLSearchParams(location.search),c=(q.get('c')||location.search.slice(1)).toLowerCase();
+if(/^[a-z0-9]{6,30}$/.test(c))location.replace('/?judge='+c);else document.body.innerHTML='<p>This judge link is missing its code. Ask the organizer for the link again.</p>';
+</script>
+</body></html>

@@ -1592,7 +1592,8 @@ function bigWinsHtml(C,inFinale){
    only this season's family photos and videos, with no names. View only: the organizer enters the winner.
    */
 const JUDGE_DAYS=3;
-const judgeUrl=c=>`${location.origin}${location.pathname}?judge=${c}`;
+// The /judges/ page has its own link preview ("Judges’ Gallery") and forwards to ?judge=code.
+const judgeUrl=c=>`${location.origin}/judges/?c=${c}`;
 function liveJudgeLink(){const y=viewSeason();return (S.jLinks||[]).filter(l=>l.active&&l.until>Date.now()&&String(l.season)===y).sort((a,b)=>b.at-a.at)[0]||null}
 function judgePicks(l){return l?(S.judges||[]).filter(j=>j.code===l.id&&j.pick).sort((a,b)=>(a.at||0)-(b.at||0)):[]}
 let jApplied='',jBuilding=false,jT=0;

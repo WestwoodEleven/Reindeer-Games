@@ -689,6 +689,18 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 .dmeter{height:12px;border-radius:6px;background:var(--bg);overflow:hidden;display:flex;margin:6px 0 4px}.dmeter i{background:var(--accent)}.dmeter i.g{background:repeating-linear-gradient(45deg,var(--muted) 0 3px,transparent 3px 6px);opacity:.7}
 .dattn{background:rgba(242,193,78,.14);border:2px solid #F2C14E;border-radius:12px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;gap:4px}
 .sbtag{display:inline-block;font:800 .74rem/1.3 var(--f-body);letter-spacing:.02em;color:#2B1A12;background:#F2C14E;border:1.5px solid #2B1A12;border-radius:999px;padding:2px 9px;margin-left:4px;vertical-align:3px;white-space:nowrap;text-shadow:none}
+.jbox{border-top:1.5px dashed var(--edge);padding-top:10px;display:flex;flex-direction:column;gap:8px}.jbox .jlink{font:600 .8rem ui-monospace,monospace;background:var(--bg);border:1.5px solid var(--edge);border-radius:10px;padding:8px 10px;word-break:break-all}
+.jbox .jpick{display:flex;gap:10px;align-items:center}.jbox .jpick img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:2px solid #F2C14E}
+#judge{position:fixed;inset:0;z-index:9999;background:#14110f;color:#fff;overflow-y:auto;-webkit-overflow-scrolling:touch;font-family:var(--f-body),system-ui,sans-serif}
+#judge .jh{position:sticky;top:0;z-index:2;background:#B3122E;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}#judge .jh b{display:block;font:400 1.35rem/1.1 var(--f-display),system-ui;color:#fff}#judge .jh small{display:block;margin-top:4px;font-weight:700;opacity:.9;font-size:.86rem}
+#judge .jmsg{margin:12px;padding:12px 14px;border-radius:14px;background:#1D5C3A;font-weight:700;font-size:.92rem;line-height:1.35}#judge .jmsg.gold{background:#F2C14E;color:#2B1A12}
+#judge .jgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px 3px calc(30px + env(safe-area-inset-bottom))}
+#judge .jt{position:relative;aspect-ratio:1;background:#2a2420;border:0;padding:0;overflow:hidden;cursor:pointer}#judge .jt img{width:100%;height:100%;object-fit:cover;display:block}
+#judge .jt .pl{position:absolute;right:5px;bottom:5px;background:rgba(0,0,0,.6);border-radius:999px;font-size:.7rem;font-weight:800;padding:2px 7px}
+#judge .jt.on{outline:4px solid #F2C14E;outline-offset:-4px}#judge .jt.on::after{content:'★ Your pick';position:absolute;left:5px;top:5px;background:#F2C14E;color:#2B1A12;font-size:.7rem;font-weight:800;border-radius:999px;padding:2px 8px}
+#jv{position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column}#jv .jvm{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}#jv img,#jv video{max-width:100%;max-height:100%;object-fit:contain}
+#jv .jvb{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#14110f}#jv .jvb button{flex:1;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font:800 1rem var(--f-body),system-ui;padding:13px 6px;cursor:pointer}
+#jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
 .brA{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:11px 14px;margin-bottom:12px}
 .brA .e{font-size:28px;flex:none}.brA .tx{flex:1;min-width:0}.brA b{display:block;font:400 1.08rem/1.15 var(--f-display);color:#F2C14E}.brA small{display:block;font-size:.8rem;font-weight:700;opacity:.92;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brA u{flex:none;font-weight:800;font-size:.88rem;color:#fff}
 .brwhere{background:var(--bg);border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;margin:10px 0 16px;font-size:.92rem;display:grid;gap:4px}
@@ -1055,8 +1067,9 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="treat"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="treat"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
         <h4 style="margin:10px 0 0">🎬 Content Creator</h4>
         <p class="small muted" style="margin:0">Best photo or video. You can also open the winning photo in the Gallery and tap “Make this the Content Creator winner.”</p>
-        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
+        <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option><option value="judge">Guest judge</option></select></label></div>
         <p class="small muted" id="crNote" style="margin:0"></p>
+        <div id="judgeBox" class="jbox"></div>
         <p class="small muted" style="margin:6px 0 0">Tip: to let everyone vote, make a poll in the feed, then pick the winner here.</p>
         <label style="display:flex;flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show the fun honorable mentions</b><br><span class="small muted">Extras like First Steal and Longest Streak. Tastiest Treats and Content Creator always show. The rest stay hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
       </div>
@@ -1182,7 +1195,7 @@ const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
 const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
 let keepsP=null;
-function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=14';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
+function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=15';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
 function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
@@ -1550,7 +1563,7 @@ function wins(C){
   return {took,rank,top,most,final:set?fc:null,finalSet:set,last,treat:pick('treat'),creator:pick('creator')};
 }
 // How a voted trophy was decided, as shown on its card.
-const HOW={vote:'🗳️ Neighborhood vote',committee:'🎖️ Rudolph Committee pick'};
+const HOW={vote:'🗳️ Neighborhood vote',committee:'🎖️ Rudolph Committee pick',judge:'🧑‍⚖️ Guest judge’s pick'};
 const shortFam=id=>fam(id).replace(/^The\s+/,'');
 function bigWinsHtml(C,inFinale){
   const W=wins(C),done=keepsOpen(),end=gameEnd(),mine=myHome()?.id;
@@ -1563,6 +1576,84 @@ function bigWinsHtml(C,inFinale){
   return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
     <div class="bw"><div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>GRAND PRIZE</small>${fc}</div>
     <button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button></div>`;
+}
+/* ---------- Content Creator judge ----------
+   The organizer makes a private link (judgeLinks/{code}). A guest opens it, gets an anonymous sign-in, and sees
+   only this season's family photos and videos, with no names. Their pick (judges/{uid}.pick) becomes the
+   Content Creator winner as soon as the organizer's site sees it. */
+const JUDGE_DAYS=3;
+const judgeUrl=c=>`${location.origin}${location.pathname}?judge=${c}`;
+function liveJudgeLink(){const y=viewSeason();return (S.jLinks||[]).filter(l=>l.active&&l.until>Date.now()&&String(l.season)===y).sort((a,b)=>b.at-a.at)[0]||null}
+function judgePickFor(l){return l?(S.judges||[]).filter(j=>j.code===l.id&&j.pick).sort((a,b)=>(b.pickAt||0)-(a.pickAt||0))[0]||null:null}
+let jApplied='';
+async function applyJudgePick(){try{if(!isOrg()||S.demo)return;const l=liveJudgeLink(),j=judgePickFor(l);if(!j)return;
+  const key=j.pick+'|'+j.pickAt;if(jApplied===key)return;const m=D().media.find(x=>x.id===j.pick);if(!m||!homeById(m.byHome))return;
+  const cur=(seasonCfg().trophies||{}).creator||{};jApplied=key;
+  if(cur.media===m.id&&cur.how==='judge')return;
+  await trSave('creator',{home:m.byHome,media:m.id,how:'judge'},`The judge picked Content Creator: ${fam(m.byHome)} 🎬`)}catch(e){}}
+function rJudgeAdmin(){const el=$('#judgeBox');if(!el)return;const l=liveJudgeLink();
+  if(!l){el.innerHTML=`<b>🧑‍⚖️ Guest judge</b><p class="small muted" style="margin:0">Make a private link for someone outside the game to pick Content Creator. They see every family photo and video with no names, and no sign-up needed. Their pick becomes the winner automatically. The link works for ${JUDGE_DAYS} days or until you turn it off.</p><div><button class="btn sm" type="button" data-jmake>Make a judge link</button></div>`;return}
+  const j=judgePickFor(l),m=j&&D().media.find(x=>x.id===j.pick),u=m&&(S.urls[m.thumbId||m.assetId]||'');
+  if(m&&!u)needUrl(m.thumbId||m.assetId).then(()=>render());
+  el.innerHTML=`<b>🧑‍⚖️ Guest judge link</b><div class="jlink">${esc(judgeUrl(l.id))}</div>
+    <div class="row" style="gap:8px"><button class="btn sm primary" type="button" data-jshare="${esc(l.id)}">Share the link</button><button class="btn sm" type="button" data-joff="${esc(l.id)}">Turn off</button></div>
+    ${m?`<div class="jpick">${u?`<img src="${esc(u)}" alt="">`:''}<p class="small" style="margin:0"><b>The judge picked a ${m.type==='video'?'video':'photo'} by ${esc(fam(m.byHome))}.</b> It’s set as the Content Creator winner. They can still change it while the link is on.</p></div>`
+      :`<p class="small muted" style="margin:0">No pick yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
+document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
+  if(t.closest('[data-jmake]')){const a=new Uint8Array(9);crypto.getRandomValues(a);const code=[...a].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36).slice(-3);
+    await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.');return}
+  const sh=t.closest('[data-jshare]');if(sh){const url=judgeUrl(sh.dataset.jshare),text='You’re the judge! 🎬 Pick the best photo or video from Reindeer Games. No sign-up needed:';
+    try{if(navigator.share){await navigator.share({title:'Reindeer Games: pick the best photo',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
+    try{await navigator.clipboard.writeText(`${text} ${url}`);toast('Link copied. Paste it in a text.')}catch(err){toast('Press and hold the link to copy it')}return}
+  const off=t.closest('[data-joff]');if(off){if(!off.dataset.armed){off.dataset.armed=1;off.textContent='Tap again to turn off';return}
+    await W(()=>S.db.doc('judgeLinks/'+off.dataset.joff).set({active:false},{merge:true}),'Judge link turned off');return}});
+// The judge's page: its own guest sign-in (separate from the main site), photos only, no names.
+async function startJudge(code){
+  window.render=()=>{};document.documentElement.style.overflow='hidden';
+  const box=document.createElement('div');box.id='judge';document.body.appendChild(box);
+  const head=`<div class="jh"><b>🎬 Content Creator judge</b><small>Reindeer Games · Emerald Bay</small></div>`;
+  const msg=(t,cls='')=>{box.innerHTML=head+`<div class="jmsg ${cls}">${t}</div>`};
+  msg('Loading the photos…');
+  let app,auth,db,st;
+  try{app=firebase.initializeApp(CFG,'judge');auth=app.auth();db=app.firestore();st=app.storage()}catch(e){msg('Couldn’t start. Reload the page.');return}
+  const signIn=async()=>{await auth.signInAnonymously();return auth.currentUser.uid};
+  let uid;try{await new Promise(r=>{const u=auth.onAuthStateChanged(()=>{u();r()})});uid=auth.currentUser?auth.currentUser.uid:await signIn()}
+  catch(e){msg(e&&e.code==='auth/operation-not-allowed'?'This judge link isn’t switched on yet. Ask the organizer to turn on guest sign-in.':'Couldn’t connect. Check your signal and reload.');return}
+  let link=null;try{const d=await db.doc('judgeLinks/'+code).get();link=d.exists?d.data():null}catch(e){}
+  if(!link||!link.active||link.until<Date.now()){msg('This judge link isn’t active anymore. Ask the organizer for a new one.');return}
+  let jref=db.doc('judges/'+uid),jd=null;try{jd=await jref.get()}catch(e){}
+  if(jd&&jd.exists&&jd.data().code!==code){await auth.signOut();uid=await signIn();jref=db.doc('judges/'+uid);jd=null}
+  try{if(!jd||!jd.exists)await jref.set({code,at:Date.now()})}catch(e){msg('Couldn’t open this judge link. Ask the organizer for a new one.');return}
+  let pick=jd&&jd.exists?jd.data().pick||null:null;
+  let items=[];try{items=(await db.collection('media').get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){msg('Couldn’t load the photos. Reload to try again.');return}
+  items=items.filter(m=>String(m.season)===String(link.season)&&!m.rudolph&&m.byHome&&(m.type==='photo'||m.type==='video'))
+    .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+  if(!items.length){msg('No photos or videos yet.');return}
+  const urls={},want={};let active=0;const q=[];
+  const getUrl=p=>p?(urls[p]?Promise.resolve(urls[p]):want[p]||(want[p]=new Promise(res=>{q.push([p,res]);pump()}))):Promise.resolve('');
+  function pump(){while(active<6&&q.length){const [p,res]=q.shift();active++;st.ref(p).getDownloadURL().then(u=>{urls[p]=u;res(u)}).catch(()=>res('')).finally(()=>{active--;pump()})}}
+  const banner=()=>pick?`<div class="jmsg gold">★ You picked one! It’s saved. You can change your pick anytime while this link is on.</div>`
+    :`<div class="jmsg">Pick the best photo or video of the game: ${items.length} to choose from. Tap one to see it big, then tap <b>Pick this one</b>. Names are hidden so it’s fair.</div>`;
+  function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt${m.id===pick?' on':''}" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumbId||m.assetId)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
+    box.querySelectorAll('img[data-p]').forEach(im=>getUrl(im.dataset.p).then(u=>{if(u)im.src=u}))}
+  grid();
+  let cur=0;
+  async function view(i){cur=(i+items.length)%items.length;const m=items[cur];let v=document.getElementById('jv');if(!v){v=document.createElement('div');v.id='jv';document.body.appendChild(v)}
+    v.innerHTML=`<div class="jvm"><div class="jvc"><button data-jx>✕ Close</button><span>${cur+1} of ${items.length}</span></div><div class="small" style="opacity:.7">Loading…</div></div>
+      <div class="jvb"><button data-jn="-1" aria-label="Previous">‹</button><button class="go" data-jp>${m.id===pick?'★ Your pick':'Pick this one'}</button><button data-jn="1" aria-label="Next">›</button></div>`;
+    const src=await getUrl(m.type==='video'?(m.playId||m.assetId):m.assetId);if(cur!==items.indexOf(m))return;
+    const holder=v.querySelector('.jvm>div:last-child');if(!src){holder.textContent='Couldn’t load this one.';return}
+    holder.outerHTML=m.type==='video'?`<video src="${esc(src)}" controls playsinline autoplay></video>`:`<img src="${esc(src)}" alt="">`}
+  box.addEventListener('click',e=>{const b=e.target.closest('[data-ji]');if(b)view(+b.dataset.ji)});
+  document.addEventListener('click',async e=>{const v=document.getElementById('jv');if(!v||!v.contains(e.target))return;
+    if(e.target.closest('[data-jx]')){v.remove();grid();return}
+    const n=e.target.closest('[data-jn]');if(n){view(cur+(+n.dataset.jn));return}
+    const p=e.target.closest('[data-jp]');if(p){const m=items[cur];if(m.id===pick)return;p.disabled=true;
+      try{await jref.update({pick:m.id,pickAt:Date.now()});pick=m.id;p.textContent='★ Your pick';
+        const t=document.createElement('div');t.className='jmsg gold';t.style.cssText='position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:10001;text-align:center';t.textContent='★ Saved as your pick! Thank you, judge.';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+      catch(err){p.textContent='Couldn’t save. Tap to try again.'}p.disabled=false}});
+  let x0=null;document.addEventListener('touchstart',e=>{if(document.getElementById('jv'))x0=e.touches[0].clientX},{passive:true});
+  document.addEventListener('touchend',e=>{if(x0===null||!document.getElementById('jv'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50&&!(e.target.closest&&e.target.closest('video')))view(cur+(dx<0?1:-1))},{passive:true});
 }
 /* ---------- brunch sign-up ---------- */
 // Lives in config/game seasons[y].brunch = {on, onAt, showAt, at}. Sign-ups: brunch/{season}_{homeId} = {name, n, bring, home, by, at, season}.
@@ -2417,6 +2508,7 @@ function rAdmin(C){
        if(el.dataset.sig!==sg&&document.activeElement!==el){el.dataset.sig=sg;el.innerHTML=`<option value="">Not entered yet (shows TBD)</option>`+hs.map(h=>`<option value="${esc(h.id)}">${esc(h.family)} · ${esc(h.number)}</option>`).join('');el.value=hs.some(h=>h.id===cu)?cu:''}});
      if(document.activeElement!==$('#hmShow'))$('#hmShow').checked=hmOn();
      try{rBrunchAdmin()}catch(e){}
+     try{rJudgeAdmin()}catch(e){}
      document.querySelectorAll('.trHow').forEach(el=>{if(document.activeElement!==el)el.value=(T[el.dataset.tr]||{}).how||''});
      const cm=D().media.find(m=>m.id===(T.creator||{}).media);
      $('#crNote').innerHTML=cm?`Winning shot: a ${cm.type==='image'?'photo':'video'} from ${esc(fam(cm.byHome))}. <button type="button" class="linkbtn" data-media="${esc(cm.id)}">See it</button>`:''}}
@@ -3367,6 +3459,8 @@ function startMain(){
   if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));
   if(S.isOwner)subs.push(db.collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
   if(S.isOwner)subs.push(db.collection('joins').onSnapshot(q=>{S.joins=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
+  if(S.isOwner)subs.push(db.collection('judgeLinks').onSnapshot(q=>{S.jLinks=q.docs.map(d=>({...d.data(),id:d.id}));render();applyJudgePick()},()=>{}));
+  if(S.isOwner)subs.push(db.collection('judges').onSnapshot(q=>{S.judges=q.docs.map(d=>({...d.data(),id:d.id}));render();applyJudgePick()},()=>{}));
 }
 function signedOut(){unsubAll();S.me=null;S.email='';S.isOwner=false;S.memberDoc=false;S.memberHome=null;S.members=[];S.blocks=[];S.reports=[];S.ready=false;S.myJoin=undefined;S.joins=[];S.live={config:{},homes:[],events:[],media:[],posts:[],replies:[],brunch:[]};S.urls={}}
 function watchUser(user){
@@ -3434,6 +3528,7 @@ document.addEventListener('click',async e=>{
 });
 (async()=>{
   if(!window.firebase||!CFG.apiKey||!CFG.projectId){S.notConfigured=true;S.authReady=true;renderNow();return}
+  {const jc=new URLSearchParams(location.search).get('judge');if(jc&&/^[a-z0-9]{6,30}$/.test(jc)){startJudge(jc);return}}
   firebase.initializeApp(CFG);
   fbAuth=firebase.auth();S.db=firebase.firestore();fbStore=firebase.storage();S.assets=assetShim;
   // Keep a copy of the game on this device so it opens instantly, even with weak signal. Not on iPhones/iPads:

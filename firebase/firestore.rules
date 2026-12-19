@@ -20,6 +20,15 @@ service cloud.firestore {
     function isMember() {
       return isOrg() || (signedIn() && exists(/databases/$(database)/documents/members/$(request.auth.uid)));
     }
+    // Content Creator judge: a guest (anonymous sign-in) who opened a live judge link. Sees photos only.
+    function judgeLinkOk(code) {
+      let l = get(/databases/$(database)/documents/judgeLinks/$(code)).data;
+      return l.active == true && l.until > request.time.toMillis();
+    }
+    function isJudge() {
+      return signedIn() && exists(/databases/$(database)/documents/judges/$(request.auth.uid))
+        && judgeLinkOk(get(/databases/$(database)/documents/judges/$(request.auth.uid)).data.code);
+    }
     function myHome() {
       return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.homeId;
     }
@@ -209,8 +218,25 @@ service cloud.firestore {
         || (isMember() && request.resource.data.home == myHome() && id == request.resource.data.season + '_' + myHome()));
       allow delete: if isOrg() || (isMember() && resource.data.home == myHome());
     }
+    // Judge links: the code is the secret. Anyone holding it can read that one link; only the organizer lists or changes them.
+    match /judgeLinks/{code} {
+      allow get: if signedIn();
+      allow list, write: if isOrg();
+    }
+    // One doc per judge (their guest sign-in): which link they used and the photo they picked.
+    match /judges/{uid} {
+      allow read: if isOrg() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code', 'at'])
+        && request.resource.data.code is string && judgeLinkOk(request.resource.data.code);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pick', 'pickAt'])
+        && request.resource.data.pick is string && request.resource.data.pick.size() < 100
+        && judgeLinkOk(resource.data.code);
+      allow delete: if isOrg();
+    }
     match /media/{id} {
-      allow read: if isMember();
+      allow read: if isMember() || isJudge();
       allow create: if isMember() && request.resource.data.by == request.auth.uid;
       // Reactions on photo posts: anyone in the game can add or remove their own.
       allow update: if isOrg() || (isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions', 'reactBy']) && ownReactBy());

@@ -16,6 +16,16 @@ service firebase.storage {
       return isOrg() || (request.auth != null
         && firestore.exists(/databases/(default)/documents/members/$(request.auth.uid)));
     }
+    // Content Creator judge (guest with a live judge link): may view game photos and videos.
+    function isJudge() {
+      return request.auth != null
+        && firestore.exists(/databases/(default)/documents/judges/$(request.auth.uid))
+        && judgeOk(firestore.get(/databases/(default)/documents/judges/$(request.auth.uid)).data.code);
+    }
+    function judgeOk(code) {
+      let l = firestore.get(/databases/(default)/documents/judgeLinks/$(code)).data;
+      return l.active == true && l.until > request.time.toMillis();
+    }
     // Family profile photos: anyone playing can see them; only that family (or an organizer) can change them.
     match /profiles/{homeId}/{file} {
       allow read: if isMember();
@@ -28,7 +38,7 @@ service firebase.storage {
     }
 
     match /media/{season}/{file} {
-      allow read: if isMember();
+      allow read: if isMember() || isJudge();
       allow create: if isMember()
         && request.resource.size < 500 * 1024 * 1024
         && request.resource.contentType.matches('image/.*|video/.*');

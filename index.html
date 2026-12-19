@@ -1589,8 +1589,8 @@ function bigWinsHtml(C,inFinale){
 }
 /* ---------- Content Creator judge ----------
    The organizer makes a private link (judgeLinks/{code}). A guest opens it, gets an anonymous sign-in, and sees
-   only this season's family photos and videos, with no names. Their pick (judges/{uid}.pick) becomes the
-   Content Creator winner as soon as the organizer's site sees it. */
+   only this season's family photos and videos, with no names. View only: the organizer enters the winner.
+   */
 const JUDGE_DAYS=3;
 const judgeUrl=c=>`${location.origin}${location.pathname}?judge=${c}`;
 function liveJudgeLink(){const y=viewSeason();return (S.jLinks||[]).filter(l=>l.active&&l.until>Date.now()&&String(l.season)===y).sort((a,b)=>b.at-a.at)[0]||null}
@@ -1614,20 +1614,16 @@ async function judgeSync(){try{if(!isOrg()||S.demo||jBuilding)return;const l=liv
   catch(e){console.warn('judge list',e)}finally{jBuilding=false;S.jProg=null;render()}}
 async function applyJudgePick(){} // picks are shown to the organizer; the winner is entered by hand
 function rJudgeAdmin(){const el=$('#judgeBox');if(!el)return;const l=liveJudgeLink();
-  if(!l){el.innerHTML=`<b>🧑‍⚖️ Guest judge</b><p class="small muted" style="margin:0">Make a private link for judges outside the game. Each judge sees every family photo and video with no names (no sign-up) and picks a favorite. You’ll see every judge’s pick here, then set the winner yourself. The link works for ${JUDGE_DAYS} days or until you turn it off.</p><div><button class="btn sm" type="button" data-jmake>Make a judge link</button></div>`;return}
-  const picks=judgePicks(l).map((j,i)=>({n:i+1,m:D().media.find(x=>x.id===j.pick)})).filter(x=>x.m);
-  picks.forEach(({m})=>{const p=m.thumbId||m.assetId;if(!S.urls[p])needUrl(p).then(()=>render())});
+  if(!l){el.innerHTML=`<b>🧑‍⚖️ Guest judge</b><p class="small muted" style="margin:0">Make a private link for judges outside the game. They can browse every family photo and video with no names and no sign-up. You set the winner yourself once they’ve chosen. The link works for ${JUDGE_DAYS} days or until you turn it off.</p><div><button class="btn sm" type="button" data-jmake>Make a judge link</button></div>`;return}
   el.innerHTML=`<b>🧑‍⚖️ Guest judge link</b><div class="jlink">${esc(judgeUrl(l.id))}</div>
     <div class="row" style="gap:8px"><button class="btn sm primary" type="button" data-jshare="${esc(l.id)}">Share the link</button><button class="btn sm" type="button" data-joff="${esc(l.id)}">Turn off</button></div>
-    ${S.jProg?`<p class="small" style="margin:0">⏳ Getting the photos ready for the judges… ${S.jProg.done} of ${S.jProg.of}. Keep this page open a moment.</p>`:l.items?`<p class="small muted" style="margin:0">${l.items.length} photos and videos ready. Send the same link to every judge; each gets their own pick.</p>`:''}
-    ${picks.length?`<p class="small" style="margin:4px 0 0"><b>Judges’ favorites</b> (tap to view):</p>${picks.map(({n,m})=>{const u=S.urls[m.thumbId||m.assetId]||'';return `<button type="button" class="jpick linkbtn" data-media="${esc(m.id)}" style="text-align:left;padding:0">${u?`<img src="${esc(u)}" alt="">`:''}<span class="small"><b>Judge ${n}</b> picked a ${m.type==='video'?'video':'photo'} by ${esc(fam(m.byHome))}</span></button>`}).join('')}
-      <p class="small muted" style="margin:0">When they agree on a winner, set it above (Content Creator → family), or open the photo and tap “Make this the Content Creator winner.”</p>`
-      :`<p class="small muted" style="margin:0">No picks yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
+    ${S.jProg?`<p class="small" style="margin:0">⏳ Getting the photos ready for the judges… ${S.jProg.done} of ${S.jProg.of}. Keep this page open a moment.</p>`:l.items?`<p class="small muted" style="margin:0">${l.items.length} photos and videos ready. Send the same link to every judge.</p>`:''}
+    <p class="small muted" style="margin:0">Judges can only look. When they’ve chosen, set the winner above (Content Creator → family), or open the photo in the Gallery and tap “Make this the Content Creator winner.” Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
   if(t.closest('[data-jmake]')){const a=new Uint8Array(9);crypto.getRandomValues(a);const code=[...a].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36).slice(-3);
     if(await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.')&&!((seasonCfg().trophies||{}).creator||{}).how)trSave('creator',{how:'judge'});return}
-  const sh=t.closest('[data-jshare]');if(sh){const url=judgeUrl(sh.dataset.jshare),text='You’re the judge! 🎬 Pick the best photo or video from Reindeer Games. No sign-up needed:';
-    try{if(navigator.share){await navigator.share({title:'Reindeer Games: pick the best photo',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
+  const sh=t.closest('[data-jshare]');if(sh){const url=judgeUrl(sh.dataset.jshare),text='You’re a judge! 🎬 Here are all the Reindeer Games photos and videos. No sign-up needed:';
+    try{if(navigator.share){await navigator.share({title:'Reindeer Games photos',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
     try{await navigator.clipboard.writeText(`${text} ${url}`);toast('Link copied. Paste it in a text.')}catch(err){toast('Press and hold the link to copy it')}return}
   const off=t.closest('[data-joff]');if(off){if(!off.dataset.armed){off.dataset.armed=1;off.textContent='Tap again to turn off';return}
     await W(()=>S.db.doc('judgeLinks/'+off.dataset.joff).set({active:false},{merge:true}),'Judge link turned off');return}});
@@ -1635,7 +1631,7 @@ document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)retur
 async function startJudge(code){
   window.render=()=>{};document.documentElement.style.overflow='hidden';
   const box=document.createElement('div');box.id='judge';document.body.appendChild(box);
-  const head=`<div class="jh"><b>🎬 Content Creator judge</b><small>Reindeer Games · Emerald Bay</small></div>`;
+  const head=`<div class="jh"><b>🎬 Reindeer Games photos</b><small>Reindeer Games · Emerald Bay</small></div>`;
   const msg=(t,cls='')=>{box.innerHTML=head+`<div class="jmsg ${cls}">${t}</div>`};
   msg('Loading the photos…');
   let app,auth,db;
@@ -1645,22 +1641,17 @@ async function startJudge(code){
   catch(e){msg(e&&e.code==='auth/operation-not-allowed'?'This judge link isn’t switched on yet. Ask the organizer to turn on guest sign-in.':'Couldn’t connect. Check your signal and reload.');return}
   let link=null;try{const d=await db.doc('judgeLinks/'+code).get();link=d.exists?d.data():null}catch(e){}
   if(!link||!link.active||link.until<Date.now()){msg('This judge link isn’t active anymore. Ask the organizer for a new one.');return}
-  let jref=db.doc('judges/'+uid),jd=null;try{jd=await jref.get()}catch(e){}
-  if(jd&&jd.exists&&jd.data().code!==code){await auth.signOut();uid=await signIn();jref=db.doc('judges/'+uid);jd=null}
-  try{if(!jd||!jd.exists)await jref.set({code,at:Date.now()})}catch(e){msg('Couldn’t open this judge link. Ask the organizer for a new one.');return}
-  let pick=jd&&jd.exists?jd.data().pick||null:null;
   let items=(link.items||[]).filter(m=>m&&m.full);
   if(!items.length){msg('The photos are still being gathered. Try again in a few minutes.');return}
   const getUrl=p=>Promise.resolve(p||'');
-  const banner=()=>pick?`<div class="jmsg gold">★ You picked one! It’s saved. You can change your pick anytime while this link is on.</div>`
-    :`<div class="jmsg">Pick the best photo or video of the game: ${items.length} to choose from. Tap one to see it big, then tap <b>Pick this one</b>. Names are hidden so it’s fair.</div>`;
-  function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt${m.id===pick?' on':''}" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumb)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
+  const banner=()=>`<div class="jmsg">All ${items.length} photos and videos from the game. Tap one to see it big, and swipe or use the arrows to compare. Names are hidden so it’s fair.</div>`;
+  function grid(){box.innerHTML=head+banner()+`<div class="jgrid">${items.map((m,i)=>`<button class="jt" data-ji="${i}" aria-label="Open ${m.type} ${i+1}"><img data-p="${esc(m.thumb)}" alt="">${m.type==='video'?'<span class="pl">▶ Video</span>':''}</button>`).join('')}</div>`;
     box.querySelectorAll('img[data-p]').forEach(im=>{im.loading='lazy';im.src=im.dataset.p})}
   grid();
   let cur=0;
   async function view(i){cur=(i+items.length)%items.length;const m=items[cur];let v=document.getElementById('jv');if(!v){v=document.createElement('div');v.id='jv';document.body.appendChild(v)}
     v.innerHTML=`<div class="jvm"><div class="jvc"><button data-jx>✕ Close</button><span>${cur+1} of ${items.length}</span></div><div class="small" style="opacity:.7">Loading…</div></div>
-      <div class="jvb"><button data-jn="-1" aria-label="Previous">‹</button><button class="go" data-jp>${m.id===pick?'★ Your pick':'Pick this one'}</button><button data-jn="1" aria-label="Next">›</button></div>`;
+      <div class="jvb"><button data-jn="-1" aria-label="Previous">‹ Previous</button><button data-jn="1" aria-label="Next">Next ›</button></div>`;
     const src=m.type==='video'?(m.play||m.full):m.full;if(cur!==items.indexOf(m))return;
     const holder=v.querySelector('.jvm>div:last-child');if(!src){holder.textContent='Couldn’t load this one.';return}
     holder.outerHTML=m.type==='video'?`<video src="${esc(src)}" controls playsinline autoplay></video>`:`<img src="${esc(src)}" alt="">`}
@@ -1668,10 +1659,7 @@ async function startJudge(code){
   document.addEventListener('click',async e=>{const v=document.getElementById('jv');if(!v||!v.contains(e.target))return;
     if(e.target.closest('[data-jx]')){v.remove();grid();return}
     const n=e.target.closest('[data-jn]');if(n){view(cur+(+n.dataset.jn));return}
-    const p=e.target.closest('[data-jp]');if(p){const m=items[cur];if(m.id===pick)return;p.disabled=true;
-      try{await jref.update({pick:m.id,pickAt:Date.now()});pick=m.id;p.textContent='★ Your pick';
-        const t=document.createElement('div');t.className='jmsg gold';t.style.cssText='position:fixed;left:12px;right:12px;top:calc(60px + env(safe-area-inset-top));z-index:10001;text-align:center';t.textContent='★ Saved as your pick! Thank you, judge.';document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
-      catch(err){p.textContent='Couldn’t save. Tap to try again.'}p.disabled=false}});
+  });
   let x0=null;document.addEventListener('touchstart',e=>{if(document.getElementById('jv'))x0=e.touches[0].clientX},{passive:true});
   document.addEventListener('touchend',e=>{if(x0===null||!document.getElementById('jv'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50&&!(e.target.closest&&e.target.closest('video')))view(cur+(dx<0?1:-1))},{passive:true});
 }

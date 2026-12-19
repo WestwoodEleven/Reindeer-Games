@@ -957,6 +957,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <ul class="files" id="fileList"></ul>
         <input type="text" id="note" maxlength="200" placeholder="Add a note (optional)" aria-label="Note (optional)">
         <p class="small" id="whenLink" style="margin:0"><span class="muted">Took him earlier?</span> <button type="button" class="linkbtn" id="whenShow" style="padding:0">Change the time</button></p>
+        <p class="small" id="graceNote" hidden style="margin:0;background:#FFF4CC;color:#2B1A12;border-radius:10px;padding:8px 10px;font-weight:700">⏰ Time has been called. You can still log a steal that happened <i>before</i> time was called, for 10 minutes. Set when you took him.</p>
         <label class="field" id="whenWrap" hidden><span>When did you take him?</span><input type="datetime-local" id="when"></label>
       </div>
       <button class="btn red block" id="logSubmit" type="submit">Log it</button>
@@ -1193,12 +1194,18 @@ const notStarted=()=>!S.demo&&!isPast()&&!!gameStart()&&Date.now()<gameStart();
 const whenTxt=ms=>{const d=new Date(ms);return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+' at '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})};
 const gameOver=()=>!S.demo&&!isPast()&&!!gameEnd()&&Date.now()>gameEnd();
 // Keepsakes (poster, season cards, photo book) unlock for everyone when the game ends. The code loads only when needed.
-const keepsOpen=()=>!S.demo&&(isPast()||gameOver());
+// After time is called, results (finale, keepsakes) wait until the organizer enters the Grand Prize winner.
+const gpIn=()=>!!(seasonCfg()||{}).finalCapture;
+const resultsIn=()=>isPast()||(gameOver()&&gpIn());
+const keepsOpen=()=>!S.demo&&resultsIn();
+// Families can still log steals that happened before the call for 10 minutes after it.
+const GRACE=10*6e4;
+const graceOpen=()=>gameOver()&&Date.now()<gameEnd()+GRACE;
 let keepsP=null;
 function loadKeeps(){return keepsP||(keepsP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='keepsakes.js?v=16';s.onload=()=>ok();s.onerror=()=>{keepsP=null;s.remove();no(new Error('load'))};document.head.appendChild(s)}))}
 async function openKeep(kind,arg){try{await loadKeeps();RGK.open(kind,arg)}catch(e){toast('Couldn’t open that. Check your connection and try again.')}}
 // The first time a family opens the site after the game ends, their season card pops up once.
-function maybeKeepCard(){if(S.demo||!gameOver()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
+function maybeKeepCard(){if(S.demo||!gameOver()||!gpIn()||!myHome()||!$('#sheetWrap').hidden)return;const k='rg-card-'+viewSeason();
   try{if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch{return}
   setTimeout(()=>{if($('#sheetWrap').hidden&&route()==='feed')openKeep('card')},1800)}
 function seasonCfg(y=viewSeason()){const c=D().config;if(S.demo)return c;const m=c.seasons||{};
@@ -1523,6 +1530,9 @@ function rBoard(C){
 // Unlogged moves earn no point and don't start anyone's hour or daily limit (we don't know when they happened).
 // Applies to past steals too, since points are worked out from the log.
 const COOLDOWN=36e5;
+// Last morning (Sun Dec 20, 2026, 8:00–9:50 AM PT): the wait between points drops to 30 minutes.
+const FAST={from:Date.parse('2026-12-20T08:00:00-08:00'),to:Date.parse('2026-12-20T09:50:00-08:00'),ms:30*6e4};
+const coolFor=t=>t>=FAST.from&&t<=FAST.to?FAST.ms:COOLDOWN;
 const NOPT={back:'Steal-back',cool:'Too soon',pair:'Already scored off them today'};
 function pointRules(C){if(C._pr)return C._pr;const no=new Map(),last={},pairs=new Set();let prev=null;
   C.items.forEach(it=>{const ev=it.gap?null:it.ev;
@@ -1531,7 +1541,7 @@ function pointRules(C){if(C._pr)return C._pr;const no=new Map(),last={},pairs=ne
     const to=ev.to,from=ev.from,t=Date.parse(ev.at);let why=null;
     if(!to){prev=it;return}
     if(ev&&prev&&!prev.gap&&prev.ev.kind==='steal'&&prev.ev.from&&prev.ev.to&&ev.from===prev.ev.to&&ev.to===prev.ev.from)why='back';
-    else if(last[to]!=null&&t-last[to]<COOLDOWN)why='cool';
+    else if(last[to]!=null&&t-last[to]<coolFor(t))why='cool';
     else if(from&&pairs.has(to+'|'+from+'|'+ptDay(t)))why='pair';
     if(why)no.set(ev.id,why);else{last[to]=t;if(from)pairs.add(to+'|'+from+'|'+ptDay(t))}
     prev=it});
@@ -1547,12 +1557,12 @@ function checkLoggedPoint(){const k=S.ptCheck;if(!k)return;if(Date.now()>k.until
   let body='';
   if(why==='back')body=`You took Rudolph right back from ${esc(mid(fam(e.from)))}, who just took him from you. Steal-backs are logged, but they don’t earn a point.`;
   else if(why==='cool'){const no=pointRules(C);const prev=C.items.filter(it=>!it.gap&&it.ev.kind==='steal'&&it.ev.to===e.to&&it.ev.id!==e.id&&!no.has(it.ev.id)&&Date.parse(it.ev.at)<=Date.parse(e.at)).pop();
-    const nxt=prev?Date.parse(prev.ev.at)+COOLDOWN:null;
-    body=`Your family already earned a point less than an hour ago. Each family can earn one point per hour.${nxt?` Your next steal can score after <b>${esc(new Date(nxt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}</b>.`:''}`}
+    const cd=coolFor(Date.parse(e.at)),nxt=prev?Date.parse(prev.ev.at)+cd:null;
+    body=`Your family already earned a point less than ${cd<COOLDOWN?'30 minutes':'an hour'} ago. Each family can earn one point ${cd<COOLDOWN?'every 30 minutes this morning':'per hour'}.${nxt?` Your next steal can score after <b>${esc(new Date(nxt).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}</b>.`:''}`}
   else body=`Your family already scored off ${esc(mid(fam(e.from)))} today. You can score off them again tomorrow, or off any other family now.`;
   openSheet(`${shTop('Logged! No point for this one','Steal logged')}<div class="stack"><p style="margin:0">${body}</p>
     <p class="small muted" style="margin:0">The steal still counts on the map and in the steal log, with a “no point” label.</p><button class="btn primary" type="button" data-close>Got it</button></div>`)}
-const backTag=(C,e)=>{if(!C||!C.items)return '';const w=pointRules(C).get(e.id);return w?` <span class="sbtag" title="${w==='cool'?'Within an hour of their last point':w==='pair'?'Each family can score off the same family once a day':'Taken right back from the family that just took him'}">${NOPT[w]} · no point</span>`:''};
+const backTag=(C,e)=>{if(!C||!C.items)return '';const w=pointRules(C).get(e.id);return w?` <span class="sbtag" title="${w==='cool'?'Too soon after their last point':w==='pair'?'Each family can score off the same family once a day':'Taken right back from the family that just took him'}">${NOPT[w]} · no point</span>`:''};
 function wins(C){
   const {took}=tally(C);
   const rank=Object.entries(took).sort((a,b)=>b[1]-a[1]),top=rank.length?rank[0][1]:0;
@@ -1572,7 +1582,7 @@ function bigWinsHtml(C,inFinale){
   const when=end?new Date(end).toLocaleDateString([],{month:'short',day:'numeric'})+', '+new Date(end).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'';
   const fin=W.finalSet;
   const fc=fin?`<b>${esc(shortFam(W.final))}</b><i>Had Rudolph when time was called</i>`
-    :isPast()?`<b>Not entered</b><i>No Grand Prize winner was recorded</i>`:`<b>TBD</b><i>Whoever has Rudolph when time is called</i>`;
+    :isPast()?`<b>Not entered</b><i>No Grand Prize winner was recorded</i>`:gameOver()?`<b>Being confirmed</b><i>The Rudolph Committee is checking who had Rudolph</i>`:`<b>TBD</b><i>Whoever has Rudolph when time is called</i>`;
   return `${inFinale?'':`<div class="trh" style="margin-top:6px"><span>🏆 ${done?esc(viewSeason())+' winners':'The two big trophies'}</span><span></span></div>`}
     <div class="bw"><div class="bwc ${fin?'gold':'tbd'}${fin&&W.final===mine?' me':''}"><span class="e">🏁</span><small>GRAND PRIZE</small>${fc}</div>
     <button type="button" data-tosb class="bwc ${done?'gold':''}${done&&W.most.includes(mine)?' me':''}"><span class="e">🏆</span><small>MOST STEALS</small>${ms}<span class="bwgo">See the leaderboard ↓</span></button></div>`;
@@ -2005,11 +2015,15 @@ function rLog(){
   let g='';
   if(S.demo)g=`<div class="empty"><h3>Logging is off in the example</h3><p>Exit the example to log real steals.</p></div>`;
   else if(!S.me)g=`<div class="empty"><h3>Sign in to log a steal</h3></div>`;
-  else if(gameOver()&&!org)g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the game ended don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
+  else if(gameOver()&&!org&&!graceOpen())g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the game ended don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
   else if(notStarted()&&!org)g=`<div class="empty"><h3>The game hasn’t started yet 🦌</h3><p>Logging opens ${esc(whenTxt(gameStart()))}. Read the rules while you wait.</p><a class="btn red" href="#rules">Read the rules</a></div>`;
   else if(isPast()&&!org)g=`<div class="empty"><h3>The ${esc(viewSeason())} game is over</h3><p>New steals go in the ${esc(curSeason())} game.</p><button class="btn red" data-season="${esc(curSeason())}">Go to ${esc(curSeason())}</button></div>`;
   else if(!mh&&!org)g=`<div class="empty"><h3>Join the game first</h3><p>Add your family so the steal counts for you.</p><button class="btn red" data-join>Join the game</button></div>`;
   gate.innerHTML=g;form.hidden=!!g;if(g)return;
+  // Grace period: the steal must have happened before the call, so ask when.
+  {const gr=graceOpen()&&!org,note=$('#graceNote');if(note)note.hidden=!gr;
+    if(gr&&$('#whenWrap').hidden){$('#whenWrap').hidden=false;$('#whenLink').hidden=true;$('#when').value=localInput(new Date(gameEnd()-6e4))}
+    if(gr)$('#when').max=localInput(new Date(gameEnd()))}
   $('#actingWrap').hidden=!org;
   const hs=sortHomes(D().homes);
   if(org)fillSelect($('#acting'),hs.map(h=>[h.id,`${h.number} · ${h.family}`]));
@@ -2048,6 +2062,8 @@ function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
 function finaleHtml(C){if(!gameOver())return'';
+  if(!gpIn())return `<div class="card" style="text-align:center;padding:18px 16px;margin-bottom:12px;background:#B3122E;color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge)"><div style="font:400 1.6rem/1.1 var(--f-display);color:#F2C14E">🏁 Time’s up!</div>
+    <p style="margin:8px 0 0;font-weight:700">The Rudolph Committee is confirming the Grand Prize winner. Results are coming soon!</p>${graceOpen()?`<p class="small" style="margin:8px 0 0;opacity:.9">Took Rudolph before time was called but didn’t log it yet? You have until ${esc(new Date(gameEnd()+GRACE).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}. <a href="#log" style="color:#fff;font-weight:800">Log it now</a></p>`:''}</div>`;
   // The two big trophies, same as the Trophy Room.
   const W=wins(C),total=C.vis.filter(e=>e.kind==='steal').length,fin=W.final;
   const key='rg-final-'+viewSeason();
@@ -2517,7 +2533,7 @@ function rAdmin(C){
      $('#fcLab').textContent=called?'Grand Prize winner':'Who has Rudolph right now?';
      const go=$('#ctGo');if(!go.dataset.armed){go.className=called?'btn block':'btn red block';go.textContent=called?'Reopen the game':'🏁 Call time'}
      const W=wins(C);
-     $('#fcNote').textContent=called?`⏱️ Time was called ${whenTxt(called)}.${cur&&homeById(cur)?` Grand Prize: ${fam(cur)}.`:''} If you picked the wrong family, change it above.`
+     $('#fcNote').textContent=called?`⏱️ Time was called ${whenTxt(called)}.${cur&&homeById(cur)?` Grand Prize: ${fam(cur)}. If you picked the wrong family, change it above.`:` Pick the Grand Prize winner above. Results and keepsakes go out once you do.${W.last?` For reference, the last logged steal ended at ${fam(W.last)}.`:''}`}`
        :W.last?`For reference, the last logged steal ended at ${fam(W.last)}.`:'No steals logged yet.';
      const T=seasonCfg().trophies||{};
      document.querySelectorAll('.trFam').forEach(el=>{const cu=(T[el.dataset.tr]||{}).home||'',sg=sig+'#'+cu;
@@ -3102,6 +3118,8 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   if(!unsure&&!$('#other').value&&!vnum){toast('Tap the house you took him from, or “Not sure.”');return}
   if(!atv){toast('Pick when it happened.');return}
   let at=new Date(atv).toISOString();
+  if(!isOrg()&&gameOver()){if(!graceOpen()){toast('Logging is closed. The game is over.');return}
+    if(+new Date(at)>gameEnd()){toast('That’s after time was called. Only steals before the call count.');return}}
   // Logged late? If someone already logged taking Rudolph FROM this family, and the records never had him
   // reaching them, this steal must have happened just before that one. Slot it in there automatically.
   if($('#whenWrap').hidden){const fix=lateSlot(acting);if(fix)at=fix}

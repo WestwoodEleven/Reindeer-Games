@@ -74,7 +74,7 @@ async function gameConfig() {
   const season = String(c.current || new Date().getFullYear());
   const sc = (c.seasons || {})[season] || (c.start || c.end ? { start: c.start, end: c.end, startTime: c.startTime, endTime: c.endTime } : {});
   // No end time: the game ends when the organizer calls time (calledAt).
-  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: sc.calledAt ? Number(sc.calledAt) : null, finalCapture: sc.finalCapture || null, brunch: sc.brunch || null };
+  return { season, startAt: ptTime(sc.start, sc.startTime, false), endAt: sc.calledAt ? Number(sc.calledAt) : null, finalCapture: sc.finalCapture || null, serverCalled: !!sc.serverCalled, brunch: sc.brunch || null };
 }
 
 // The game kicks off at the organizer's start time, or when Rudolph's starting house is set, whichever is later.
@@ -249,9 +249,46 @@ exports.gameOverAlert = onSchedule({ schedule: '* * * * *', timeZone: 'America/L
   const cfg = await gameConfig();
   if (!cfg) return;
   await kickoffCheck(cfg);
+  await secretCall(cfg);
   await finaleCheck(cfg);
   await brunchCheck(cfg);
 });
+
+// ---------- Secret end of the 2026 game ----------
+// The server picks a random moment between 9:20 and 9:50 AM PT on Sun Dec 20, 2026, the first time it runs,
+// and keeps it in a document no player (or organizer) can read. At that moment it calls time: the game ends,
+// everyone gets the announcement, and a pinned post goes up from Rudolph. The organizer enters the Grand Prize
+// winner afterwards (results and keepsakes wait for that). If the organizer already called time, it does nothing.
+const SECRET = { season: '2026', from: Date.parse('2026-12-20T09:20:00-08:00'), to: Date.parse('2026-12-20T09:50:00-08:00') };
+const TIMES_UP = 'Times Up! The family who had Rudolph at their house - or last had Rudolph at their house if Rudolph was in transit - when time was called is the Grand Prize winner!';
+async function secretCall(cfg) {
+  if (cfg.season !== SECRET.season) return;
+  const ref = db.doc('serverOnly/secretEnd' + SECRET.season);
+  let d = await ref.get();
+  if (!d.exists) {
+    const at = SECRET.from + require('crypto').randomInt(0, SECRET.to - SECRET.from + 1);
+    await db.runTransaction(async t => { if (!(await t.get(ref)).exists) t.set(ref, { at, pickedAt: Date.now() }); });
+    d = await ref.get();
+  }
+  const s = d.data() || {};
+  if (s.called || cfg.endAt || Date.now() < s.at) return;
+  if (Date.now() - s.at > 3 * 3600e3) return; // never fire hours late (e.g. if deployed after the window)
+  const claimed = await db.runTransaction(async t => {
+    if ((await t.get(ref)).data().called) return false;
+    t.set(ref, { called: true, calledRunAt: Date.now() }, { merge: true });
+    return true;
+  });
+  if (!claimed) return;
+  await db.doc('config/game').set({ seasons: { [SECRET.season]: { calledAt: s.at, serverCalled: true } } }, { merge: true });
+  // Pinned post from Rudolph. Made empty first, then filled in, so the regular post alert stays quiet
+  // and families get exactly one alert (the one below).
+  const post = db.collection('posts').doc(), now = new Date();
+  await post.set({ season: SECRET.season, by: 'rudolph', byHome: null, rudolph: true, text: '', at: now.toISOString(), createdAt: now.getTime(),
+    reactions: {}, announce: true, pinned: true, pinnedAt: now.getTime() });
+  await post.update({ text: '\ud83c\udfc1 ' + TIMES_UP });
+  await sendAll({ title: '\ud83c\udfc1 Times Up!', body: TIMES_UP.replace(/^Times Up! /, ''), link: '#feed' });
+  console.log('secretCall: time called');
+}
 
 // Brunch sign-up: one alert per season, when the organizer's card goes up (right away, or at the "show starting" time).
 async function brunchCheck({ season, brunch }) {
@@ -281,8 +318,10 @@ async function kickoffCheck(cfg) {
   if (Date.now() >= at && Date.now() - at <= FRESH) await sendKickoff(cfg.season, st.id);
 }
 
-async function finaleCheck({ season, endAt, finalCapture }) {
+async function finaleCheck({ season, endAt, finalCapture, serverCalled }) {
   if (!endAt || Date.now() <= endAt || Date.now() - endAt > FRESH) return;
+  // Results go out only once the organizer has entered the Grand Prize winner.
+  if (!finalCapture) return;
   // Sent once per call of time: reopening and calling time again re-arms it. (Older records are just a send time.)
   const ref = db.doc('config/finale');
   const claimed = await db.runTransaction(async t => {
@@ -312,7 +351,8 @@ async function finaleCheck({ season, endAt, finalCapture }) {
   const fin = finalCapture ? await familyOf(finalCapture) : null;
   parts.unshift(fin ? `\ud83c\udfc1 Grand Prize: ${fin}` : `\ud83c\udfc1 Grand Prize: whoever has Rudolph when time is called`);
   const body = parts.length ? `${parts.join('. ')}. Merry Christmas! \ud83c\udf84` : `The ${season} Reindeer Games are over! Merry Christmas! \ud83c\udf84`;
-  await sendAll({ title: '\ud83c\udfc1 Time\u2019s up!', body, link: '#feed', kind: 'steals' });
+  // If the server already announced time's up, this one is the results.
+  await sendAll({ title: serverCalled ? '\ud83c\udfc6 The results are in!' : '\ud83c\udfc1 Time\u2019s up!', body, link: '#feed', kind: 'steals' });
 }
 
 // ---------- Lighter playback copies of videos ----------

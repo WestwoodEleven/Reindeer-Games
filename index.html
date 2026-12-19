@@ -1618,7 +1618,7 @@ function rJudgeAdmin(){const el=$('#judgeBox');if(!el)return;const l=liveJudgeLi
       :`<p class="small muted" style="margin:0">No pick yet. Works until ${esc(new Date(l.until).toLocaleString('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}.</p>`}`}
 document.addEventListener('click',async e=>{const t=e.target;if(!t.closest)return;
   if(t.closest('[data-jmake]')){const a=new Uint8Array(9);crypto.getRandomValues(a);const code=[...a].map(x=>(x%36).toString(36)).join('')+Date.now().toString(36).slice(-3);
-    await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.');return}
+    if(await W(()=>S.db.doc('judgeLinks/'+code).set({season:viewSeason(),active:true,at:Date.now(),until:Date.now()+JUDGE_DAYS*864e5,by:S.me}),'Judge link ready. Tap Share to send it.'))trSave('creator',{how:'judge'});return}
   const sh=t.closest('[data-jshare]');if(sh){const url=judgeUrl(sh.dataset.jshare),text='You’re the judge! 🎬 Pick the best photo or video from Reindeer Games. No sign-up needed:';
     try{if(navigator.share){await navigator.share({title:'Reindeer Games: pick the best photo',text,url});return}}catch(err){if(err&&err.name==='AbortError')return}
     try{await navigator.clipboard.writeText(`${text} ${url}`);toast('Link copied. Paste it in a text.')}catch(err){toast('Press and hold the link to copy it')}return}
@@ -1808,7 +1808,7 @@ function supComputeAll(C){
 // Tastiest Treats and Content Creator: picked by vote or the Rudolph Committee, always listed first.
 const PICKS=[['treat','🍪','Tastiest Treats','Best desserts left for a Rudolph thief'],['creator','🎬','Content Creator','Best photo or video']];
 function pickCard(W,[k,em,title,desc],i,mine){const t=W[k]||{},won=!!t.id,me=won&&t.id===mine;
-  const v=won?(HOW[t.how]||''):isPast()?'Not entered':t.how?`Decided by ${t.how==='vote'?'neighborhood vote':'the Rudolph Committee'}`:'To be announced';
+  const v=won?(HOW[t.how]||''):isPast()?'Not entered':t.how?`Decided by ${({vote:'neighborhood vote',committee:'the Rudolph Committee',judge:'a guest judge'})[t.how]||'the Rudolph Committee'}`:'To be announced';
   const shot=won&&t.media&&D().media.some(m=>m.id===t.media)?`<button type="button" class="bwgo linkbtn" data-media="${esc(t.media)}">See the winning shot ›</button>`:'';
   return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${title} <span class="supem">${em}</span></span><b>${won?esc(shortFam(t.id)):'TBD'}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(v)}</span><small>${desc}</small>${shot}</div>`}
 function bonusCards(C){
@@ -1823,7 +1823,7 @@ function rBonus(C){
   const sub=mineP?`You won ${mineP[2]} ${mineP[1]}`:mineA?`You won ${esc(mineA.title)} ${mineA.em}`:!hmOn()?'Tastiest Treats &amp; Content Creator · more after the game':'';
   $('#bonusBar').innerHTML=`<button type="button" class="bonusbar${mineP||mineA?' me':''}" data-bonus><span class="ems">${ems}</span><b>${n} honorable mentions${sub?`<small>${sub}</small>`:''}</b><u>See them</u></button>`}
 function openBonus(){const C=compute(),on=hmOn();
-  openSheet(`${shTop('🎖️ Honorable mentions',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">${on?'Tastiest Treats and Content Creator are picked by neighborhood vote or the Rudolph Committee. The rest are one per family: if a family already won one, it goes to the next best.':'Tastiest Treats and Content Creator are picked by neighborhood vote or the Rudolph Committee. More fun awards show up after the game.'}</p>${bonusCards(C)}
+  openSheet(`${shTop('🎖️ Honorable mentions',esc(viewSeason()))}<p class="small muted" style="margin:0 0 12px">${on?'Tastiest Treats and Content Creator are picked by judges, not by the numbers. Each card says who decides. The rest are one per family: if a family already won one, it goes to the next best.':'Tastiest Treats and Content Creator are picked by judges, not by the numbers. Each card says who decides. More fun awards show up after the game.'}</p>${bonusCards(C)}
     ${on?'<p class="small muted" style="text-align:center;margin:14px 0 0">The newest steal joins the stats once he moves again. Distances are approximate.</p>':''}`)}
 /* ---------- family profiles ---------- */
 // Small round family picture, or a colored circle with the initial.

@@ -1626,7 +1626,7 @@ async function startJudge(code){
   try{if(!jd||!jd.exists)await jref.set({code,at:Date.now()})}catch(e){msg('Couldn’t open this judge link. Ask the organizer for a new one.');return}
   let pick=jd&&jd.exists?jd.data().pick||null:null;
   let items=[];try{items=(await db.collection('media').get()).docs.map(d=>({...d.data(),id:d.id}))}catch(e){msg('Couldn’t load the photos. Reload to try again.');return}
-  items=items.filter(m=>String(m.season)===String(link.season)&&!m.rudolph&&m.byHome&&(m.type==='photo'||m.type==='video'))
+  items=items.filter(m=>String(m.season)===String(link.season)&&!m.rudolph&&m.byHome&&(m.type==='image'||m.type==='video'))
     .sort((a,b)=>String(a.at).localeCompare(String(b.at)));
   if(!items.length){msg('No photos or videos yet.');return}
   const urls={},want={};let active=0;const q=[];

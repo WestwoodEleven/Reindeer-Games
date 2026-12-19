@@ -1798,6 +1798,10 @@ function supComputeAll(C){
   {const e=C.evs.find(x=>x.kind==='steal'&&C.num.get(x.id)===100&&vis.has(x.id)),h=e&&(e.byHome||e.to);
     if(h)out.unshift({title:'The Centurion Award',em:'💯',ids:[h],val:`Steal 100 · ${new Date(e.at).toLocaleDateString([],{month:'short',day:'numeric'})}`,sub:'Logged the 100th steal of the game'});
     else if(!isPast())out.unshift({title:'The Centurion Award',em:'💯',ids:[],label:'Up for grabs',val:`${steals.length} of 100 steals so far`,sub:'Goes to the family that logs Steal 100'})}
+  // Steal 150 award (2026): the Morans, who logged it as 150 (it became 151 once a forgotten steal was filled in).
+  if(viewSeason()==='2026'){const h=D().homes.find(x=>/\bmorans?\b/i.test(x.family||''));
+    if(h){const e=C.evs.find(x=>x.kind==='steal'&&C.num.get(x.id)===151&&vis.has(x.id)&&(x.byHome||x.to)===h.id);
+      out.splice(out[0]&&out[0].title==='The Centurion Award'?1:0,0,{title:'The Sesquicentennial Award',em:'🎉',ids:[h.id],val:e?`Steal 150 · ${new Date(e.at).toLocaleDateString([],{month:'short',day:'numeric'})}`:'Steal 150',sub:'Logged the 150th steal of the game'})}}
   // Totals.
   const houses=new Set(all.filter(e=>vis.has(e.id)&&e.to).map(e=>e.to)).size;
   const miles=steals.reduce((t,e)=>t+(e.from&&e.to?(milesBetween(e.from,e.to)||0):0),0);

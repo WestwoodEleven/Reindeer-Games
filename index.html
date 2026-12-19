@@ -1603,7 +1603,7 @@ const judgeSig=ms=>ms.map(m=>m.id+(m.playId?'+':'')).join(',').length+':'+ms.len
 // The judge has no access to the game's files, so the organizer's site looks up each photo's viewing link
 // (the same kind the Gallery uses) and saves the list into the judge link. Re-done when photos change.
 function judgeSyncSoon(){clearTimeout(jT);jT=setTimeout(judgeSync,3000)}
-async function judgeSync(){try{if(!isOrg()||S.demo||jBuilding)return;const l=liveJudgeLink();if(!l)return;
+async function judgeSync(){try{if(!isOrg()||S.demo||jBuilding||location.hash.replace('#','')!=='admin')return;const l=liveJudgeLink();if(!l)return;
   const ms=judgeMedia(),sig=judgeSig(ms);if(l.sig===sig&&l.items)return;
   jBuilding=true;S.jProg={done:0,of:ms.length};render();
   const items=[];for(let i=0;i<ms.length;i+=6){await Promise.all(ms.slice(i,i+6).map(async m=>{
@@ -2530,6 +2530,7 @@ function rAdmin(C){
      if(document.activeElement!==$('#hmShow'))$('#hmShow').checked=hmOn();
      try{rBrunchAdmin()}catch(e){}
      try{rJudgeAdmin()}catch(e){}
+     if(liveJudgeLink())judgeSyncSoon();
      document.querySelectorAll('.trHow').forEach(el=>{if(document.activeElement!==el)el.value=(T[el.dataset.tr]||{}).how||''});
      const cm=D().media.find(m=>m.id===(T.creator||{}).media);
      $('#crNote').innerHTML=cm?`Winning shot: a ${cm.type==='image'?'photo':'video'} from ${esc(fam(cm.byHome))}. <button type="button" class="linkbtn" data-media="${esc(cm.id)}">See it</button>`:''}}
@@ -3452,13 +3453,22 @@ function gotUrl(p,u){S.urls[p]=u;
 // file itself for older uploads without one). Full-size files are fetched when someone opens them.
 const urlQ=[],urlWait={};let urlActive=0;
 function pumpUrls(){while(urlActive<6&&urlQ.length){const p=urlQ.shift();urlActive++;
-  fbStore.ref(p).getDownloadURL().then(u=>{gotUrl(p,u);(urlWait[p]||[]).forEach(f=>f(u))}).catch(()=>{(urlWait[p]||[]).forEach(f=>f(''))})
+  fbStore.ref(p).getDownloadURL().then(u=>{gotUrl(p,u);urlSaveSoon();(urlWait[p]||[]).forEach(f=>f(u))}).catch(()=>{(urlWait[p]||[]).forEach(f=>f(''))})
     .finally(()=>{delete urlWait[p];urlPending.delete(p);urlActive--;pumpUrls()})}}
 function needUrl(p,first){if(!p)return Promise.resolve('');if(S.urls[p])return Promise.resolve(S.urls[p]);
   if(S.demo||!fbStore)return Promise.resolve('');
   return new Promise(res=>{(urlWait[p]=urlWait[p]||[]).push(res);
     if(!urlPending.has(p)){urlPending.add(p);first?urlQ.unshift(p):urlQ.push(p)}else if(first){const k=urlQ.indexOf(p);if(k>0){urlQ.splice(k,1);urlQ.unshift(p)}}
     pumpUrls()})}
+// Photo links saved on the media records (thumbUrl, url) let every phone skip the one-by-one lookups.
+function seedUrls(){for(const m of S.live.media){if(m.thumbUrl&&(m.thumbId||m.assetId)&&!S.urls[m.thumbId||m.assetId])S.urls[m.thumbId||m.assetId]=m.thumbUrl;if(m.url&&m.assetId&&!S.urls[m.assetId])S.urls[m.assetId]=m.url}}
+// The organizer's phone saves the links it has looked up onto the records, in the background.
+let urlDocT=0;function urlSaveSoon(){if(!isOrg()||S.demo)return;clearTimeout(urlDocT);urlDocT=setTimeout(saveUrls,8000)}
+async function saveUrls(){try{if(!isOrg()||S.demo||!S.db)return;const b=S.db.batch();let n=0;
+  for(const m of S.live.media){const tp=m.thumbId||m.assetId,up={};
+    if(!m.thumbUrl&&tp&&S.urls[tp])up.thumbUrl=S.urls[tp];if(!m.url&&m.assetId&&S.urls[m.assetId])up.url=S.urls[m.assetId];
+    if(Object.keys(up).length){b.update(S.db.collection('media').doc(m.id),up);if(++n>=400)break}}
+  if(n)await b.commit()}catch(e){console.warn('saveUrls',e)}}
 function loadUrls(){
   const ms=[...S.live.media].sort((a,b)=>String(b.at).localeCompare(String(a.at)));
   for(const m of ms){const p=m.thumbId||m.assetId;if(p&&!S.urls[p]&&!urlPending.has(p)){urlPending.add(p);urlQ.push(p)}}
@@ -3480,7 +3490,7 @@ function startMain(){
   subs.push(db.doc('config/game').onSnapshot(d=>{S.live.config=d.exists?{...d.data()}:{};linkNums();done()},err));
   subs.push(db.collection('homes').onSnapshot(q=>{S.live.homes=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done();syncIndex()},err));
   subs.push(db.collection('steals').onSnapshot(q=>{S.rawEvents=q.docs.map(d=>({...d.data(),id:d.id}));linkNums();done()},err));
-  subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));loadUrls();done();if(S.isOwner)judgeSyncSoon()},err));
+  subs.push(db.collection('media').onSnapshot(q=>{S.live.media=q.docs.map(d=>({...d.data(),id:d.id}));seedUrls();loadUrls();done();if(S.isOwner){judgeSyncSoon();urlSaveSoon()}},err));
   if(S.isOwner)subs.push(db.collection('houseIndex').onSnapshot(q=>{S.houseIdx=Object.fromEntries(q.docs.map(d=>[d.id,d.data()]));syncIndex()},err));
   if(S.isOwner)subs.push(db.doc('secrets/game').onSnapshot(d=>{S.gamePw=d.exists?(d.data().password||''):'';syncIndex();render()},err));
   if(S.isOwner)subs.push(db.collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({...d.data(),id:d.id}));render()},err));
@@ -3554,6 +3564,7 @@ document.addEventListener('click',async e=>{
 });
 (async()=>{
   if(!window.firebase||!CFG.apiKey||!CFG.projectId){S.notConfigured=true;S.authReady=true;renderNow();return}
+  try{history.scrollRestoration='manual'}catch(e){}
   {const jc=new URLSearchParams(location.search).get('judge');if(jc&&/^[a-z0-9]{6,30}$/.test(jc)){startJudge(jc);return}}
   firebase.initializeApp(CFG);
   fbAuth=firebase.auth();S.db=firebase.firestore();fbStore=firebase.storage();S.assets=assetShim;

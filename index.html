@@ -2713,12 +2713,14 @@ function openEventForm(e,preset={}){
       <label class="field"><span>${kind==='start'?'Rudolph starts at':'Taken by'}</span><select id="efTo"></select></label>
       <label class="field"><span>When</span><input type="datetime-local" id="efAt" required></label>
       <label class="field"><span>Note</span><input type="text" id="efNote" maxlength="200"></label>
+      ${!isNew&&kind==='steal'&&isOrg()?`<label class="field"><span>Logged by (organizer only)</span><select id="efBy"></select></label>`:''}
       <button class="btn red block" type="submit">Save</button>
       ${isNew?'':`<button type="button" class="btn danger block" id="efDel">Delete entry</button>`}
     </form>`);
   if(kind!=='start'){const f=e?.from??preset.from??'',vh=String(f).startsWith('n:')?homeById(f):null;
     fillSelect($('#efFrom'),[...homeOpts('Unknown'),...(vh&&vh.virtual?[[f,`${vh.number} · Not signed up yet`]]:[])]);$('#efFrom').value=f}
   fillSelect($('#efTo'),homeOpts(kind==='start'?null:'Unknown'));$('#efTo').value=e?.to??preset.to??'';
+  if($('#efBy')){fillSelect($('#efBy'),homeOpts('The organizer'));const bh=homeById(e.byHome)||homeById(S.members.find(m=>m.id===e.by)?.homeId);$('#efBy').value=bh?bh.id:''}
   $('#efAt').value=localInput(new Date(e?.at||preset.at||Date.now()));$('#efNote').value=e?.note||'';
   sh.querySelector('#ef').addEventListener('submit',async ev=>{ev.preventDefault();
     const from=kind==='start'?null:($('#efFrom').value||null),to=$('#efTo').value||null,atv=$('#efAt').value;
@@ -2728,6 +2730,7 @@ function openEventForm(e,preset={}){
     if(from&&from===to){toast('Pick two different families.');return}
     const vn=from&&from.startsWith('n:')?from.slice(2):null;
     const body={kind,from:vn?null:from,fromNo:vn,to,at:new Date(atv).toISOString(),note:$('#efNote').value.trim()};
+    if($('#efBy'))body.byHome=$('#efBy').value||null;
     const ok=await W(()=>isNew?col('steals').add({...body,season:viewSeason(),by:S.me,createdAt:Date.now()}):col('steals').doc(e.id).update(body),'Saved');
     if(ok)closeSheet();
   });

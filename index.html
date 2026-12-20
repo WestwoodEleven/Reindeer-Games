@@ -2004,6 +2004,7 @@ function rLog(){
   let g='';
   if(S.demo)g=`<div class="empty"><h3>Logging is off in the example</h3><p>Exit the example to log real steals.</p></div>`;
   else if(!S.me)g=`<div class="empty"><h3>Sign in to log a steal</h3></div>`;
+  else if(!org&&quietAt(Date.now())&&!gameOver())g=`<div class="empty"><h3>Steal hours are over 🌙</h3><p>Steals happen between 6 AM and 10 PM. Logging opens again at 6 AM. Sleep tight, and keep Rudolph lit!</p></div>`;
   else if(gameOver()&&!org&&!graceOpen())g=`<div class="empty"><h3>The game is over! 🏆</h3><p>Steals after the game ended don’t count. See who won in the Reindeer Feed.</p><a class="btn red" href="#feed">See the results</a></div>`;
   else if(notStarted()&&!org)g=`<div class="empty"><h3>The game hasn’t started yet 🦌</h3><p>Logging opens ${esc(whenTxt(gameStart()))}. Read the rules while you wait.</p><a class="btn red" href="#rules">Read the rules</a></div>`;
   else if(isPast()&&!org)g=`<div class="empty"><h3>The ${esc(viewSeason())} game is over</h3><p>New steals go in the ${esc(curSeason())} game.</p><button class="btn red" data-season="${esc(curSeason())}">Go to ${esc(curSeason())}</button></div>`;
@@ -2424,6 +2425,10 @@ function fitRules(){const el=$('#setRules');if(!el||!el.offsetParent)return;cons
   el.style.height='auto';el.style.height=Math.min(el.scrollHeight+4,cap)+'px';if(scrollY!==y)scrollTo(0,y)}
 /* ---------- visits (organizer-only activity) ---------- */
 // Once per person per day, plus which pages they opened that day. Only the organizer can read these.
+// Steal hours: 6 AM–10 PM Pacific. Enforced for logging from the night of Dec 19, 2026 on (older steals aren't touched).
+const QUIET_FROM=Date.parse('2026-12-19T22:00:00-08:00');
+const ptHour=t=>new Date(t-8*3600e3).getUTCHours();
+const quietAt=t=>t>=QUIET_FROM&&(ptHour(t)>=22||ptHour(t)<6);
 const ptDay=t=>new Date((typeof t==='number'?t:Date.parse(t))-8*3600e3).toISOString().slice(0,10);
 const VPAGES={feed:'Home',homes:'Map',log:'Log',leaders:'Trophies',gallery:'Gallery',rules:'Rules'};
 function trackVisit(v){if(S.demo||!S.me||!S.db||!isMember()||!VPAGES[v])return;
@@ -3108,6 +3113,8 @@ $('#logForm').addEventListener('submit',async ev=>{ev.preventDefault();
   if(!unsure&&!$('#other').value&&!vnum){toast('Tap the house you took him from, or “Not sure.”');return}
   if(!atv){toast('Pick when it happened.');return}
   let at=new Date(atv).toISOString();
+  if(!isOrg()&&quietAt(Date.now())&&!gameOver()){toast('Steal hours are 6 AM to 10 PM. Logging opens again at 6 AM.');return}
+  if(!isOrg()&&quietAt(+new Date(at))){toast('That time is outside steal hours (6 AM to 10 PM).');return}
   if(!isOrg()&&gameOver()){if(!graceOpen()){toast('Logging is closed. The game is over.');return}
     if(+new Date(at)>gameEnd()){toast('That’s after time was called. Only steals before the call count.');return}}
   // Logged late? If someone already logged taking Rudolph FROM this family, and the records never had him

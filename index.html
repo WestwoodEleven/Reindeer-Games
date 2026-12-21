@@ -703,6 +703,15 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 #jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
 #gameYear .yl{color:#F2C14E;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer;padding:6px 2px;margin:-6px -2px}
 .pch{margin:18px 0 6px}
+.ot-attn{background:#FFF4CC;color:#2B1A12;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:12px 14px}.ot-attn.ok{background:var(--surface);color:var(--ink)}
+.ot-attn h4{margin:0 0 6px;font:800 .78rem var(--f-body);letter-spacing:.12em;text-transform:uppercase}
+.ot-attn a{display:flex;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px dashed rgba(43,26,18,.3);font-weight:700;color:inherit;text-decoration:none;cursor:pointer}.ot-attn a:first-of-type{border-top:0}.ot-attn a u{font-weight:800;white-space:nowrap}
+.ot-top{display:flex;gap:8px}.ot-top .btn{flex:1}
+.ot-sec{background:var(--surface);border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;overflow:hidden}
+.ot-sh{display:flex;align-items:center;gap:10px;padding:14px;width:100%;background:none;border:0;color:var(--ink);text-align:left;font:400 1.15rem var(--f-display);cursor:pointer}.ot-sh .ic{font-size:1.3rem}.ot-sh .tx{flex:1;min-width:0}.ot-sh small{display:block;font:700 .78rem var(--f-body);color:var(--muted);margin-top:2px}.ot-sh i{font-style:normal;font-weight:800;color:var(--muted)}
+.ot-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;width:100%;background:none;border:0;border-top:1.5px solid var(--edge);color:var(--ink);font:800 .95rem var(--f-body);text-align:left;cursor:pointer}.ot-row span{font-weight:700;color:var(--muted);font-size:.85rem;text-align:right}.ot-row span::after{content:' ›';font-weight:800}.ot-row.open span::after{content:' ⌄'}
+.ot-body{padding:0 8px 10px}.ot-body>.card{box-shadow:none;margin:0}
+.ot-danger{border-color:var(--nose)}.ot-danger .ot-sh{color:var(--nose)}
 .prof-people{margin:-2px 0 0;text-align:center;color:var(--muted);font-weight:700;font-size:.9rem}
 .mrow{display:flex;gap:8px;margin-bottom:8px}.mrow input{flex:1;min-width:0;border:2px solid var(--edge);border-radius:12px;padding:11px 12px;font:600 1rem var(--f-body);background:var(--surface);color:var(--ink)}.mrow button{flex:none;width:44px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);color:var(--ink);font-weight:800;font-size:1rem;cursor:pointer}
 .off{background:radial-gradient(120% 90% at 50% 0%,#c21a38,#8e0e24);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:20px;padding:20px 16px 18px;text-align:center;margin-bottom:14px}
@@ -1029,26 +1038,30 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <h2>Organizer</h2>
     <div id="adminGate"></div>
     <div class="stack" id="adminBody">
-      <div class="card stack dash" id="dashCard"></div>
+      <div id="otAttn"></div>
+      <div class="ot-top"><button class="btn sm" type="button" data-otdash>📊 Activity</button></div>
+      <div class="card stack dash" id="dashCard" style="display:none"></div>
       <div class="card row" style="justify-content:space-between;align-items:center">
         <div style="flex:1;min-width:12rem"><h3 style="margin:0">Show Rudolph’s location</h3><p class="small muted" style="margin:2px 0 0">Off: you play like everyone else, with no spoilers. On: this phone shows where he is, on the map, feed and here. Only affects this device.</p></div>
         <label class="switch"><input type="checkbox" id="revealToggle"><span aria-hidden="true"></span><span class="sr">Show Rudolph’s location</span></label>
       </div>
-      <div class="card stack" id="pendingCard">
-        <div class="row" style="justify-content:space-between"><h3>Join requests</h3><span class="label" id="pendingCount"></span></div>
-        <ul class="homes" id="pendingList"></ul>
-      </div>
+      <div class="ot-sec " data-sec="setup"><button class="ot-sh" type="button" data-otsec="setup" aria-expanded="false"><span class="ic">🛠️</span><span class="tx">Setup<small id="otSum-setup"></small></span><i aria-hidden="true">⌄</i></button><div class="ot-rows" hidden>
+        <div class="ot-item" data-item="year"><button class="ot-row" type="button" data-otrow="year" aria-expanded="false"><b>Game year</b><span id="otS-year"></span></button><div class="ot-body" hidden>
       <div class="card stack">
         <div class="row" style="justify-content:space-between"><h3>Game year</h3><span class="label" id="curSeasonLbl"></span></div>
         <p class="small muted" id="seasonNote"></p>
         <button class="btn sm" id="newSeason" type="button" style="align-self:start"></button>
       </div>
+        </div></div>
+        <div class="ot-item" data-item="pw"><button class="ot-row" type="button" data-otrow="pw" aria-expanded="false"><b>Join password</b><span id="otS-pw"></span></button><div class="ot-body" hidden>
       <form class="card stack" id="pwForm" novalidate>
         <div class="row" style="justify-content:space-between"><h3>Join password</h3><span class="label" id="pwState"></span></div>
         <p class="small muted">Families who enter this after signing in join right away. Anyone without it can still request to join, and you approve them.</p>
         <label class="field"><span>Password</span><input type="text" id="pwInput" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="At least 4 characters, e.g. rudolph26"></label>
         <div class="row"><button class="btn primary" type="submit">Save password</button><button class="btn ghost" type="button" id="pwOff">Turn off</button></div>
       </form>
+        </div></div>
+        <div class="ot-item" data-item="settings"><button class="ot-row" type="button" data-otrow="settings" aria-expanded="false"><b>Game settings</b><span id="otS-settings"></span></button><div class="ot-body" hidden>
       <form class="card stack" id="setForm">
         <h3 id="setTitle">Game settings</h3>
         <div class="dtrow">
@@ -1060,24 +1073,44 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <label class="field"><span>Rules</span><textarea id="setRules" placeholder="Write the rules here. Each line becomes its own line on the Rules page."></textarea><small>Scroll inside the box to see all the rules. Edit them however you like.</small></label>
         <button class="btn primary" type="submit">Save settings</button>
       </form>
+        </div></div>
+        <div class="ot-item" data-item="families"><button class="ot-row" type="button" data-otrow="families" aria-expanded="false"><b>Families</b><span id="otS-families"></span></button><div class="ot-body" hidden>
       <div class="card stack">
         <div class="row" style="justify-content:space-between"><h3>Families</h3><button class="btn sm primary" id="addFam" type="button">Add a family</button></div>
         <ul class="homes" id="adminHomes"></ul>
       </div>
+        </div></div>
+      </div></div>
+      <div class="ot-sec " data-sec="live"><button class="ot-sh" type="button" data-otsec="live" aria-expanded="false"><span class="ic">🦌</span><span class="tx">During the game<small id="otSum-live"></small></span><i aria-hidden="true">⌄</i></button><div class="ot-rows" hidden>
+        <div class="ot-item" data-item="joins"><button class="ot-row" type="button" data-otrow="joins" aria-expanded="false"><b>Join requests</b><span id="otS-joins"></span></button><div class="ot-body" hidden>
+      <div class="card stack" id="pendingCard">
+        <div class="row" style="justify-content:space-between"><h3>Join requests</h3><span class="label" id="pendingCount"></span></div>
+        <ul class="homes" id="pendingList"></ul>
+      </div>
+        </div></div>
+        <div class="ot-item" data-item="record"><button class="ot-row" type="button" data-otrow="record" aria-expanded="false"><b>Rudolph’s record</b><span id="otS-record"></span></button><div class="ot-body" hidden>
       <div class="card stack">
         <h3>Rudolph’s record</h3>
         <p class="small muted">You see every entry, including the newest one that’s hidden from everyone else.</p>
         <div class="row"><button class="btn sm" id="addMove" type="button">Add an unlogged move</button></div>
         <ol class="cases" id="adminEvents"></ol>
       </div>
-      <div class="card stack" id="fcCard">
-        <h3>🏆 Trophies</h3>
-        <p class="small muted">Most steals is automatic and locks when you call time. The other three show “TBD” until you pick a winner here, then they show to everyone right away.</p>
+        </div></div>
+      </div></div>
+      <div class="ot-sec " data-sec="awards"><button class="ot-sh" type="button" data-otsec="awards" aria-expanded="false"><span class="ic">🏆</span><span class="tx">Awards & wrap-up<small id="otSum-awards"></small></span><i aria-hidden="true">⌄</i></button><div class="ot-rows" hidden>
+        <div class="ot-item" data-item="gp"><button class="ot-row" type="button" data-otrow="gp" aria-expanded="false"><b>Call time & Grand Prize</b><span id="otS-gp"></span></button><div class="ot-body" hidden>
+      <div class="card stack" id="gpCard">
         <h4 style="margin:6px 0 0">🏁 Grand Prize · call time</h4>
         <p class="small muted" style="margin:0">Whoever has Rudolph when you call time. Calling time ends the game: steals after that moment don’t count, the trophies are revealed and everyone gets a “Time’s up!” alert.</p>
         <label class="field" style="margin:0"><span id="fcLab">Who has Rudolph right now?</span><select id="fcFam"></select></label>
         <button class="btn red block" type="button" id="ctGo">🏁 Call time</button>
         <p class="small muted" id="fcNote" style="margin:0"></p>
+      </div>
+        </div></div>
+        <div class="ot-item" data-item="trophies"><button class="ot-row" type="button" data-otrow="trophies" aria-expanded="false"><b>Tastiest Treats & Content Creator</b><span id="otS-trophies"></span></button><div class="ot-body" hidden>
+      <div class="card stack" id="fcCard">
+        <h3>🏆 Trophies</h3>
+        <p class="small muted">Most steals is automatic. Tastiest Treats and Content Creator show “TBD” until you pick a winner here, then they show to everyone right away.</p>
         <h4 style="margin:10px 0 0">🍪 Tastiest Treats</h4>
         <p class="small muted" style="margin:0">Best desserts left for a Rudolph thief.</p>
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="treat"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="treat"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option></select></label></div>
@@ -1085,10 +1118,32 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <p class="small muted" style="margin:0">Best photo or video. You can also open the winning photo in the Gallery and tap “Make this the Content Creator winner.”</p>
         <div class="row" style="gap:8px"><label class="field" style="flex:1;margin:0;min-width:0"><span>Winner</span><select class="trFam" data-tr="creator"></select></label><label class="field" style="flex:1;margin:0;min-width:0"><span>Decided by</span><select class="trHow" data-tr="creator"><option value="">Not decided yet</option><option value="vote">Neighborhood vote</option><option value="committee">Rudolph Committee</option><option value="judge">Guest judges</option></select></label></div>
         <p class="small muted" id="crNote" style="margin:0"></p>
-        <div id="judgeBox" class="jbox"></div>
         <p class="small muted" style="margin:6px 0 0">Tip: to let everyone vote, make a poll in the feed, then pick the winner here.</p>
-        <label style="display:flex;flex-wrap:nowrap;gap:10px;margin-top:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show the fun honorable mentions</b><br><span class="small muted">Extras like First Steal and Longest Streak. Tastiest Treats and Content Creator always show. The rest stay hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
       </div>
+        </div></div>
+        <div class="ot-item" data-item="judge"><button class="ot-row" type="button" data-otrow="judge" aria-expanded="false"><b>Guest judge link</b><span id="otS-judge"></span></button><div class="ot-body" hidden>
+      <div class="card stack">
+        <div id="judgeBox" class="jbox" style="border-top:0;padding-top:0"></div>
+      </div>
+        </div></div>
+        <div class="ot-item" data-item="hm"><button class="ot-row" type="button" data-otrow="hm" aria-expanded="false"><b>Honorable mentions</b><span id="otS-hm"></span></button><div class="ot-body" hidden>
+      <div class="card stack">
+        <label style="display:flex;flex-wrap:nowrap;gap:10px;align-items:flex-start;cursor:pointer"><input type="checkbox" id="hmShow" style="margin-top:4px;flex:none;width:20px;height:20px"><span><b>Show the fun honorable mentions</b><br><span class="small muted">Extras like First Steal and Longest Streak. Tastiest Treats and Content Creator always show. The rest stay hidden until you turn this on, so they don’t distract from the game. When on, they show in the Trophy Room, the game-over card in the feed and the keepsakes.</span></span></label>
+      </div>
+        </div></div>
+        <div class="ot-item" data-item="keeps"><button class="ot-row" type="button" data-otrow="keeps" aria-expanded="false"><b>Keepsakes</b><span id="otS-keeps"></span></button><div class="ot-body" hidden>
+      <div class="card stack" id="keepCard">
+        <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
+        <p class="small muted">Families get the poster and their own season card when the game ends. You can preview everything here anytime. Best on a computer.</p>
+        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm" type="button" data-keep="poster">🗺️ Poster</button><button class="btn sm" type="button" data-keep="book">📖 Photo book (PDF)</button><button class="btn sm" type="button" data-keep="log">📒 Steal log</button></div>
+        <div class="row" style="gap:8px;align-items:flex-end"><label class="field" style="flex:1;margin:0;min-width:0"><span>Preview a family’s season card</span><select id="keepFam"></select></label><button class="btn sm" type="button" id="keepCardBtn">✨ Preview</button></div>
+        <div><button class="btn sm primary" type="button" data-keep="all">📦 Download everything</button><p class="small muted" style="margin:6px 0 0" id="keepAllNote"></p></div>
+        <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="keepBook" style="width:22px;height:22px;flex:none"><span>Let every family download the photo book</span></label>
+      </div>
+        </div></div>
+      </div></div>
+      <div class="ot-sec " data-sec="extras"><button class="ot-sh" type="button" data-otsec="extras" aria-expanded="false"><span class="ic">🎉</span><span class="tx">Extras<small id="otSum-extras"></small></span><i aria-hidden="true">⌄</i></button><div class="ot-rows" hidden>
+        <div class="ot-item" data-item="potluck"><button class="ot-row" type="button" data-otrow="potluck" aria-expanded="false"><b>Beach Potluck sign-up sheet</b><span id="otS-potluck"></span></button><div class="ot-body" hidden>
       <div class="card stack" id="brCard">
         <h3>🏖️ Beach Potluck sign-up sheet</h3>
         <p class="small muted" style="margin:0">A card at the top of the feed where families RSVP and say what they’re bringing. Everyone gets one alert when it goes up. It disappears on its own a few hours after the potluck.</p>
@@ -1098,19 +1153,17 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <p class="small muted" id="brNote" style="margin:0"></p>
         <div><button class="btn sm" type="button" data-brunch>Open the sign-up sheet</button></div>
       </div>
-      <div class="card stack" id="keepCard">
-        <div class="row" style="justify-content:space-between"><h3>Keepsakes</h3><span class="label" id="keepState"></span></div>
-        <p class="small muted">Families get the poster and their own season card when the game ends. You can preview everything here anytime. Best on a computer.</p>
-        <div class="row" style="flex-wrap:wrap;gap:8px"><button class="btn sm" type="button" data-keep="poster">🗺️ Poster</button><button class="btn sm" type="button" data-keep="book">📖 Photo book (PDF)</button><button class="btn sm" type="button" data-keep="log">📒 Steal log</button></div>
-        <div class="row" style="gap:8px;align-items:flex-end"><label class="field" style="flex:1;margin:0;min-width:0"><span>Preview a family’s season card</span><select id="keepFam"></select></label><button class="btn sm" type="button" id="keepCardBtn">✨ Preview</button></div>
-        <div><button class="btn sm primary" type="button" data-keep="all">📦 Download everything</button><p class="small muted" style="margin:6px 0 0" id="keepAllNote"></p></div>
-        <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="keepBook" style="width:22px;height:22px;flex:none"><span>Let every family download the photo book</span></label>
-      </div>
+        </div></div>
+      </div></div>
+      <div class="ot-sec ot-danger" data-sec="danger"><button class="ot-sh" type="button" data-otsec="danger" aria-expanded="false"><span class="ic">⚠️</span><span class="tx">Danger zone<small id="otSum-danger"></small></span><i aria-hidden="true">⌄</i></button><div class="ot-rows" hidden>
+        <div class="ot-item" data-item="reset"><button class="ot-row" type="button" data-otrow="reset" aria-expanded="false"><b>Reset the game</b><span id="otS-reset"></span></button><div class="ot-body" hidden>
       <div class="card stack" style="border-color:var(--nose)">
         <h3>Reset the game</h3>
         <p class="small muted">Clears this year’s steals, posts, replies, photos and videos, for a fresh start after testing. Families, sign-ins, rules and the join password stay.</p>
         <button class="btn sm danger" id="resetGame" type="button" style="align-self:start">Reset the game…</button>
       </div>
+        </div></div>
+      </div></div>
     </div>
   </section>
 </main>
@@ -1681,6 +1734,53 @@ async function startJudge(code){
   let x0=null;document.addEventListener('touchstart',e=>{if(document.getElementById('jv'))x0=e.touches[0].clientX},{passive:true});
   document.addEventListener('touchend',e=>{if(x0===null||!document.getElementById('jv'))return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>50&&!(e.target.closest&&e.target.closest('video')))view(cur+(dx<0?1:-1))},{passive:true});
 }
+/* ---------- organizer tools layout ----------
+   Sections (Setup, During the game, Awards & wrap-up, Extras, Danger zone) with one-line status rows that open
+   the existing controls in place. A "Needs attention" strip sits on top. Open sections are remembered. */
+const OTK='rg-orgsec';
+function otOpenSec(key,on){const sec=document.querySelector(`.ot-sec[data-sec="${key}"]`);if(!sec)return;const rows=sec.querySelector('.ot-rows'),btn=sec.querySelector('.ot-sh');
+  const open=on==null?rows.hidden:on;rows.hidden=!open;btn.setAttribute('aria-expanded',open);btn.querySelector('i').textContent=open?'⌃':'⌄';
+  try{const set=new Set(JSON.parse(localStorage.getItem(OTK)||'[]'));open?set.add(key):set.delete(key);localStorage.setItem(OTK,JSON.stringify([...set]))}catch(e){}}
+function otOpenRow(key,on){const it=document.querySelector(`.ot-item[data-item="${key}"]`);if(!it)return;const body=it.querySelector('.ot-body'),btn=it.querySelector('.ot-row');
+  const open=on==null?body.hidden:on;body.hidden=!open;btn.setAttribute('aria-expanded',open);btn.classList.toggle('open',open)}
+let otInit=false;
+function rOrgTools(C){if(!$('#otAttn'))return;
+  if(!otInit){otInit=true;let saved=null;try{saved=JSON.parse(localStorage.getItem(OTK)||'null')}catch(e){}
+    const phase=gameOver()?'awards':notStarted()||isPast()?'setup':'live';(saved&&saved.length?saved:[phase]).forEach(k=>otOpenSec(k,true))}
+  const T=seasonCfg().trophies||{},W=wins(C),steals=C.vis.filter(e=>e.kind==='steal').length,gaps=C.items.filter(i=>i.gap).length;
+  const pend=(S.joins||[]).filter(j=>j.status==='pending'&&!(S.members||[]).some(m=>m.id===j.id)).length,reports=(S.reports||[]).filter(r=>r.status==='open').length;
+  const fc=seasonCfg().finalCapture,jl=liveJudgeLink(),bs=(()=>{try{return brState()}catch(e){return 'off'}})();
+  const nm=t=>t&&homeById(t.home)?fam(t.home):'TBD';
+  const set=(k,t)=>{const el=document.getElementById('otS-'+k);if(el&&el.textContent!==t)el.textContent=t};
+  const pwOn=!/off/i.test($('#pwState').textContent||'');
+  set('year',`${curSeason()} game`);set('pw',$('#pwState').textContent||'');set('settings',gameStart()?new Date(gameStart()).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'America/Los_Angeles'})+' start · rules':'Not set');
+  set('families',String(D().homes.length));set('joins',pend?`${pend} waiting`:'None');set('record',`${steals} steals${gaps?` · ${gaps} unlogged`:''}`);
+  set('gp',!gameOver()?'Game in progress':homeById(fc)?`Grand Prize: ${fam(fc)}`:'Not entered yet');
+  set('trophies',`Treats: ${nm(T.treat)} · Creator: ${nm(T.creator)}`);
+  set('judge',jl?`On · until ${new Date(jl.until).toLocaleDateString('en-US',{weekday:'short',timeZone:'America/Los_Angeles'})}`:'Off');
+  set('hm',hmOn()?'Showing':'Hidden');set('keeps',$('#keepState').textContent||'');
+  set('potluck',bs==='open'?'Showing':bs==='soon'?'Scheduled':bs==='over'?'Over':'Hidden');set('reset','');
+  const sum=(k,t)=>{const el=document.getElementById('otSum-'+k);if(el&&el.textContent!==t)el.textContent=t};
+  sum('setup',`${curSeason()} game · password ${pwOn?'on':'off'} · ${D().homes.length} families`);
+  sum('live',`${pend?`${pend} join request${pend>1?'s':''} · `:''}${steals} steals`);
+  sum('awards',!gameOver()?'Opens up when time is called':`Grand Prize ${homeById(fc)?'set':'not entered'} · keepsakes ${keepsOpen()?'ready':'waiting'}`);
+  sum('extras',`Beach Potluck · ${bs==='open'?'showing':bs==='soon'?'scheduled':'hidden'}`);sum('danger','Reset the game');
+  // Needs attention
+  const A=[];
+  if(pend)A.push([`${pend} join request${pend>1?'s':''} waiting`,'Review','live','joins']);
+  if(reports)A.push([`${reports} report${reports>1?'s':''} to look at`,'Review','live','record']);
+  if(gameOver()&&!homeById(fc))A.push(['Grand Prize not entered yet','Enter it','awards','gp']);
+  if(gameOver()&&homeById(fc)){if(!homeById((T.treat||{}).home))A.push(['Tastiest Treats winner not set','Set it','awards','trophies']);if(!homeById((T.creator||{}).home))A.push(['Content Creator winner not set','Set it','awards','trophies'])}
+  try{const x=dashData(C);if(x.loaded){const q=x.fam.filter(f=>!f.steals&&!f.posts&&!f.media&&!f.reacts).length;if(q&&!isPast())A.push([`${q} famil${q>1?'ies haven’t':'y hasn’t'} played yet`,'See who','dash','']);if(x.vidWait)A.push([`${x.vidWait} video${x.vidWait>1?'s':''} still getting a light copy`,'','',''])}}catch(e){}
+  const html=A.length?`<div class="ot-attn"><h4>⚠️ Needs attention</h4>${A.map(([t,l,sec,it])=>`<a role="button" tabindex="0" data-otgo="${sec}" data-otit="${it}"><span>${esc(t)}</span>${l?`<u>${l} ›</u>`:''}</a>`).join('')}</div>`
+    :`<div class="ot-attn ok"><h4>✓ All good</h4><span class="small">Nothing needs you right now.</span></div>`;
+  const el=$('#otAttn');if(el.dataset.h!==html){el.dataset.h=html;el.innerHTML=html}}
+document.addEventListener('click',e=>{const t=e.target;if(!t.closest)return;
+  const sh=t.closest('[data-otsec]');if(sh){otOpenSec(sh.dataset.otsec);return}
+  const rw=t.closest('[data-otrow]');if(rw){otOpenRow(rw.dataset.otrow);return}
+  if(t.closest('[data-otdash]')){openDash();return}
+  const g=t.closest('[data-otgo]');if(g){const sec=g.dataset.otgo,it=g.dataset.otit;if(sec==='dash'){openDash();return}if(!sec)return;
+    otOpenSec(sec,true);if(it){otOpenRow(it,true);const el=document.querySelector(`.ot-item[data-item="${it}"]`);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})}}});
 /* ---------- brunch sign-up ---------- */
 // Lives in config/game seasons[y].brunch = {on, onAt, showAt, at}. Sign-ups: brunch/{season}_{homeId} = {name, n, bring, home, by, at, season}.
 // Times are Pacific (the game is in December, so -08:00).
@@ -2609,6 +2709,7 @@ function rAdmin(C){
      if(document.activeElement!==$('#hmShow'))$('#hmShow').checked=hmOn();
      try{rBrunchAdmin()}catch(e){}
      try{rJudgeAdmin()}catch(e){}
+     try{rOrgTools(C)}catch(e){console.warn('orgtools',e)}
      if(liveJudgeLink())judgeSyncSoon();
      document.querySelectorAll('.trHow').forEach(el=>{if(document.activeElement!==el)el.value=(T[el.dataset.tr]||{}).how||''});
      const cm=D().media.find(m=>m.id===(T.creator||{}).media);

@@ -701,6 +701,7 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 #jv{position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column}#jv .jvm{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}#jv img,#jv video{max-width:100%;max-height:100%;object-fit:contain}
 #jv .jvb{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#14110f}#jv .jvb button{flex:1;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font:800 1rem var(--f-body),system-ui;padding:13px 6px;cursor:pointer}
 #jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
+#gameYear .yl{color:#F2C14E;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer;padding:6px 2px;margin:-6px -2px}
 .brA{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:11px 14px;margin-bottom:12px}
 .brA .e{font-size:28px;flex:none}.brA .tx{flex:1;min-width:0}.brA b{display:block;font:400 1.08rem/1.15 var(--f-display);color:#F2C14E}.brA small{display:block;font-size:.8rem;font-weight:700;opacity:.92;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brA u{flex:none;font-weight:800;font-size:.88rem;color:#fff}
 .brwhere{background:var(--bg);border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;margin:10px 0 16px;font-size:.92rem;display:grid;gap:4px}
@@ -1398,7 +1399,9 @@ const themePref=()=>{try{return localStorage.getItem('rg-theme')||'auto'}catch{r
 function setTheme(k){try{k==='auto'?localStorage.removeItem('rg-theme'):localStorage.setItem('rg-theme',k)}catch{}
   if(k==='auto')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=k}
 function rWho(){
-  $('#gameYear').textContent=viewSeason();{const m=isMember();$('#hdrPlace').textContent=m?'EMERALD BAY':'INVITE ONLY';$('#hdrYear').hidden=!m}$('#seasonLbl').textContent=viewSeason();$('#seasonBtn').hidden=S.demo||!isMember()||allSeasons().length<2;
+  // The year in the header doubles as the year picker once there's more than one game.
+  {const multi=!S.demo&&isMember()&&allSeasons().length>1,y=esc(viewSeason());$('#gameYear').innerHTML=multi?`<span class="yl" data-seasons role="button" tabindex="0" aria-label="Choose game year">${y} ▾</span>`:y}
+  {const m=isMember();$('#hdrPlace').textContent=m?'EMERALD BAY':'INVITE ONLY';$('#hdrYear').hidden=!m}$('#seasonLbl').textContent=viewSeason();$('#seasonBtn').hidden=true;
   const w=$('#who');let h='';
   const mh=myHome();
   // Organizer tools live in the account menu; the family button shows a count when something needs review.
@@ -3232,7 +3235,7 @@ document.addEventListener('click',async e=>{
       <label class="field"><span>When did you notice? <span class="muted">(optional)</span></span><input type="text" id="msNote" maxlength="200" placeholder="Gone when we woke up Saturday"></label>
       <button class="btn red block" id="msSend">Tell the organizer</button>`);
     sh.querySelector('#msSend').addEventListener('click',async()=>{if(await W(()=>col('reports').add({type:'missing',targetId:null,reason:'Rudolph is gone and nobody logged it',note:$('#msNote').value.trim(),by:S.me,byHome:myHome()?.id||null,status:'open',at:new Date().toISOString()}),'Sent. The organizer will take a look.'))closeSheet()});return}
-  if(t.closest('[data-seasons]')){const vs=viewSeason();
+  if(t.closest('[data-seasons]')){e.preventDefault();const vs=viewSeason();
     openSheet(`${shTop('Game year','Reindeer Games')}<ul class="homes">${allSeasons().map(y=>{const n=S.live.events.filter(e=>e.kind==='steal'&&evSeason(e)===y).length;
       return `<li class="${y===vs?'on':''}"><span class="hno">${esc(y)}</span><div><b>December ${esc(y)}</b><div class="case-meta">${y===curSeason()?'Current game · ':''}${n} ${n===1?'steal':'steals'}</div></div><button class="btn sm${y===vs?' primary':''}" data-season="${esc(y)}">${y===vs?'Viewing':'View'}</button></li>`}).join('')}</ul>`);return}
   if(t.closest('[data-a2hs]')){openA2HS();return}

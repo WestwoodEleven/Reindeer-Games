@@ -2073,7 +2073,7 @@ function finaleHtml(C){if(!gameOver())return'';
 function rGallery(C){
   const visIds=new Set(C.vis.map(e=>e.id));
   const ms=D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
-  $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg());
+  $('#galAdd').hidden=S.demo||!S.assets||!canWrite()||(isPast()&&!isOrg())||postsClosed();
   S.galMedia=ms;$('#galPlay').hidden=ms.length<2;$('#galDl').hidden=S.demo||!ms.length;
   if(ms.length&&!S.demo)loadKeeps().catch(()=>{}); // ready for "Download all" (picking a folder has to happen right on the tap)
   $('#galCount').textContent=ms.length?`${ms.length} ${ms.length>1?'files':'file'}`:'';
@@ -2189,7 +2189,9 @@ function openReactPicker(id){
 S.postTint={};S.repOpen=new Set();S.repBox=null;S.repDraft={};S.feedStale=false;
 const replyTint=(postId,i)=>{const pt=S.postTint[postId]||'tr';const first=pt==='tr'?'tg':'tr';return i%2?pt:first};
 const repliesFor=id=>(D().replies||[]).filter(r=>r.postId===id&&!blocked(r.by)).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-const canReply=()=>S.demo||(canWrite()&&(!isPast()||isOrg()));
+// New posts, replies and photos close for families at midnight Pacific on Jan 1 after a game ends (reactions stay open).
+const postsClosed=()=>!isOrg()&&!isPast()&&gameOver()&&Date.now()>=Date.parse(`${+curSeason()+1}-01-01T00:00:00-08:00`);
+const canReply=()=>S.demo||(canWrite()&&(!isPast()||isOrg())&&!postsClosed());
 function replyLine(r,full,tc=''){const h=homeById(r.byHome),mine=r.by===S.me;
   const more=!S.demo&&(mine||isOrg())?`<button class="frmore" data-repmenu="${esc(r.id)}" aria-label="More options for this reply">⋯</button>`:'';
   return `<div class="frep ${tc}">${more}<div class="frh"><b>${h?esc(h.family):'The organizer'}</b>${mine?' <span class="you">You</span>':''}<small>${esc(ago(r.at))}</small></div>${r.text?`<div class="frt">${esc(r.text)}</div>`:''}${repMediaHtml(r)}</div>`}
@@ -2309,7 +2311,7 @@ function rFeed(C){
   $('#hintCard').innerHTML=canHint()?`<button type="button" class="hintcard" data-hint><span class="e">🦌</span><span><b>You have Rudolph!</b><small>Drop an anonymous hint as Rudolph. Nobody will know it’s you.</small></span><u>Post a hint</u></button>`:'';
   const ae=document.activeElement;if((ae&&ae.closest&&ae.closest('.irep')&&$('#feedList').contains(ae))||Date.now()-(S.repPicking||0)<90e3){S.feedStale=true;return}
   S.feedStale=false;
-  const vs=viewSeason(),canPost=!S.demo&&canWrite()&&(!isPast()||isOrg());
+  const vs=viewSeason(),canPost=!S.demo&&canWrite()&&(!isPast()||isOrg())&&!postsClosed();
   $('#composer').hidden=true;S.canPost=canPost;$('#cpPhotoLbl').hidden=!S.assets;
   const items=[];
   const pins=[];
@@ -2347,14 +2349,14 @@ function rFeed(C){
       ${reactsHtml(e)}<div class="lockr">🔒 Replies open once he’s stolen again.</div></div>`}
     if(it.k==='steal'&&it.e.kind==='steal'){const e=it.e;return `<div class="fpost knit stealc ${sc(it)}"><div class="fwho"><button class="fwho-n" data-ev="${esc(e.id)}"><span class="sbadge">${sn.get(e.id)}</span><b>Steal ${sn.get(e.id)}</b></button><span>${esc(ago(e.at))}</span></div>
       <button class="sl" data-ev="${esc(e.id)}">${caseLine(e)}${backTag(C,e)}</button>${e.note&&!blocked(e.by)?`<p class="sn">“${esc(e.note)}”</p>`:''}${thumbs(mediaFor(e.id))}
-      ${stealInvolved(e)&&S.assets&&canWrite()&&(!isPast()||isOrg())?`<button class="linkbtn" data-ev="${esc(e.id)}" style="color:#fff;padding:0;align-self:flex-start">Add your photos or videos</button>`:''}
+      ${stealInvolved(e)&&S.assets&&canWrite()&&(!isPast()||isOrg())&&!postsClosed()?`<button class="linkbtn" data-ev="${esc(e.id)}" style="color:#fff;padding:0;align-self:flex-start">Add your photos or videos</button>`:''}
       ${reactsHtml(e)}${repliesHtml(e.id)}</div>`}
     if(it.k==='steal'){const e=it.e;return `<button class="falert done knit" data-ev="${esc(e.id)}"><span class="fic${e.kind==='start'?'':' num'}" ${e.kind==='start'?'':`title="Steal number ${sn.get(e.id)}"`}>${e.kind==='start'?'★':sn.get(e.id)||'🦌'}</span><div><b>${e.kind==='start'?(Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?`Get ready! The game starts ${esc(whenTxt(Math.max(Date.parse(e.at)||0,gameStart()||0)))}`:'Let the games begin! Rudolph is on the loose!'):caseLine(e)}</b><small>${e.kind==='start'&&e.to?`${Date.now()<Math.max(Date.parse(e.at)||0,gameStart()||0)?'Starting at':'Started at'} ${mid(fam(homeById(e.to)))} · `:''}${esc(fmt(e.at))}${e.note&&!blocked(e.by)?` · “${esc(e.note)}”`:''}</small>${thumbs(mediaFor(e.id))}</div></button>`}
     if(it.k==='photo'){const m=it.m,h=homeById(m.byHome);return `<div class="fpost knit ${tints.get(it)}"><div class="fwho">${h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(m.at))}</span></div>${m.caption?`<p>${esc(m.caption)}</p>`:''}${thumbs([m])}${reactsHtml(m)}</div>`}
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by)).sort(byAdded);const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}${p.rudolph?' rudolph':''}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${p.rudolph?`<span class="fwho-n"><span class="rudav" aria-hidden="true">🦌</span><b>Rudolph${p.announce?'':'<span class="hinttag">Hint</span>'}</b></span>`:h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
-  const finale=finaleHtml(C);
+  const finale=finaleHtml(C)+(postsClosed()?`<p class="small muted" style="text-align:center;margin:0 0 12px">🔒 The ${esc(viewSeason())} feed is closed for new posts. You can still look back and react. See you next December! 🦌</p>`:'');
   $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
     :`<div class="empty"><h3>Nothing here yet</h3><p>Steals show up here automatically. Post a message or photo to get things going.</p></div>`;
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);
@@ -2707,7 +2709,7 @@ function openEvent(id){
     <p class="case-meta">Logged by ${byHome?esc(byHome.family):'the organizer'}</p>
     ${claimBtn(e)}
     ${ms.length?`<div class="gallery">${ms.map(m=>`<button data-media="${esc(m.id)}" aria-label="Open ${m.type}">${gridMedia(m)}</button>`).join('')}</div>`:'<p class="muted small">No photos or videos yet.</p>'}
-    ${involved&&S.assets&&canWrite()&&(!isPast()||isOrg())?`<label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>Both the stealer and the family who lost him can add footage.</small></label><ul class="files" id="evFileList"></ul>`:''}
+    ${involved&&S.assets&&canWrite()&&(!isPast()||isOrg())&&!postsClosed()?`<label class="drop"><input type="file" id="evFiles" accept="image/*,video/*" multiple><b>Add your photos or videos</b><br><small>Both the stealer and the family who lost him can add footage.</small></label><ul class="files" id="evFileList"></ul>`:''}
     ${(isOrg()||e.by===myId())&&canWrite()?`<button class="btn" id="evEdit">Made a mistake? Fix it</button>`:''}
 `);
   const f=sh.querySelector('#evFiles');if(f)f.addEventListener('change',async()=>{await uploadAll([...f.files],id,$('#evFileList'));f.value=''});

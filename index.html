@@ -703,6 +703,8 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 #jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
 #gameYear .yl{color:#F2C14E;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer;padding:6px 2px;margin:-6px -2px}
 .pch{margin:18px 0 6px}
+.prof-people{margin:-2px 0 0;text-align:center;color:var(--muted);font-weight:700;font-size:.9rem}
+.mrow{display:flex;gap:8px;margin-bottom:8px}.mrow input{flex:1;min-width:0;border:2px solid var(--edge);border-radius:12px;padding:11px 12px;font:600 1rem var(--f-body);background:var(--surface);color:var(--ink)}.mrow button{flex:none;width:44px;border-radius:12px;border:2px solid var(--edge);background:var(--surface);color:var(--ink);font-weight:800;font-size:1rem;cursor:pointer}
 .off{background:radial-gradient(120% 90% at 50% 0%,#c21a38,#8e0e24);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:20px;padding:20px 16px 18px;text-align:center;margin-bottom:14px}
 .off .k{font:800 .74rem var(--f-body);letter-spacing:.16em;text-transform:uppercase;opacity:.85}.off h3{margin:6px 0 4px;font:400 1.9rem/1.05 var(--f-display);color:#F2C14E}.off p{margin:0;font-weight:600;opacity:.92}
 .off .cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}.off .cd div{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 0}.off .cd b{display:block;font:400 1.9rem/1 var(--f-display);font-variant-numeric:tabular-nums}.off .cd span{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
@@ -1871,6 +1873,7 @@ function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),min
     <div class="prof">
       ${h.photo?`<img class="prof-photo" src="${esc(h.photo)}" alt="${esc(h.family)} family photo">`:`<div class="prof-none">${avatar(h,'xl')}<span class="small muted">${mine?'No family photo yet.':'No family photo.'}</span></div>`}
       ${h.motto?`<p class="prof-motto">“${esc(h.motto)}”</p>`:''}
+      ${(h.people||[]).length?`<p class="prof-people">${h.people.map(esc).join(' · ')}</p>`:''}
       <div class="prof-stats"><div><b>${steals}</b><i>steals</i></div><div><b>${robbed}</b><i>times robbed</i></div>${hmOn()?`<div><b>${won.length}</b><i>honorable mentions</i></div>`:''}</div>
       ${won.length?`<div class="prof-won">${won.map(a=>`<span>${esc(a.title)} ${a.em}</span>`).join('')}</div>`:''}
       <div class="row" style="justify-content:space-between"><b>${mine?'Your photos':'Their photos'}</b><span class="label">${ms.length}</span></div>
@@ -1884,6 +1887,8 @@ function openProfile(id){const h=homeById(id);if(!h)return;const C=compute(),min
 async function shrinkImage(file,max=1000){const bmp=await createImageBitmap(file);const k=Math.min(1,max/Math.max(bmp.width,bmp.height));
   const c=document.createElement('canvas');c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}
+const MAXPEOPLE=10;
+const peopleRow=n=>`<div class="mrow"><input type="text" maxlength="30" value="${esc(n)}" placeholder="Add a name" aria-label="Family member name"><button type="button" data-pdel aria-label="Remove">✕</button></div>`;
 function openProfileEditor(){const h=myHome();if(!h)return;let blob=null,clear=false;
   const sh=openSheet(`${shTop('Edit family profile',esc(h.family))}
     <div class="stack">
@@ -1891,13 +1896,23 @@ function openProfileEditor(){const h=myHome();if(!h)return;let blob=null,clear=f
       <div class="row"><label class="btn primary sm cpphoto"><input type="file" id="pfFile" accept="image/*" hidden>${h.photo?'Change photo':'Add a family photo'}</label>${h.photo?'<button type="button" class="btn sm danger" id="pfClear">Remove photo</button>':''}</div>
       <p class="small muted" style="margin:0">Everyone playing can see this photo. Only share what your family is comfortable with.</p>
       <label class="field"><span>Family motto <span class="muted">(optional)</span></span><input type="text" id="pfMotto" maxlength="80" value="${esc(h.motto||'')}" placeholder="We will find him."></label>
+      <div class="field" style="margin:0"><span>Family members <span class="muted">(optional, first names)</span></span>
+        <div id="pfPeople">${[...(h.people||[]),''].slice(0,MAXPEOPLE).map(n=>peopleRow(n)).join('')}</div>
+        <p class="small muted" style="margin:0">Shown only on your family profile.</p></div>
       <button class="btn red block" id="pfSave">Save</button>
     </div>`);
-  const prev=sh.querySelector('#pfPrev');
+  const prev=sh.querySelector('#pfPrev'),pp=sh.querySelector('#pfPeople');
+  // Always keep one empty box at the end for the next name.
+  const tidy=()=>{const rows=[...pp.querySelectorAll('.mrow')];const empties=rows.filter(r=>!r.querySelector('input').value.trim());
+    if(!empties.length&&rows.length<MAXPEOPLE)pp.insertAdjacentHTML('beforeend',peopleRow(''));
+    else if(empties.length>1)empties.slice(0,-1).forEach(r=>{if(document.activeElement!==r.querySelector('input'))r.remove()})};
+  pp.addEventListener('input',tidy);
+  pp.addEventListener('click',e=>{const d=e.target.closest('[data-pdel]');if(!d)return;const r=d.closest('.mrow');if(pp.querySelectorAll('.mrow').length>1)r.remove();else r.querySelector('input').value='';tidy()});
   sh.querySelector('#pfFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{blob=await shrinkImage(f);clear=false;prev.src=URL.createObjectURL(blob);prev.hidden=false;sh.querySelector('#pfNone')?.remove()}catch{toast('That photo couldn’t be opened. Try another one.')}});
   const cl=sh.querySelector('#pfClear');if(cl)cl.addEventListener('click',()=>{clear=true;blob=null;prev.hidden=true;cl.remove()});
   sh.querySelector('#pfSave').addEventListener('click',async()=>{const btn=sh.querySelector('#pfSave');btn.disabled=true;btn.textContent='Saving…';
-    const ok=await W(async()=>{const upd={motto:sh.querySelector('#pfMotto').value.trim(),updatedAt:Date.now()};
+    const ok=await W(async()=>{const upd={motto:sh.querySelector('#pfMotto').value.trim(),updatedAt:Date.now(),
+        people:[...pp.querySelectorAll('input')].map(i=>i.value.trim().slice(0,30)).filter(Boolean).slice(0,MAXPEOPLE)};
       if(blob){const path=`profiles/${h.id}/${crypto.randomUUID()}.jpg`;await fbStore.ref(path).put(blob,{contentType:'image/jpeg',customMetadata:{by:S.me}});
         upd.photo=await fbStore.ref(path).getDownloadURL();upd.photoPath=path;if(h.photoPath)fbStore.ref(h.photoPath).delete().catch(()=>{})}
       else if(clear){upd.photo=null;upd.photoPath=null;if(h.photoPath)fbStore.ref(h.photoPath).delete().catch(()=>{})}

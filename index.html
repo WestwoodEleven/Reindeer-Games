@@ -703,6 +703,12 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 #jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
 #gameYear .yl{color:#F2C14E;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer;padding:6px 2px;margin:-6px -2px}
 .pch{margin:18px 0 6px}
+.off{background:radial-gradient(120% 90% at 50% 0%,#c21a38,#8e0e24);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:20px;padding:20px 16px 18px;text-align:center;margin-bottom:14px}
+.off .k{font:800 .74rem var(--f-body);letter-spacing:.16em;text-transform:uppercase;opacity:.85}.off h3{margin:6px 0 4px;font:400 1.9rem/1.05 var(--f-display);color:#F2C14E}.off p{margin:0;font-weight:600;opacity:.92}
+.off .cd{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 6px}.off .cd div{background:rgba(0,0,0,.28);border-radius:14px;padding:10px 0}.off .cd b{display:block;font:400 1.9rem/1 var(--f-display);font-variant-numeric:tabular-nums}.off .cd span{font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.off small{display:block;font-weight:700;opacity:.85;margin-top:6px}
+.relive{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}.relive button{background:var(--surface);color:var(--ink);border:2px solid var(--edge);box-shadow:2px 2px 0 var(--edge);border-radius:14px;padding:12px 10px;font:800 .92rem var(--f-body);text-align:left;cursor:pointer}.relive button span{display:block;font-size:1.4rem;margin-bottom:4px}
+.champ{display:flex;align-items:center;gap:12px;background:linear-gradient(160deg,#F2C14E,#e0a92c);color:#2B1A12;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:12px 14px;margin-bottom:14px;text-align:left}.champ .e{font-size:2rem}.champ b{display:block;font:400 1.3rem/1.1 var(--f-display)}.champ small{font-weight:700;font-size:.8rem}
 .pcrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:linear-gradient(160deg,#F2C14E,#e0a92c);color:#2B1A12;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;cursor:pointer}
 .pcrow.now{background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff}.pcrow.now .yr{background:#F2C14E;color:#2B1A12}
 .pcrow .yr{font:400 1.6rem/1 var(--f-display);background:#2B1A12;color:#F2C14E;border-radius:12px;padding:8px 10px}
@@ -2076,6 +2082,31 @@ function rLog(){
 function galleryList(C){const visIds=new Set(C.vis.map(e=>e.id));
   return D().media.filter(m=>!blocked(m.by)&&!(m.postId&&postGone(m.postId))&&!(m.replyId&&replyGone(m.replyId))).filter(m=>m.stealId?visIds.has(m.stealId):(S.demo||String(m.season||yearOf(m.at))===viewSeason())).sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 // Game over: a celebration card at the top of the feed. Big the first time, then one line.
+/* ---------- off-season home ----------
+   From Jan 1 after a game (feed closed), or while the next game hasn't started yet: the game-ended banner with a live
+   countdown, last year's champion, Relive buttons and past games. The feed (read-only) carries on below. */
+function offState(){if(S.demo||!isMember()||isPast())return null;const cur=curSeason();
+  if(gameOver()&&Date.now()>=Date.parse(`${+cur+1}-01-01T00:00:00-08:00`))return {ended:cur,target:Date.parse(`${+cur+1}-12-10T17:00:00-08:00`),next:String(+cur+1),view:null};
+  if(notStarted()){const prev=allSeasons().filter(y=>+y<+cur)[0];if(prev)return {ended:prev,target:gameStart(),next:cur,view:prev}}
+  return null}
+function cdParts(ms){ms=Math.max(0,ms);return [Math.floor(ms/864e5),Math.floor(ms%864e5/36e5),Math.floor(ms%36e5/6e4),Math.floor(ms%6e4/1e3)]}
+function offHtml(o,C){const [d,h,m,sec]=cdParts(o.target-Date.now()),y=o.ended,c=champsFor(y);
+  const tz={timeZone:'America/Los_Angeles'},dt=new Date(o.target),when=`${dt.toLocaleDateString('en-US',{...tz,weekday:'short',month:'short',day:'numeric'})} at ${dt.toLocaleTimeString('en-US',{...tz,hour:'numeric',minute:'2-digit'}).replace(':00','')}`;
+  const most=c.most.length?c.most.map(id=>fam(id)).join(' & '):'';
+  const past=allSeasons().filter(x=>x!==o.next).map(x=>{const k=champsFor(x);return `<button class="pcrow" type="button" data-season="${esc(x)}"><span class="yr">${esc(x)}</span><span><b>🏁 ${k.gp?esc(fam(k.gp)):'No Grand Prize recorded'}</b><small>${k.steals} ${k.steals===1?'steal':'steals'}${k.most.length?` · Most steals: ${esc(k.most.map(id=>fam(id)).join(' & '))}`:''}</small></span><u>View ›</u></button>`}).join('');
+  const go=(ic,lab,to)=>`<button type="button" data-offgo="${to}" data-y="${esc(o.view||'')}"><span>${ic}</span>${lab}</button>`;
+  return `<div class="off"><div class="k">Reindeer Games · Emerald Bay</div><h3>The ${esc(y)} game has ended 🎄</h3><p>Thanks for playing! Rudolph is resting up for next year.</p>
+    <div class="cd" id="offCd" data-t="${o.target}"><div><b>${d}</b><span>days</span></div><div><b>${h}</b><span>hours</span></div><div><b>${m}</b><span>min</span></div><div><b>${sec}</b><span>sec</span></div></div><small>until the ${esc(o.next)} game · ${esc(when)}</small></div>
+    ${c.gp?`<div class="champ"><span class="e">🏆</span><div><b>${esc(fam(c.gp))}</b><small>${esc(y)} Grand Prize${most?` · Most steals: ${esc(most)}`:''}</small></div></div>`:''}
+    <div class="trh"><span>Relive ${esc(y)}</span><span></span></div>
+    <div class="relive">${go('🏆','Trophy Room','leaders')}${go('📸','Gallery','gallery')}${go('🗺️','Rudolph’s journey','homes')}${go('🎁','Your keepsakes','keeps')}</div>
+    ${past?`<div class="trh"><span>🏛️ Past games</span><span></span></div>${past}`:''}`}
+setInterval(()=>{const el=document.getElementById('offCd');if(!el)return;const ms=+el.dataset.t-Date.now();if(ms<=0){render();return}
+  cdParts(ms).forEach((v,i)=>{const b=el.children[i]&&el.children[i].firstChild;if(b&&b.textContent!==String(v))b.textContent=v})},1000);
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-offgo]');if(!b)return;const y=b.dataset.y,to=b.dataset.offgo;
+  if(y)S.season=y===curSeason()?null:y;
+  if(to==='keeps'){location.hash='leaders';renderNow();setTimeout(()=>{const k=document.createElement('button');k.dataset.keep='menu';k.hidden=true;document.body.appendChild(k);k.click();k.remove()},150);return}
+  location.hash=to;renderNow();scrollTo(0,0)});
 function finaleHtml(C){if(!gameOver())return'';
   if(!gpIn())return `<div class="card" style="text-align:center;padding:18px 16px;margin-bottom:12px;background:#B3122E;color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge)"><div style="font:400 1.6rem/1.1 var(--f-display);color:#F2C14E">🏁 Time’s up!</div>
     <p style="margin:8px 0 0;font-weight:700">The Rudolph Committee is confirming the Grand Prize winner. Results are coming soon!</p>${graceOpen()?`<p class="small" style="margin:8px 0 0;opacity:.9">Took Rudolph before time was called but didn’t log it yet? You have until ${esc(new Date(gameEnd()+GRACE).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Los_Angeles'}))}. <a href="#log" style="color:#fff;font-weight:800">Log it now</a></p>`:''}</div>`;
@@ -2381,7 +2412,8 @@ function rFeed(C){
     const p=it.p,h=homeById(p.byHome),ms=D().media.filter(m=>m.postId===p.id&&!blocked(m.by)).sort(byAdded);const mine=p.by===S.me;
     return `<div class="fpost knit ${it.pin?'pinned':tints.get(it)}${p.rudolph?' rudolph':''}">${it.pin?`<div class="pinh">📌 Pinned${p.announce?' · Announcement':''}</div>`:''}<div class="fwho">${p.rudolph?`<span class="fwho-n"><span class="rudav" aria-hidden="true">🦌</span><b>Rudolph${p.announce?'':'<span class="hinttag">Hint</span>'}</b></span>`:h?`<button class="fwho-n" data-profile="${esc(h.id)}">${avatar(h)}<b>${fam(h)}${mine?' <span class="you">You</span>':''}</b></button>`:`<b>${fam(h)}</b>`}<span>${esc(ago(p.at))}${!S.demo&&(mine||isOrg())?`<button class="fmore" data-postmenu="${esc(p.id)}" aria-label="More options">⋯</button>`:''}</span></div>${p.poll?pollHtml(p):p.text?`<p class="ftext">${esc(p.text)}</p>`:''}${thumbs(ms)}
       ${reactsHtml(p)}${repliesHtml(p.id)}</div>`};
-  const finale=finaleHtml(C)+(postsClosed()?`<p class="small muted" style="text-align:center;margin:0 0 12px">🔒 The ${esc(viewSeason())} feed is closed for new posts. You can still look back and react. See you next December! 🦌</p>`:'');
+  const off=offState();
+  const finale=off?offHtml(off,C)+(postsClosed()?`<div class="trh"><span>The ${esc(viewSeason())} feed</span><span></span></div><p class="small muted" style="text-align:center;margin:0 0 12px">🔒 Closed for new posts. You can still look back and react.</p>`:''):finaleHtml(C)+(postsClosed()?`<p class="small muted" style="text-align:center;margin:0 0 12px">🔒 The ${esc(viewSeason())} feed is closed for new posts. You can still look back and react. See you next December! 🦌</p>`:'');
   $('#feedList').innerHTML=(finale||pins.length||items.length)?finale+pins.map(rItem).join('')+items.slice(0,S.feedLimit).map(rItem).join('')
     :`<div class="empty"><h3>Nothing here yet</h3><p>Steals show up here automatically. Post a message or photo to get things going.</p></div>`;
   if(more>0)$('#feedList').insertAdjacentHTML('beforeend',`<button class="btn block feedmore" data-feedmore>Show older posts <span class="muted">(${more} more)</span></button>`);

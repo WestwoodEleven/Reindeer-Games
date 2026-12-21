@@ -702,6 +702,11 @@ button.bwc{font:inherit;cursor:pointer;width:100%}.bwc .bwgo{font-size:.74rem;fo
 #jv .jvb{display:flex;gap:8px;padding:10px 12px calc(12px + env(safe-area-inset-bottom));background:#14110f}#jv .jvb button{flex:1;border-radius:14px;border:2px solid #fff;background:transparent;color:#fff;font:800 1rem var(--f-body),system-ui;padding:13px 6px;cursor:pointer}
 #jv .jvb .go{background:#F2C14E;border-color:#F2C14E;color:#2B1A12;flex:2}#jv .jvc{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;justify-content:space-between;align-items:center;z-index:2}#jv .jvc button{background:rgba(0,0,0,.55);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:800;font-size:.95rem}#jv .jvc span{background:rgba(0,0,0,.55);border-radius:999px;padding:6px 12px;font-weight:700;font-size:.85rem}
 #gameYear .yl{color:#F2C14E;font-weight:800;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer;padding:6px 2px;margin:-6px -2px}
+.pch{margin:18px 0 6px}
+.pcrow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;text-align:left;background:linear-gradient(160deg,#F2C14E,#e0a92c);color:#2B1A12;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:12px 14px;margin-bottom:10px;font:inherit;cursor:pointer}
+.pcrow.now{background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff}.pcrow.now .yr{background:#F2C14E;color:#2B1A12}
+.pcrow .yr{font:400 1.6rem/1 var(--f-display);background:#2B1A12;color:#F2C14E;border-radius:12px;padding:8px 10px}
+.pcrow b{display:block;font:400 1.2rem/1.1 var(--f-display)}.pcrow small{display:block;font-weight:700;font-size:.8rem;margin-top:3px;opacity:.85}.pcrow u{font-weight:800;font-size:.85rem;white-space:nowrap}
 .brA{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;cursor:pointer;background:linear-gradient(160deg,#1D5C3A,#174a2f);color:#fff;border:2.5px solid var(--edge);box-shadow:3px 3px 0 var(--edge);border-radius:16px;padding:11px 14px;margin-bottom:12px}
 .brA .e{font-size:28px;flex:none}.brA .tx{flex:1;min-width:0}.brA b{display:block;font:400 1.08rem/1.15 var(--f-display);color:#F2C14E}.brA small{display:block;font-size:.8rem;font-weight:700;opacity:.92;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brA u{flex:none;font-weight:800;font-size:.88rem;color:#fff}
 .brwhere{background:var(--bg);border:1.5px solid var(--edge);border-radius:12px;padding:10px 12px;margin:10px 0 16px;font-size:.92rem;display:grid;gap:4px}
@@ -934,6 +939,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="sb" id="scoreboard"></div>
     <div id="sbMore"></div>
     <p class="small muted" style="text-align:center" id="lbNote">The newest steal counts once he moves again, so the board never gives away who has Rudolph. Only logged steals earn points. Forgot to log one? Find the “?” in the steal log and tap Fill in the missing steal. Steal-backs, steals within an hour of your last point, and a second steal from the same family on the same day are logged but earn no point.</p>
+    <div id="pastChamps"></div>
   </section>
 
   <!-- LOG -->
@@ -1468,7 +1474,7 @@ function rLeaders(C){
   const W=wins(C),done=keepsOpen(),bd={};const give=(id,em)=>{if(id)(bd[id]=bd[id]||[]).push(em)};
   if(done)W.most.forEach(id=>give(id,'🏆'));if(W.finalSet)give(W.final,'🏁');give(W.treat.id,'🍪');give(W.creator.id,'🎬');
   ((supCompute(C)||{}).out||[]).forEach(a=>a.ids.forEach(id=>give(id,a.em)));
-  S.badges=bd;rBonus(C);rBoard(C);
+  S.badges=bd;rBonus(C);rBoard(C);try{rPastChamps()}catch(e){$('#pastChamps').innerHTML=''}
   if(S.toSb){S.toSb=false;requestAnimationFrame(()=>$('#scoreboard').scrollIntoView({behavior:'smooth',block:'start'}))}}
 const LBTOP=8;
 function rBoard(C){
@@ -1821,6 +1827,22 @@ function bonusCards(C){
   const picked=PICKS.map((p,i)=>pickCard(W,p,i,mine)).join('');
   const fun=R?R.out.map((a,i)=>{const me=a.ids.includes(mine);return `<div class="supc knit ${i%2?'tg':'tr'}${me?' me':''}"><span class="supt">${esc(a.title)} <span class="supem">${a.em}</span></span><b>${esc(a.label||R.names(a.ids))}${me?'<span class="you">You</span>':''}</b><span class="supv">${esc(a.val)}</span><small>${a.sub}</small>${a.next?'<span class="ru" title="The top spot went to a family that already has an honorable mention">Next best</span>':''}</div>`}).join(''):'';
   return `<div class="supgrid">${picked}${fun}</div>`}
+// Past champions: one card per other finished year, newest first; "View" switches the whole site to that year.
+// While looking back at an old year, the current game is listed too so you can jump between years from here.
+const champCache=new Map();
+function champsFor(y){const key=y+'|'+D().events.length+'|'+JSON.stringify((D().config.seasons||{})[y]||{});if(champCache.has(key))return champCache.get(key);
+  const keep=S.season;S.season=y===curSeason()?null:y;let r;
+  try{const C=compute(),W=wins(C),fc=seasonCfg().finalCapture;
+    r={gp:homeById(fc)?fc:null,most:Array.isArray(W.most)?W.most:[],steals:C.evs.filter(e=>e.kind==='steal').length}}finally{S.season=keep}
+  champCache.set(key,r);return r}
+function rPastChamps(){const el=$('#pastChamps');if(!el)return;if(S.demo||!isMember()){el.innerHTML='';return}
+  const vs=viewSeason(),cur=curSeason();
+  const years=allSeasons().filter(y=>y!==vs&&y!==cur);
+  const rows=years.map(y=>{const c=champsFor(y);if(!c.gp&&!c.steals)return '';
+    const most=c.most.length?c.most.map(id=>fam(id)).join(' & '):'—';
+    return `<button class="pcrow" type="button" data-season="${esc(y)}"><span class="yr">${esc(y)}</span><span><b>🏁 ${c.gp?esc(fam(c.gp)):'No Grand Prize recorded'}</b><small>Grand Prize · 🏆 Most steals: ${esc(most)} · ${c.steals} ${c.steals===1?'steal':'steals'}</small></span><u>View ›</u></button>`}).join('');
+  const back=vs!==cur?`<button class="pcrow now" type="button" data-season="${esc(cur)}"><span class="yr">${esc(cur)}</span><span><b>🦌 The ${esc(cur)} game</b><small>The current game</small></span><u>Go ›</u></button>`:'';
+  el.innerHTML=rows||back?`<div class="pch"><div class="trh"><span>🏛️ Past champions</span><span></span></div>${back}${rows}</div>`:''}
 function rBonus(C){
   const R=supCompute(C),mine=myHome()?.id,W=wins(C);
   const mineP=PICKS.find(([k])=>W[k]&&W[k].id&&W[k].id===mine),mineA=R&&R.out.find(a=>a.ids.includes(mine));
